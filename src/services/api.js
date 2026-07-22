@@ -29,11 +29,6 @@ async function request(method, path, body, options = {}) {
 
   if (res.status === 401 || res.status === 403) {
     clearToken();
-    // Force a reload so AuthContext re-evaluates and the guard sends the
-    // user to /login. Using hash-routing, so we navigate explicitly.
-    if (!path.startsWith('/api/auth/')) {
-      window.location.hash = '#/login';
-    }
     const err = new Error('Authentication required');
     err.status = res.status;
     throw err;

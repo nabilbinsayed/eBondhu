@@ -10,7 +10,6 @@ import {
   Award,
   Activity,
   Heart,
-  Bell,
   TrendingUp,
   Calendar,
   Flame,
@@ -71,6 +70,7 @@ export function Dashboard() {
   const mental = useMentalState();
   const [quote, setQuote] = useState(DAILY_QUOTES[0]);
   const [todayTasks, setTodayTasks] = useState([]);
+  const [tasksError, setTasksError] = useState(false);
   const [assessments, setAssessments] = useState([]);
   const [selectedMood, setSelectedMood] = useState(null);
   const [streak, setStreak] = useState(0);
@@ -85,7 +85,7 @@ export function Dashboard() {
 
   // Calculate login check-in streak
   const calculateStreak = useCallback((history) => {
-    if (history.length === 0) {
+    if (!Array.isArray(history) || history.length === 0) {
       setStreak(0);
       return;
     }
@@ -122,11 +122,14 @@ export function Dashboard() {
     async function fetchTasks() {
       if (!token) return;
       try {
+        setTasksError(false);
         const data = await api.get('/api/goals');
-        const dailyTasks = data.filter(g => g.type === 'daily' && g.completed === 0);
+        const safeData = Array.isArray(data) ? data : [];
+        const dailyTasks = safeData.filter(g => g.type === 'daily' && g.completed === 0);
         setTodayTasks(dailyTasks.slice(0, 4));
       } catch (err) {
         console.error('Failed to load dashboard tasks:', err);
+        setTasksError(true);
       }
     }
 
@@ -134,16 +137,18 @@ export function Dashboard() {
       if (!token) return;
       try {
         const data = await api.get('/api/assessments');
-        setAssessments(data);
-        calculateStreak(data);
+        const safeData = Array.isArray(data) ? data : [];
+        setAssessments(safeData);
+        calculateStreak(safeData);
 
         const todayStr = new Date().toDateString();
-        const checkToday = data.find(a => new Date(a.date).toDateString() === todayStr);
+        const checkToday = safeData.find(a => new Date(a.date).toDateString() === todayStr);
         if (checkToday) {
           setSelectedMood(checkToday.score);
         }
       } catch (err) {
         console.error('Failed to load assessment history:', err);
+        setAssessments([]);
       }
     }
 

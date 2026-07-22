@@ -5,7 +5,7 @@
 // coherent and reactive.
 
 import { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
-import { api } from '../services/api';
+import { api, getToken } from '../services/api';
 import {
   getCategory,
   computeTrend,
@@ -32,6 +32,10 @@ export function MentalStateProvider({ children }) {
   const [state, setState] = useState(EMPTY);
 
   const refresh = useCallback(async () => {
+    if (!getToken()) {
+      setState(s => ({ ...s, loading: false }));
+      return;
+    }
     try {
       // Fan-out the three independent reads so the dashboard paints quickly.
       // The check-in call is best-effort: if the user has no profile yet, the

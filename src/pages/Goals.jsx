@@ -13,13 +13,13 @@ import { usePostCoreAction } from '../hooks/usePostCoreAction';
 import { ProfilingPrompt } from '../components/ProfilingPrompt';
 import { EmaPrompt } from '../components/EmaPrompt';
 
-const Goals = ({ user }) => {
+const Goals = () => {
   const { token } = useAuth();
   const [goals, setGoals] = useState([]);
   const post = usePostCoreAction();
   const [expandedNodes, setExpandedNodes] = useState({});
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(false);
 
   // Form inputs
   const [newLifeGoal, setNewLifeGoal] = useState('');
@@ -35,10 +35,13 @@ const Goals = ({ user }) => {
   const fetchGoals = useCallback(async () => {
     if (!token) return;
     try {
+      setError(false);
       const data = await api.get('/api/goals');
-      setGoals(data);
+      setGoals(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Failed to load goals:', err);
+      setError(true);
+      setGoals([]);
     } finally {
       setLoading(false);
     }
@@ -176,9 +179,10 @@ const Goals = ({ user }) => {
   };
 
   // Tree Helper Calculations
-  const lifeGoals = goals.filter(g => g.type === 'life');
-  const getWeeklyGoals = (lifeGoalId) => goals.filter(g => g.type === 'weekly' && g.parent_id === lifeGoalId);
-  const getDailyTasks = (weeklyGoalId) => goals.filter(g => g.type === 'daily' && g.parent_id === weeklyGoalId);
+  const safeGoals = Array.isArray(goals) ? goals : [];
+  const lifeGoals = safeGoals.filter(g => g.type === 'life');
+  const getWeeklyGoals = (lifeGoalId) => safeGoals.filter(g => g.type === 'weekly' && g.parent_id === lifeGoalId);
+  const getDailyTasks = (weeklyGoalId) => safeGoals.filter(g => g.type === 'daily' && g.parent_id === weeklyGoalId);
 
   // Calculates completion progress percentage for any parent node
   const calculateProgress = (parentGoalId, type) => {
@@ -219,7 +223,7 @@ const Goals = ({ user }) => {
         </div>
         
         {/* Reminders Panel */}
-        <div className="glass-card" style={{ padding: '0.6rem 1rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div className="glass-card reminder-status-pill">
           {hasNotificationPermission === 'granted' ? (
             <>
               <Bell size={18} style={{ color: 'var(--primary-400)' }} />
@@ -239,7 +243,7 @@ const Goals = ({ user }) => {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.1fr', gap: '1.5rem' }}>
+      <div className="goals-grid">
         
         {/* LEFT COLUMN: Goals Tree */}
         <div className="flex-col gap-4">
@@ -471,7 +475,7 @@ const Goals = ({ user }) => {
                   style={{ fontSize: '0.85rem', padding: '0.5rem' }}
                 >
                   <option value="">-- Choose Target --</option>
-                  {goals.filter(g => g.type === 'weekly').map(wg => (
+                  {safeGoals.filter(g => g.type === 'weekly').map(wg => (
                     <option key={wg.id} value={wg.id}>{wg.title}</option>
                   ))}
                 </select>

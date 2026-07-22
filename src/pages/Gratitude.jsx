@@ -19,16 +19,17 @@ export function Gratitude() {
     if (!token) return;
     try {
       const data = await api.get('/api/gratitude');
-      setEntries(data);
+      const safeData = Array.isArray(data) ? data : [];
+      setEntries(safeData);
 
-      const todayEntry = data.find(e => new Date(e.date).toDateString() === todayDateStr);
+      const todayEntry = safeData.find(e => new Date(e.date).toDateString() === todayDateStr);
       if (todayEntry) {
         setItem1(todayEntry.item1);
         setItem2(todayEntry.item2);
         setItem3(todayEntry.item3);
       }
     } catch {
-      // Silently fail loading history; the empty state is still usable.
+      setEntries([]);
     } finally {
       setLoading(false);
     }
@@ -82,7 +83,7 @@ export function Gratitude() {
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 2fr', gap: '1.5rem' }}>
+      <div className="page-split-grid-reverse">
         
         {/* LEFT COLUMN: Input Card */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>

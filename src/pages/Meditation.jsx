@@ -191,7 +191,7 @@ export function Meditation() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.2fr', gap: '1.5rem' }}>
+      <div className="page-split-grid">
 
         {/* LEFT COLUMN: Breathing Widget + Phrase Ticker */}
         <div className="glass-card breathing-widget">

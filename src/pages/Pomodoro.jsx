@@ -138,7 +138,7 @@ export function Pomodoro() {
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.2fr', gap: '1.5rem' }}>
+      <div className="page-split-grid">
         
         {/* LEFT COLUMN: Main Timer Card */}
         <div className="glass-card timer-widget" style={{ padding: '2.5rem 2rem 2rem' }}>

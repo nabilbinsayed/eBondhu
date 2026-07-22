@@ -64,15 +64,17 @@ export function Journal() {
     if (!token) return;
     try {
       const data = await api.get('/api/journals');
-      setEntries(data);
+      const safeData = Array.isArray(data) ? data : [];
+      setEntries(safeData);
 
-      if (selectLatest && data.length > 0) {
-        handleSelectEntry(data[0]);
-      } else if (data.length === 0) {
+      if (selectLatest && safeData.length > 0) {
+        handleSelectEntry(safeData[0]);
+      } else if (safeData.length === 0) {
         handleNewEntry();
       }
     } catch (err) {
       console.error('Failed to load journal entries:', err);
+      setEntries([]);
     }
   }, [token, handleSelectEntry, handleNewEntry]);
 

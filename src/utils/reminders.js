@@ -75,9 +75,13 @@ export function cancelTaskReminder(goalId) {
 
 export function rescheduleAll(goals) {
   // Cancel everything currently scheduled.
-  for (const id of TIMERS.keys()) cancelTaskReminder(id);
+  const scheduledIds = Array.from(TIMERS.keys());
+  for (const id of scheduledIds) {
+    cancelTaskReminder(id);
+  }
   if (getPermission() !== 'granted') return;
+  if (!Array.isArray(goals)) return;
   goals
-    .filter(g => g.type === 'daily' && g.completed !== 1)
+    .filter(g => g && g.type === 'daily' && g.completed !== 1)
     .forEach(g => scheduleTaskReminder(g));
 }
