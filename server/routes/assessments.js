@@ -27,11 +27,24 @@ const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 router.get('/api/assessments', authenticateToken, async (req, res) => {
   try {
     const db = await getDatabaseConnection();
-    const assessments = await db.all(
-      'SELECT * FROM assessments WHERE user_id = ? ORDER BY date DESC',
-      [req.user.id]
-    );
-    res.json(assessments);
+    const hasPagination = req.query.limit !== undefined || req.query.offset !== undefined;
+    const limit = Math.max(1, parseInt(req.query.limit, 10) || 50);
+    const offset = Math.max(0, parseInt(req.query.offset, 10) || 0);
+
+    if (hasPagination) {
+      const countRow = await db.get('SELECT COUNT(*) as total FROM assessments WHERE user_id = ?', [req.user.id]);
+      const assessments = await db.all(
+        'SELECT * FROM assessments WHERE user_id = ? ORDER BY date DESC LIMIT ? OFFSET ?',
+        [req.user.id, limit, offset]
+      );
+      res.json({ data: assessments, total: countRow ? countRow.total : 0, limit, offset });
+    } else {
+      const assessments = await db.all(
+        'SELECT * FROM assessments WHERE user_id = ? ORDER BY date DESC',
+        [req.user.id]
+      );
+      res.json(assessments);
+    }
   } catch (error) {
     console.error('Server error:', error);
     res.status(500).json({ error: 'Internal server error' });
