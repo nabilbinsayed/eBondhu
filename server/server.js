@@ -18,7 +18,7 @@ const pss = require('./scales/pss');
 const { renderCsvExport, buildExportRows } = require('./lib/exportRows');
 const scales = require('./scales');
 const { recordEvent } = telemetry;
-const { computeDailyRecord, rollupAllUsers, scheduleNightly } = dailyRollup;
+const { computeDailyRecord, rollupAllUsers, scheduleNightly, batchComputeDailyRecords } = dailyRollup;
 
 const app = express();
 const PORT = process.env.PORT || 5000;

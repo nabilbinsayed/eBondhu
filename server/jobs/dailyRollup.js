@@ -161,7 +161,60 @@ function scheduleNightly(db, { hour = 23, minute = 59, logger = console } = {}) 
   return schedule();
 }
 
+
+async function batchComputeDailyRecords(db, userId, fromDay, toDay) {
+  const startKey = dayKey(fromDay);
+  const endKey = dayKey(toDay);
+  
+  const startTs = new Date(startKey + 'T00:00:00Z').toISOString();
+  const endTs   = new Date(new Date(endKey + 'T00:00:00Z').getTime() + 24 * 60 * 60 * 1000).toISOString();
+
+  const [events, checkins, journals, gratitude, assessments, ema] = await Promise.all([
+    db.all('SELECT * FROM events WHERE user_id = ? AND server_ts >= ? AND server_ts < ?', [userId, startTs, endTs]),
+    db.all('SELECT * FROM daily_checkins WHERE user_id = ? AND date >= ? AND date < ?', [userId, startTs, endTs]),
+    db.all('SELECT * FROM journals WHERE user_id = ? AND date >= ? AND date < ?', [userId, startTs, endTs]),
+    db.all('SELECT * FROM gratitude WHERE user_id = ? AND date >= ? AND date < ?', [userId, startTs, endTs]),
+    db.all('SELECT * FROM assessments WHERE user_id = ? AND date >= ? AND date < ?', [userId, startTs, endTs]),
+    db.all('SELECT * FROM ema_responses WHERE user_id = ? AND created_at >= ? AND created_at < ?', [userId, startTs, endTs])
+  ]);
+
+  const groupByDay = (arr, dateField) => {
+    return arr.reduce((acc, row) => {
+      const day = new Date(row[dateField]).toISOString().slice(0, 10);
+      if (!acc[day]) acc[day] = [];
+      acc[day].push(row);
+      return acc;
+    }, {});
+  };
+
+  const groupedEvents = groupByDay(events, 'server_ts');
+  const groupedCheckins = groupByDay(checkins, 'date');
+  const groupedJournals = groupByDay(journals, 'date');
+  const groupedGratitude = groupByDay(gratitude, 'date');
+  const groupedAssessments = groupByDay(assessments, 'date');
+  const groupedEma = groupByDay(ema, 'created_at');
+
+  const computed = new Map();
+  const cursor = new Date(startKey);
+  const end = new Date(endKey);
+  while (cursor <= end) {
+    const key = dayKey(cursor);
+    computed.set(key, aggregateForDay({
+      day: key,
+      events: groupedEvents[key] || [],
+      checkins: groupedCheckins[key] || [],
+      journals: groupedJournals[key] || [],
+      gratitude: groupedGratitude[key] || [],
+      assessments: groupedAssessments[key] || [],
+      ema: groupedEma[key] || []
+    }));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return computed;
+}
+
 module.exports = {
+  batchComputeDailyRecords,
   dayKey,
   aggregateForDay,
   computeDailyRecord,
