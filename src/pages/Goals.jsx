@@ -208,9 +208,9 @@ const Goals = ({ user }) => {
 
   return (
     <>
-    <div className="fade-in-up" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+    <div className="fade-in-up flex-col gap-8">
       {/* Title */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+      <div className="flex-between flex-wrap gap-4">
         <div>
           <h1 style={{ fontSize: 'var(--fs-h1)' }}>Goal Tree Planner</h1>
           <p style={{ color: 'var(--text-secondary)' }}>
@@ -242,7 +242,7 @@ const Goals = ({ user }) => {
       <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.1fr', gap: '1.5rem' }}>
         
         {/* LEFT COLUMN: Goals Tree */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div className="flex-col gap-4">
           <h2 style={{ fontSize: '1.25rem', fontWeight: 700 }}>Your Goal Hierarchy</h2>
 
           {loading ? (
@@ -271,8 +271,8 @@ const Goals = ({ user }) => {
                         <span style={{ fontWeight: 700, fontSize: '1.05rem' }}>{lg.title}</span>
                       </div>
                       
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <div className="flex-row flex-center gap-4">
+                        <div className="flex-row flex-center gap-2">
                           <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>{lifeProgress}%</span>
                           <div className="goal-progress-bar-container">
                             <div className="goal-progress-bar" style={{ width: `${lifeProgress}%` }} />
@@ -303,13 +303,13 @@ const Goals = ({ user }) => {
                                   style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
                                   onClick={() => toggleExpand(wg.id)}
                                 >
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                  <div className="flex-row flex-center gap-2">
                                     {isWgExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                                     <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>{wg.title}</span>
                                   </div>
 
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                                  <div className="flex-row flex-center gap-3">
+                                    <div className="flex-row flex-center gap-1">
                                       <span style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--text-muted)' }}>{weeklyProgress}%</span>
                                       <div className="goal-progress-bar-container" style={{ width: '60px', height: '4px' }}>
                                         <div className="goal-progress-bar" style={{ width: `${weeklyProgress}%` }} />
@@ -387,7 +387,7 @@ const Goals = ({ user }) => {
         </div>
 
         {/* RIGHT COLUMN: Add Forms */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        <div className="flex-col gap-6">
           <h2 style={{ fontSize: '1.25rem', fontWeight: 700 }}>Task Manager</h2>
 
           {/* 1. Add Life Goal Card */}
@@ -397,7 +397,7 @@ const Goals = ({ user }) => {
               <span>Create Life Goal</span>
             </h4>
             <form onSubmit={handleAddLifeGoal}>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <div className="flex-row gap-2">
                 <input 
                   type="text" 
                   className="form-input" 
@@ -434,7 +434,7 @@ const Goals = ({ user }) => {
                   ))}
                 </select>
               </div>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <div className="flex-row gap-2">
                 <input 
                   type="text" 
                   className="form-input" 
