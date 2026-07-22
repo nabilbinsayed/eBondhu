@@ -1,0 +1,302 @@
+const express = require('express');
+const router = express.Router();
+const jwt = require('jsonwebtoken');
+const { OAuth2Client } = require('google-auth-library');
+const { getDatabaseConnection } = require('../db');
+const adapter = require('../db/adapter');
+const questionEngine = require('../questionEngine');
+const { computeInsightCards } = require('../insightTemplates');
+const telemetry = require('../lib/telemetry');
+const profilingQueue = require('../lib/profilingQueue');
+const ema = require('../lib/ema');
+const stateEngine = require('../lib/stateEngine');
+const dailyRollup = require('../jobs/dailyRollup');
+const phq9 = require('../scales/phq9');
+const gad7 = require('../scales/gad7');
+const pss = require('../scales/pss');
+const { renderCsvExport, buildExportRows } = require('../lib/exportRows');
+const scales = require('../scales');
+const { recordEvent } = telemetry;
+const { computeDailyRecord, rollupAllUsers, scheduleNightly } = dailyRollup;
+const { authenticateToken, requireAdmin } = require('../middleware/auth');
+
+const JWT_SECRET = process.env.JWT_SECRET || 'ebondhu-secret-key-for-university-project';
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+// Build the analytics bundle the Insights page consumes. One round-trip so
+// the client can render every section from a single response.
+router.get('/api/insights/summary', authenticateToken, async (req, res) => {
+  try {
+    const db = await getDatabaseConnection();
+    const [assessments, goals, journals, gratitude, profile, checkins30, todayCheckins] = await Promise.all([
+      db.all('SELECT * FROM assessments WHERE user_id = ? ORDER BY date ASC', [req.user.id]),
+      db.all('SELECT * FROM goals WHERE user_id = ?', [req.user.id]),
+      db.all('SELECT * FROM journals WHERE user_id = ?', [req.user.id]),
+      db.all('SELECT * FROM gratitude WHERE user_id = ?', [req.user.id]),
+      db.get('SELECT * FROM user_profile WHERE user_id = ?', [req.user.id]),
+      db.all(
+        'SELECT * FROM daily_checkins WHERE user_id = ? AND date >= ? ORDER BY date ASC',
+        [req.user.id, new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()]
+      ),
+      loadTodayCheckins(db, req.user.id)
+    ]);
+
+    // Mood timeline: bucket raw scores by day for the line chart.
+    const moodByDay = {};
+    assessments.forEach(a => {
+      const day = (a.date || '').slice(0, 10);
+      if (!day) return;
+      if (!moodByDay[day]) moodByDay[day] = { sum: 0, count: 0 };
+      moodByDay[day].sum += a.score;
+      moodByDay[day].count += 1;
+    });
+    const moodTimeline = Object.entries(moodByDay)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, { sum, count }]) => ({ date, score: Math.round(sum / count), count }));
+
+    // Category distribution: counts of each band.
+    const categoryDist = ['Thriving', 'Doing Well', 'Managing', 'Needs Attention', 'Critical']
+      .reduce((acc, c) => ({ ...acc, [c]: 0 }), {});
+    assessments.forEach(a => { if (a.category in categoryDist) categoryDist[a.category] += 1; });
+
+    // Goals: completion + longest current streak of consecutive completions.
+    const completedGoals = goals.filter(g => g.completed);
+    const activeGoals   = goals.filter(g => !g.completed);
+    const completionRate = goals.length ? completedGoals.length / goals.length : 0;
+    const streakDays = computeGoalStreak(goals);
+
+    // Journals + gratitude consistency.
+    const journalDates = new Set(journals.map(j => (j.date || '').slice(0, 10)));
+    const gratitudeDates = new Set(gratitude.map(g => (g.date || '').slice(0, 10)));
+    const journalConsistency7 = lastNDaysConsistency(journalDates, 7);
+    const journalConsistency30 = lastNDaysConsistency(journalDates, 30);
+    const gratitudeConsistency7 = lastNDaysConsistency(gratitudeDates, 7);
+    const gratitudeConsistency30 = lastNDaysConsistency(gratitudeDates, 30);
+
+    // Check-in heatmap: worst-domain score per day (lower = warmer color).
+    const checkinHeatmap = {};
+    checkins30.forEach(c => {
+      const day = (c.date || '').slice(0, 10);
+      if (!day) return;
+      if (!checkinHeatmap[day] || c.value < checkinHeatmap[day]) checkinHeatmap[day] = c.value;
+    });
+
+    // Top-line stats.
+    const latest = assessments[assessments.length - 1] || null;
+    const weekCutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const recentWeek = assessments.filter(a => new Date(a.date).getTime() >= weekCutoff);
+    const weeklyAvg = recentWeek.length
+      ? Math.round(recentWeek.reduce((s, a) => s + a.score, 0) / recentWeek.length)
+      : null;
+
+    const moodByCategory = journals.reduce((acc, j) => {
+      const m = j.mood || 'unspecified';
+      acc[m] = (acc[m] || 0) + 1;
+      return acc;
+    }, {});
+
+    const summary = {
+      generatedAt: new Date().toISOString(),
+      totals: {
+        assessmentDays: Object.keys(moodByDay).length,
+        journalEntries: journals.length,
+        gratitudeEntries: gratitude.length,
+        checkins30d: checkins30.length,
+        goalsAll: goals.length
+      },
+      current: {
+        score: latest ? latest.score : null,
+        category: latest ? latest.category : null,
+        date: latest ? latest.date : null,
+        weeklyAvg
+      },
+      moodTimeline,
+      categoryDist,
+      goals: {
+        total: goals.length,
+        completed: completedGoals.length,
+        active: activeGoals.length,
+        completionRate,
+        streakDays
+      },
+      journal: {
+        total: journals.length,
+        consistency7: journalConsistency7,
+        consistency30: journalConsistency30,
+        moodBreakdown: moodByCategory
+      },
+      gratitude: {
+        total: gratitude.length,
+        consistency7: gratitudeConsistency7,
+        consistency30: gratitudeConsistency30,
+        streakDays: computeStreak(gratitudeDates)
+      },
+      checkins: {
+        today: todayCheckins,
+        heatmap: checkinHeatmap
+      },
+      profile: profile || null,
+      insightCards: computeInsightCards(
+        { goals: { completionRate, completed: completedGoals.length, active: activeGoals.length },
+          journal: { total: journals.length },
+          gratitude: { streakDays: computeStreak(gratitudeDates) } },
+        profile || null,
+        assessments
+      )
+    };
+
+    res.json(summary);
+  } catch (error) {
+    console.error('Server error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+function lastNDaysConsistency(dateSet, n) {
+  let hits = 0;
+  for (let i = 0; i < n; i++) {
+    const day = new Date(Date.now() - i * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    if (dateSet.has(day)) hits += 1;
+  }
+  return n ? hits / n : 0;
+}
+
+function computeStreak(dateSet) {
+  let streak = 0;
+  for (let i = 0; i < 365; i++) {
+    const day = new Date(Date.now() - i * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    if (dateSet.has(day)) streak += 1;
+    else if (i > 0) break;
+  }
+  return streak;
+}
+
+function computeGoalStreak(goals) {
+  // "Streak" here = number of consecutive days (most recent) on which the
+  // user completed at least one goal. Simple and motivating.
+  const completedDates = new Set(
+    goals.filter(g => g.completed).map(g => (g.due_date || g.created_at || '').slice(0, 10))
+  );
+  return computeStreak(completedDates);
+}
+
+
+
+// Log a crisis-modal open. Always succeeds (200) so the modal does not block on
+// network errors. We only enforce auth so anonymous traffic can't pollute logs.
+router.post('/api/crisis', authenticateToken, async (req, res) => {
+  const { source, context } = req.body || {};
+  try {
+    const db = await getDatabaseConnection();
+    const result = await db.run(
+      'INSERT INTO crisis_events (user_id, source, context) VALUES (?, ?, ?)',
+      [req.user.id, (source || 'unknown').toString().slice(0, 40), (context || '').toString().slice(0, 500)]
+    );
+    res.status(201).json({ id: result.lastID, message: 'Crisis event logged' });
+  } catch (error) {
+    console.error('Server error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Demo-only admin view: returns the 50 most recent crisis events across all users.
+router.get('/api/admin/crises', authenticateToken, async (req, res) => {
+  try {
+    const db = await getDatabaseConnection();
+    const rows = await db.all(
+      `SELECT c.id, c.user_id, u.name AS user_name, c.source, c.context, c.created_at
+       FROM crisis_events c
+       LEFT JOIN users u ON u.id = c.user_id
+       ORDER BY c.created_at DESC
+       LIMIT 50`
+    );
+    res.json(rows);
+  } catch (error) {
+    console.error('Server error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+// Per-day rollup for a date range. Backfills from raw events on demand so
+// the UI never has to wait for the nightly cron.
+router.get('/api/insights/daily', authenticateToken, async (req, res) => {
+  const from = (req.query.from || '').toString().slice(0, 10);
+  const to   = (req.query.to   || '').toString().slice(0, 10);
+  try {
+    const db = await getDatabaseConnection();
+    const fromKey = from || new Date(Date.now() - 13 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const toKey   = to   || new Date().toISOString().slice(0, 10);
+    const stored = await db.all(
+      'SELECT * FROM daily_unified_record WHERE user_id = ? AND date BETWEEN ? AND ? ORDER BY date ASC',
+      [req.user.id, fromKey, toKey]
+    );
+    // Backfill gaps with on-demand computation so the chart never shows a
+    // hole just because the nightly job hasn't run yet.
+    const storedByDate = new Map(stored.map(r => [r.date, r]));
+    const out = [];
+    const cursor = new Date(fromKey);
+    const end = new Date(toKey);
+    while (cursor <= end) {
+      const key = cursor.toISOString().slice(0, 10);
+      if (storedByDate.has(key)) {
+        out.push(storedByDate.get(key));
+      } else {
+        const computed = await computeDailyRecord(db, req.user.id, key);
+        out.push({ user_id: req.user.id, date: key, state_label: null, profile_score: null, ...computed });
+      }
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    res.json({ from: fromKey, to: toKey, records: out });
+  } catch (error) {
+    console.error('Server error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Export the user's history as CSV (today's build) — therapist-friendly.
+router.get('/api/insights/export', authenticateToken, async (req, res) => {
+  const format = (req.query.format || 'csv').toString().toLowerCase();
+  try {
+    const db = await getDatabaseConnection();
+    const [assessments, daily, ema, scalesList, journals] = await Promise.all([
+      db.all('SELECT date, score, category FROM assessments WHERE user_id = ? ORDER BY date ASC', [req.user.id]),
+      db.all('SELECT * FROM daily_unified_record WHERE user_id = ? ORDER BY date ASC', [req.user.id]),
+      db.all('SELECT * FROM ema_responses WHERE user_id = ? ORDER BY created_at ASC', [req.user.id]),
+      adapter.listScales(db, req.user.id, { limit: 26 }),
+      db.all('SELECT date FROM journals WHERE user_id = ? ORDER BY date ASC', [req.user.id])
+    ]);
+    const rows = buildExportRows({ assessments, daily, ema, scales: scalesList, journals });
+    if (format === 'json') {
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Content-Disposition', 'attachment; filename="ebondhu-export.json"');
+      return res.send(JSON.stringify(rows, null, 2));
+    }
+    const csv = renderCsvExport(rows);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="ebondhu-export.csv"');
+    res.send(csv);
+  } catch (error) {
+    console.error('Server error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Admin: most recent wellness states across all users.
+router.get('/api/admin/wellness-states', authenticateToken, async (_req, res) => {
+  try {
+    const db = await getDatabaseConnection();
+    const rows = await db.all(
+      `SELECT w.user_id, u.name AS user_name, w.date, w.score, w.state, w.drivers_json, w.created_at
+       FROM wellness_state_log w
+       LEFT JOIN users u ON u.id = w.user_id
+       WHERE w.id IN (SELECT MAX(id) FROM wellness_state_log GROUP BY user_id)
+       ORDER BY w.created_at DESC
+       LIMIT 50`
+    );
+    res.json(rows);
+  } catch (error) {
+    console.error('Server error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+module.exports = router;

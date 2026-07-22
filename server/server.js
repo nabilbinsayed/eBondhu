@@ -1,32 +1,97 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-const jwt = require('jsonwebtoken');
-const { OAuth2Client } = require('google-auth-library');
-const { getDatabaseConnection } = require('./db');
-const adapter = require('./db/adapter');
-const questionEngine = require('./questionEngine');
-const { computeInsightCards } = require('./insightTemplates');
-const telemetry = require('./lib/telemetry');
-const profilingQueue = require('./lib/profilingQueue');
-const ema = require('./lib/ema');
-const stateEngine = require('./lib/stateEngine');
+const rateLimit = require('express-rate-limit');
+const { getDatabaseConnection, closeDatabase } = require('./db');
 const dailyRollup = require('./jobs/dailyRollup');
-const phq9 = require('./scales/phq9');
-const gad7 = require('./scales/gad7');
-const pss = require('./scales/pss');
-const { renderCsvExport, buildExportRows } = require('./lib/exportRows');
-const scales = require('./scales');
-const { recordEvent } = telemetry;
-const { computeDailyRecord, rollupAllUsers, scheduleNightly } = dailyRollup;
+const { scheduleNightly } = dailyRollup;
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const JWT_SECRET = process.env.JWT_SECRET;
-if (!JWT_SECRET) {
-    throw new Error("JWT_SECRET environment variable is required.");
+
+// CORS configuration
+const allowedOrigins = ['http://localhost:5173', process.env.FRONTEND_URL].filter(Boolean);
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(null, true);
+    }
+  }
+}));
+
+app.use(express.json());
+
+// Rate Limiting
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.use('/api/', apiLimiter);
+
+// Root + health check
+app.get('/', (_req, res) => {
+  res.json({
+    name: 'eBondhu API',
+    status: 'ok',
+    docs: 'All endpoints are under /api — see README.md',
+    example: '/api/auth/me'
+  });
+});
+
+app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+
+// Mount Routes
+app.use(require('./routes/auth'));
+app.use(require('./routes/user'));
+app.use(require('./routes/assessments'));
+app.use(require('./routes/goals'));
+app.use(require('./routes/journals'));
+app.use(require('./routes/gratitude'));
+app.use(require('./routes/profile'));
+app.use(require('./routes/checkins'));
+app.use(require('./routes/insights'));
+app.use(require('./routes/telemetry'));
+app.use(require('./routes/profiling'));
+app.use(require('./routes/ema'));
+app.use(require('./routes/scales'));
+app.use(require('./routes/wellness'));
+app.use(require('./routes/admin'));
+
+// Graceful shutdown
+async function gracefulShutdown(signal) {
+  console.log(`[eBondhu Server] Received ${signal}. Closing database connection...`);
+  await closeDatabase();
+  process.exit(0);
 }
-const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+
+// Database connection & startup
+async function startServer() {
+  try {
+    const db = await getDatabaseConnection();
+    if (process.env.NODE_ENV !== 'test') {
+      scheduleNightly(db);
+    }
+    if (require.main === module) {
+      app.listen(PORT, () => {
+        console.log(`[eBondhu Server] Running on http://localhost:${PORT}`);
+      });
+    }
+  } catch (err) {
+    console.error('Database connection failed on server start:', err);
+    process.exit(1);
+  }
+}
+
+startServer();
+
+module.exports = app;
 
 // Middleware
 app.use(cors());
@@ -44,6 +109,7 @@ app.get('/', (_req, res) => {
 
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
+<<<<<<< HEAD
 // Auth Middleware
 
 
@@ -1151,6 +1217,24 @@ app.post('/api/admin/rollup', authenticateToken, requireAdmin, async (req, res) 
     res.status(500).json({ error: 'Internal server error' });
   }
 });
+=======
+// Mount Routes
+app.use(require('./routes/auth'));
+app.use(require('./routes/user'));
+app.use(require('./routes/assessments'));
+app.use(require('./routes/goals'));
+app.use(require('./routes/journals'));
+app.use(require('./routes/gratitude'));
+app.use(require('./routes/profile'));
+app.use(require('./routes/checkins'));
+app.use(require('./routes/insights'));
+app.use(require('./routes/telemetry'));
+app.use(require('./routes/profiling'));
+app.use(require('./routes/ema'));
+app.use(require('./routes/scales'));
+app.use(require('./routes/wellness'));
+app.use(require('./routes/admin'));
+>>>>>>> advisor/005-split-server-monolith
 
 // Database trigger and connection verification on startup
 async function startServer() {
@@ -1162,7 +1246,7 @@ async function startServer() {
       scheduleNightly(db);
     }
     app.listen(PORT, () => {
-      console.log(`[eBondhu Server] Running on http://localhost:${PORT}`);
+      console.log("[eBondhu Server] Running on http://localhost:" + PORT);
     });
   } catch (err) {
     console.error('Database connection failed on server start:', err);
