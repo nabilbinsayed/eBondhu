@@ -33,6 +33,7 @@ async function initTables(dbConnection) {
       picture TEXT,
       theme TEXT DEFAULT 'light',
       onboarding_complete INTEGER DEFAULT 0,
+      is_admin INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `);

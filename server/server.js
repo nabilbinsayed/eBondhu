@@ -22,7 +22,10 @@ const { computeDailyRecord, rollupAllUsers, scheduleNightly } = dailyRollup;
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const JWT_SECRET = process.env.JWT_SECRET || 'ebondhu-secret-key-for-university-project';
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+    throw new Error("JWT_SECRET environment variable is required.");
+}
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 // Middleware
@@ -42,6 +45,21 @@ app.get('/', (_req, res) => {
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
 // Auth Middleware
+
+
+const requireAdmin = async (req, res, next) => {
+  try {
+    const db = await getDatabaseConnection();
+    const user = await db.get('SELECT is_admin FROM users WHERE id = ?', [req.user.id]);
+    if (!user || !user.is_admin) {
+      return res.status(403).json({ error: 'Admin privileges required' });
+    }
+    next();
+  } catch (_err) {
+    res.status(500).json({ error: 'Failed to authorize admin' });
+  }
+};
+
 function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1];
@@ -743,7 +761,7 @@ app.post('/api/crisis', authenticateToken, async (req, res) => {
 });
 
 // Demo-only admin view: returns the 50 most recent crisis events across all users.
-app.get('/api/admin/crises', authenticateToken, async (req, res) => {
+app.get('/api/admin/crises', authenticateToken, requireAdmin, async (req, res) => {
   try {
     const db = await getDatabaseConnection();
     const rows = await db.all(
@@ -1098,7 +1116,7 @@ app.get('/api/insights/export', authenticateToken, async (req, res) => {
 });
 
 // Admin: most recent wellness states across all users.
-app.get('/api/admin/wellness-states', authenticateToken, async (_req, res) => {
+app.get('/api/admin/wellness-states', authenticateToken, requireAdmin, async (_req, res) => {
   try {
     const db = await getDatabaseConnection();
     const rows = await db.all(
@@ -1122,7 +1140,7 @@ app.get('/api/admin/wellness-states', authenticateToken, async (_req, res) => {
 
 // One-shot roll-up trigger (manual). Useful for the demo admin and for
 // backfilling a few days of missed runs.
-app.post('/api/admin/rollup', authenticateToken, async (req, res) => {
+app.post('/api/admin/rollup', authenticateToken, requireAdmin, async (req, res) => {
   try {
     const db = await getDatabaseConnection();
     const forDate = req.body && req.body.forDate ? new Date(req.body.forDate) : new Date(Date.now() - 24 * 60 * 60 * 1000);
