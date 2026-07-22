@@ -19,6 +19,7 @@ const Goals = ({ user }) => {
   const post = usePostCoreAction();
   const [expandedNodes, setExpandedNodes] = useState({});
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   // Form inputs
   const [newLifeGoal, setNewLifeGoal] = useState('');
@@ -247,6 +248,11 @@ const Goals = ({ user }) => {
           {loading ? (
             <div style={{ textAlign: 'center', padding: '3rem' }}>
               <div className="loading-spinner" style={{ marginInline: 'auto' }}></div>
+            </div>
+          ) : error ? (
+            <div className="glass-card" style={{ padding: '2rem', textAlign: 'center', border: '1px solid var(--danger-500)' }}>
+              <p style={{ color: 'var(--danger-500)', marginBottom: '1rem', fontWeight: 600 }}>Failed to load goals.</p>
+              <button className="btn btn-primary" onClick={fetchGoals}>Retry</button>
             </div>
           ) : lifeGoals.length > 0 ? (
             <div className="goals-tree">

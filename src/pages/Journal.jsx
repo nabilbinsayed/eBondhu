@@ -17,6 +17,13 @@ export function Journal() {
   const [showPrompt, setShowPrompt] = useState(false);
   const [activePrompt, setActivePrompt] = useState('');
   const debounceRef = useRef(null);
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+      }
+    };
+  }, []);
   const post = usePostCoreAction();
 
   const prompts = [
@@ -85,7 +92,9 @@ export function Journal() {
     const hasDistress = distressPhrases.some(phrase => lowerText.includes(phrase));
     if (hasDistress) {
       window.dispatchEvent(new CustomEvent('ebondhu-trigger-crisis', { detail: { source: 'journal' } }));
-      api.post('/api/crisis', { source: 'journal', context: text.slice(0, 200) }).catch(() => {});
+      api.post('/api/crisis', { source: 'journal', context: text.slice(0, 200) }).catch(err => {
+            console.error('Failed to log crisis:', err);
+        });
     }
   };
 

@@ -36,7 +36,7 @@ export function usePostCoreAction() {
           setProfileMeta({ totalAnswered: q.totalAnswered, totalAvailable: q.totalAvailable });
           setProfileQuestion(q.question);
         }
-      } catch { /* best-effort */ }
+      } catch (err) { console.error('Failed to log crisis:', err); }
       return;
     }
 
@@ -60,7 +60,7 @@ export function usePostCoreAction() {
           triggerEventId: emaVerdict.lastEventId || null
         });
       }
-    } catch { /* best-effort */ }
+    } catch (err) { console.error('Failed to log crisis:', err); }
   }, []);
 
   const submitProfileAnswer = useCallback(async (qKey, value) => {

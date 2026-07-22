@@ -167,7 +167,9 @@ export function Dashboard() {
 
       if (isCrisisCategory(category) || score <= 4) {
         window.dispatchEvent(new CustomEvent('ebondhu-trigger-crisis', { detail: { source: 'assessment' } }));
-        api.post('/api/crisis', { source: 'assessment', context: `score=${score} cat=${category}` }).catch(() => {});
+        api.post('/api/crisis', { source: 'assessment', context: `score=${score} cat=${category}` }).catch(err => {
+            console.error('Failed to log crisis:', err);
+        });
       }
     } catch (err) {
       console.error('Quick check-in submission failed:', err);
@@ -476,7 +478,12 @@ export function Dashboard() {
               </div>
             </header>
 
-            {todayTasks.length > 0 ? (
+            {tasksError ? (
+              <div className="task-empty" style={{ border: '1px solid var(--danger-500)' }}>
+                <p style={{ color: 'var(--danger-500)', fontWeight: 600 }}>Failed to load tasks.</p>
+                <button type="button" className="btn btn-primary" onClick={() => window.location.reload()} style={{ marginTop: '1rem' }}>Retry</button>
+              </div>
+            ) : todayTasks.length > 0 ? (
               <ul className="task-list">
                 {todayTasks.map((task) => (
                   <li key={task.id}>
