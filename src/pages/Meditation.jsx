@@ -79,7 +79,6 @@ export function Meditation() {
     }, 1000);
 
     // Track per-phrase elapsed time so we know when to advance
-    let phraseElapsed = 0;
     countdownRef.current = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
@@ -98,19 +97,21 @@ export function Meditation() {
           alert("Meditation session complete. Peace is inside you. 💚");
           return 0;
         }
-        return prev - 1;
-      });
+        
+        const nextTime = prev - 1;
+        const elapsedTotal = totalSeconds - nextTime;
+        
+        setPhraseIndex((prevIdx) => {
+          let idx = prevIdx;
+          let consumed = scriptTotalSeconds({ phrases: currentScript.phrases.slice(0, idx) });
+          const target = consumed + currentScript.phrases[idx].seconds;
+          if (elapsedTotal >= target) {
+            idx = Math.min(idx + 1, currentScript.phrases.length - 1);
+          }
+          return idx;
+        });
 
-      phraseElapsed += 1;
-      // Advance to the next phrase once the current one has been on screen long enough
-      setPhraseIndex((prevIdx) => {
-        let idx = prevIdx;
-        let consumed = scriptTotalSeconds({ phrases: currentScript.phrases.slice(0, idx) });
-        const target = consumed + currentScript.phrases[idx].seconds;
-        if (phraseElapsed >= target) {
-          idx = Math.min(idx + 1, currentScript.phrases.length - 1);
-        }
-        return idx;
+        return nextTime;
       });
     }, 1000);
 
