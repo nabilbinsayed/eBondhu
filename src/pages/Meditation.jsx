@@ -172,15 +172,16 @@ export function Meditation() {
                 type="button"
                 onClick={() => setSelectedScriptId(s.id)}
                 disabled={isActive}
-                className="glass-card"
+                className={`glass-card ${active ? 'is-active-script' : ''}`}
                 style={{
                   textAlign: 'left',
                   padding: '1rem',
                   cursor: isActive ? 'not-allowed' : 'pointer',
                   border: active ? '1.5px solid var(--primary-400)' : '1px solid var(--glass-border)',
-                  background: active ? 'var(--primary-gradient)' : 'var(--bg-surface)',
-                  color: active ? 'var(--text-inverse)' : 'var(--text-primary)',
-                  opacity: isActive ? 0.6 : 1
+                  background: active ? 'rgba(13, 148, 136, 0.08)' : 'var(--glass-light)',
+                  color: 'var(--text-primary)',
+                  opacity: isActive ? 0.6 : 1,
+                  transition: 'all 0.2s ease'
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.5rem' }}>
@@ -274,9 +275,10 @@ export function Meditation() {
                     padding: '0.35rem',
                     fontSize: '0.85rem',
                     borderRadius: 'var(--radius-md)',
-                    border: 'none',
-                    background: freeDuration === m ? 'var(--primary-gradient)' : 'transparent',
-                    color: freeDuration === m ? 'var(--text-inverse)' : 'var(--text-secondary)'
+                    border: freeDuration === m ? '1px solid rgba(13, 148, 136, 0.3)' : 'none',
+                    background: freeDuration === m ? 'rgba(13, 148, 136, 0.12)' : 'transparent',
+                    color: freeDuration === m ? 'var(--primary-400)' : 'var(--text-secondary)',
+                    fontWeight: freeDuration === m ? 700 : 500
                   }}
                   disabled={isActive}
                 >
