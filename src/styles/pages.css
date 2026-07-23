@@ -2890,6 +2890,57 @@
   }
 }
 
+/* ── Today's Reflection Quote Card Polish ────────────────────── */
+.quote-card-body {
+  margin: 0;
+  padding: 1.25rem 1.5rem 1.25rem 1.65rem;
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.12), rgba(99, 102, 241, 0.05));
+  border-left: 4px solid var(--primary-400);
+  border-radius: var(--radius-md);
+  position: relative;
+  overflow: hidden;
+}
+
+[data-theme="light"] .quote-card-body {
+  background: linear-gradient(135deg, rgba(13, 148, 136, 0.06), rgba(248, 250, 252, 0.95));
+  border-left: 4px solid var(--primary-400);
+}
+
+.quote-card-body::before {
+  content: '\201C';
+  position: absolute;
+  top: 0.2rem;
+  left: 0.65rem;
+  font-family: Georgia, serif;
+  font-size: 2.6rem;
+  line-height: 1;
+  color: var(--primary-400);
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+.quote-text {
+  font-family: var(--font-body);
+  font-size: 0.98rem;
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--text-primary);
+  font-style: italic;
+  position: relative;
+  z-index: 1;
+}
+
+.quote-author {
+  display: block;
+  margin-top: 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  position: relative;
+  z-index: 1;
+}
+
+
 
 
 
