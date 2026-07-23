@@ -15,7 +15,8 @@ import {
   LogOut,
   Sun,
   Moon,
-  LineChart
+  LineChart,
+  ClipboardList
 } from 'lucide-react';
 
 export function AppLayout() {
@@ -30,6 +31,7 @@ export function AppLayout() {
 
   const navItems = [
     { path: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={20} /> },
+    { path: '/assessment', label: 'Clinical Assessment', icon: <ClipboardList size={20} /> },
     { path: '/goals', label: 'Goals & Tasks', icon: <CheckSquare size={20} /> },
     { path: '/journal', label: 'Journal', icon: <BookOpen size={20} /> },
     { path: '/gratitude', label: 'Gratitude Board', icon: <Heart size={20} /> },

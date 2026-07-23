@@ -17,6 +17,7 @@ import Gratitude from './pages/Gratitude';
 import Pomodoro from './pages/Pomodoro';
 import Meditation from './pages/Meditation';
 import Insights from './pages/Insights';
+import Assessment from './pages/Assessment';
 
 export function App() {
   return (
@@ -49,6 +50,7 @@ export function App() {
               }
             >
               <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/assessment" element={<Assessment />} />
               <Route path="/goals" element={<Goals />} />
               <Route path="/journal" element={<Journal />} />
               <Route path="/gratitude" element={<Gratitude />} />
