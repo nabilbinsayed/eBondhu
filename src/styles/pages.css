@@ -2940,6 +2940,104 @@
   z-index: 1;
 }
 
+/* ── Calm Dashboard Hero & Metrics Polish ────────────────────── */
+.dashboard-hero {
+  background: var(--glass-light) !important;
+  border: 1px solid var(--glass-border) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04) !important;
+  padding: 1.8rem 2.2rem !important;
+}
+
+[data-theme="light"] .dashboard-hero {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+.dashboard-hero::before {
+  display: none !important;
+}
+
+.dashboard-hero-date {
+  font-size: 0.75rem !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  color: var(--text-secondary) !important;
+  background: rgba(13, 148, 136, 0.08) !important;
+  border: 1px solid rgba(13, 148, 136, 0.15) !important;
+  padding: 0.25rem 0.7rem !important;
+}
+
+.dashboard-hero-title {
+  font-size: 1.85rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--text-primary) !important;
+}
+
+.dashboard-hero-subtitle {
+  font-size: 0.9rem !important;
+  color: var(--text-secondary) !important;
+  line-height: 1.55 !important;
+}
+
+.hero-stat-icon {
+  background: rgba(245, 158, 11, 0.1) !important;
+  color: #d97706 !important;
+  box-shadow: none !important;
+}
+
+[data-theme="light"] .hero-stat-icon {
+  background: rgba(245, 158, 11, 0.12) !important;
+  color: #b45309 !important;
+}
+
+.hero-stat-label {
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  font-size: 0.75rem !important;
+  font-weight: 500 !important;
+  color: var(--text-secondary) !important;
+}
+
+/* Metric strip calm icon styling */
+.metric-card-icon {
+  background: rgba(13, 148, 136, 0.1) !important;
+  color: var(--primary-400) !important;
+  box-shadow: none !important;
+}
+
+.metric-card-icon[data-tone="tasks"] {
+  background: rgba(99, 102, 241, 0.1) !important;
+  color: #6366f1 !important;
+  box-shadow: none !important;
+}
+
+.metric-card-icon[data-tone="checkins"] {
+  background: rgba(16, 185, 129, 0.1) !important;
+  color: #10b981 !important;
+  box-shadow: none !important;
+}
+
+.metric-card-icon[data-tone="streak"] {
+  background: rgba(245, 158, 11, 0.1) !important;
+  color: #d97706 !important;
+  box-shadow: none !important;
+}
+
+.metric-card-label {
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  font-size: 0.75rem !important;
+  font-weight: 500 !important;
+  color: var(--text-secondary) !important;
+}
+
+.metric-card-value {
+  font-size: 1.3rem !important;
+  font-weight: 700 !important;
+}
+
 
 
 

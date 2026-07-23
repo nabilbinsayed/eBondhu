@@ -254,8 +254,7 @@ export function Dashboard() {
             <span>{formatToday()}</span>
           </span>
           <h1 className="dashboard-hero-title">
-            {formatGreeting(now.getHours())},{' '}
-            <span className="gradient-text">{user ? user.name : 'Friend'}</span>
+            {formatGreeting(now.getHours())}, {user ? user.name : 'Friend'}
           </h1>
           <p className="dashboard-hero-subtitle">
             Your companion is glad to see you. Let's take a moment to check in with yourself.
@@ -269,7 +268,7 @@ export function Dashboard() {
             </div>
             <div className="hero-stat-body">
               <span className="hero-stat-value">{streak}</span>
-              <span className="hero-stat-label">{streak === 1 ? 'day streak' : 'day streak'}</span>
+              <span className="hero-stat-label">Day streak</span>
             </div>
           </div>
           <button
@@ -292,11 +291,11 @@ export function Dashboard() {
           </div>
           <div className="metric-card-body">
             <span className="metric-card-value">{weeklyAverage}</span>
-            <span className="metric-card-label">7-day average</span>
+            <span className="metric-card-label">7-day mood average</span>
           </div>
         </div>
         <div className="metric-card">
-          <div className="metric-card-icon" data-tone="accent">
+          <div className="metric-card-icon" data-tone="tasks">
             <Target size={18} />
           </div>
           <div className="metric-card-body">
@@ -305,7 +304,7 @@ export function Dashboard() {
           </div>
         </div>
         <div className="metric-card">
-          <div className="metric-card-icon" data-tone="success">
+          <div className="metric-card-icon" data-tone="checkins">
             <CheckSquare size={18} />
           </div>
           <div className="metric-card-body">
@@ -314,7 +313,7 @@ export function Dashboard() {
           </div>
         </div>
         <div className="metric-card">
-          <div className="metric-card-icon" data-tone="primary">
+          <div className="metric-card-icon" data-tone="streak">
             <Award size={18} />
           </div>
           <div className="metric-card-body">
