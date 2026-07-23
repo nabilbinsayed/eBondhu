@@ -154,8 +154,9 @@ export function Pomodoro() {
             ].map(tab => (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setMode(tab.id)}
-                className={`btn ${mode === tab.id ? 'is-active' : 'btn-ghost'}`}
+                className={`timer-mode-tab ${mode === tab.id ? 'is-active' : ''}`}
               >
                 {tab.label}
               </button>

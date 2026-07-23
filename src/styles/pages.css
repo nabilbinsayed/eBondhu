@@ -2012,13 +2012,57 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2rem;
+  gap: 2.25rem;
+  padding: 2.5rem 2rem;
+  min-height: 440px;
+  justify-content: center;
+}
+
+.timer-mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--glass-light);
+  border: 1px solid var(--glass-border);
+  padding: 0.35rem;
+  border-radius: var(--radius-full);
+}
+
+[data-theme="light"] .timer-mode-tabs {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+.timer-mode-tab {
+  padding: 0.5rem 1.1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: var(--radius-full);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.timer-mode-tab.is-active {
+  background: rgba(13, 148, 136, 0.12);
+  color: var(--primary-400);
+  border: 1px solid rgba(13, 148, 136, 0.25);
+  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.1);
+}
+
+[data-theme="light"] .timer-mode-tab.is-active {
+  background: #ffffff;
+  color: var(--primary-400);
+  border: 1px solid rgba(13, 148, 136, 0.25);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 .timer-circle-container {
   position: relative;
-  width: 260px;
-  height: 260px;
+  width: 250px;
+  height: 250px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2033,12 +2077,12 @@
 .timer-bg-circle {
   fill: none;
   stroke: var(--glass-border);
-  stroke-width: 8;
+  stroke-width: 6;
 }
 
 .timer-progress-circle {
   fill: none;
-  stroke-width: 8;
+  stroke-width: 6;
   stroke-linecap: round;
   transition: stroke-dashoffset 0.5s ease;
 }
@@ -2049,6 +2093,13 @@
   font-size: 3.25rem;
   font-weight: 800;
   color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.timer-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 }
 
 /* ═══════════════════════════════════════════════════════════
