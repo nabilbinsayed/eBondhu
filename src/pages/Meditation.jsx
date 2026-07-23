@@ -158,12 +158,18 @@ export function Meditation() {
       </div>
 
       {/* Script selector */}
-      <div className="glass-card" style={{ padding: '1.5rem' }}>
-        <h4 style={{ fontWeight: 700, fontSize: '1.05rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <BookOpen size={16} style={{ color: 'var(--primary-400)' }} />
-          <span>Guided Sessions</span>
-        </h4>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
+      <div className="glass-card" style={{ padding: '2rem 2.25rem' }}>
+        <div style={{ marginBottom: '1.25rem' }}>
+          <h4 style={{ fontWeight: 700, fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+            <BookOpen size={18} style={{ color: 'var(--primary-400)' }} />
+            <span>Guided Sessions</span>
+          </h4>
+          <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+            Select a mindfulness script below to begin your guided meditation.
+          </p>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem' }}>
           {MEDITATION_SCRIPTS.map((s) => {
             const active = s.id === selectedScriptId;
             return (
@@ -175,20 +181,35 @@ export function Meditation() {
                 className={`glass-card ${active ? 'is-active-script' : ''}`}
                 style={{
                   textAlign: 'left',
-                  padding: '1rem',
+                  padding: '1.35rem 1.5rem',
                   cursor: isActive ? 'not-allowed' : 'pointer',
                   border: active ? '1.5px solid var(--primary-400)' : '1px solid var(--glass-border)',
                   background: active ? 'rgba(13, 148, 136, 0.08)' : 'var(--glass-light)',
                   color: 'var(--text-primary)',
                   opacity: isActive ? 0.6 : 1,
-                  transition: 'all 0.2s ease'
+                  transition: 'all 0.2s ease',
+                  boxShadow: active ? '0 4px 20px rgba(13, 148, 136, 0.12)' : 'none'
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.5rem' }}>
-                  <strong style={{ fontSize: '0.95rem' }}>{s.title}</strong>
-                  <span style={{ fontSize: '0.75rem', opacity: 0.85 }}>{s.durationLabel}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
+                  <strong style={{ fontSize: '1rem', fontWeight: 700 }}>{s.title}</strong>
+                  <span 
+                    style={{ 
+                      fontSize: '0.75rem', 
+                      fontWeight: 600, 
+                      padding: '0.2rem 0.6rem', 
+                      borderRadius: 'var(--radius-full)', 
+                      background: active ? 'rgba(13, 148, 136, 0.15)' : 'var(--glass-border)',
+                      color: active ? 'var(--primary-400)' : 'var(--text-secondary)',
+                      flexShrink: 0
+                    }}
+                  >
+                    {s.durationLabel}
+                  </span>
                 </div>
-                <p style={{ fontSize: '0.8rem', marginTop: '0.4rem', opacity: 0.85, lineHeight: 1.4 }}>{s.description}</p>
+                <p style={{ fontSize: '0.875rem', marginTop: '0.6rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                  {s.description}
+                </p>
               </button>
             );
           })}
