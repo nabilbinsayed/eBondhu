@@ -212,12 +212,12 @@ const Goals = () => {
 
   return (
     <>
-    <div className="fade-in-up flex-col gap-8">
+    <div className="fade-in-up page-shell">
       {/* Title */}
-      <div className="flex-between flex-wrap gap-4">
-        <div>
-          <h1 style={{ fontSize: 'var(--fs-h1)' }}>Goal Tree Planner</h1>
-          <p style={{ color: 'var(--text-secondary)' }}>
+      <div className="page-header-row">
+        <div className="page-header-block">
+          <h1 className="page-title">Goal Tree Planner</h1>
+          <p className="page-subtitle">
             Organize your life goals, outline weekly targets, and complete daily tasks.
           </p>
         </div>
@@ -247,7 +247,7 @@ const Goals = () => {
         
         {/* LEFT COLUMN: Goals Tree */}
         <div className="flex-col gap-4">
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700 }}>Your Goal Hierarchy</h2>
+          <h2 className="section-heading-sm">Your Goal Hierarchy</h2>
 
           {loading ? (
             <div style={{ textAlign: 'center', padding: '3rem' }}>
@@ -268,7 +268,14 @@ const Goals = () => {
                 return (
                   <div key={lg.id} className="life-goal-item">
                     {/* Life Goal Header */}
-                    <div className="goal-header" onClick={() => toggleExpand(lg.id)}>
+                    <button
+                      type="button"
+                      className="goal-header"
+                      onClick={() => toggleExpand(lg.id)}
+                      aria-expanded={isExpanded}
+                      aria-controls={`weekly-goals-${lg.id}`}
+                      style={{ width: '100%', background: 'none', border: 'none', textAlign: 'left' }}
+                    >
                       <div className="goal-title-wrapper">
                         {isExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
                         <Target size={18} style={{ color: 'var(--accent-400)' }} />
@@ -283,18 +290,20 @@ const Goals = () => {
                           </div>
                         </div>
                         <button 
-                          className="btn btn-secondary" 
-                          style={{ padding: '0.3rem', borderRadius: '50%' }}
+                          type="button"
+                          className="btn btn-secondary btn-icon" 
+                          style={{ padding: '0.3rem' }}
                           onClick={(e) => handleDeleteGoal(lg.id, e)}
+                          aria-label={`Delete life goal: ${lg.title}`}
                         >
                           <Trash2 size={14} style={{ color: 'var(--danger)' }} />
                         </button>
                       </div>
-                    </div>
+                    </button>
 
                     {/* Weekly Goals Wrapper */}
                     {isExpanded && (
-                      <div className="weekly-goals-container">
+                      <div id={`weekly-goals-${lg.id}`} className="weekly-goals-container">
                         {weeklies.length > 0 ? (
                           weeklies.map((wg) => {
                             const weeklyProgress = calculateProgress(wg.id, 'weekly');
@@ -303,9 +312,13 @@ const Goals = () => {
 
                             return (
                               <div key={wg.id} className="weekly-goal-item">
-                                <div 
-                                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
+                                <button 
+                                  type="button"
+                                  className="weekly-goal-header"
                                   onClick={() => toggleExpand(wg.id)}
+                                  aria-expanded={isWgExpanded}
+                                  aria-controls={`daily-tasks-${wg.id}`}
+                                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', width: '100%', background: 'none', border: 'none', textStyle: 'inherit' }}
                                 >
                                   <div className="flex-row flex-center gap-2">
                                     {isWgExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
@@ -320,18 +333,20 @@ const Goals = () => {
                                       </div>
                                     </div>
                                     <button 
-                                      className="btn btn-secondary" 
-                                      style={{ padding: '0.2rem', borderRadius: '50%' }}
+                                      type="button"
+                                      className="btn btn-secondary btn-icon" 
+                                      style={{ padding: '0.2rem' }}
                                       onClick={(e) => handleDeleteGoal(wg.id, e)}
+                                      aria-label={`Delete weekly target: ${wg.title}`}
                                     >
                                       <Trash2 size={12} style={{ color: 'var(--danger)' }} />
                                     </button>
                                   </div>
-                                </div>
+                                </button>
 
                                 {/* Daily Tasks Wrapper */}
                                 {isWgExpanded && (
-                                  <div className="daily-tasks-container">
+                                  <div id={`daily-tasks-${wg.id}`} className="daily-tasks-container">
                                     {tasks.length > 0 ? (
                                       tasks.map((task) => (
                                         <div key={task.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBlock: '0.2rem', gap: '0.5rem' }}>
@@ -355,8 +370,10 @@ const Goals = () => {
                                           />
 
                                           <button
+                                            type="button"
                                             onClick={(e) => handleDeleteGoal(task.id, e)}
-                                            style={{ cursor: 'pointer', color: 'var(--text-muted)' }}
+                                            aria-label={`Delete daily task: ${task.title}`}
+                                            style={{ cursor: 'pointer', color: 'var(--text-muted)', background: 'none', border: 'none' }}
                                           >
                                             <Trash2 size={12} />
                                           </button>
@@ -392,7 +409,7 @@ const Goals = () => {
 
         {/* RIGHT COLUMN: Add Forms */}
         <div className="flex-col gap-6">
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700 }}>Task Manager</h2>
+          <h2 className="section-heading-sm">Task Manager</h2>
 
           {/* 1. Add Life Goal Card */}
           <div className="glass-card" style={{ padding: '1.25rem' }}>

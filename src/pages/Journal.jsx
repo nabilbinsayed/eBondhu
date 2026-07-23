@@ -216,12 +216,12 @@ ${content || '_This entry is blank._'}
   };
 
   return (
-    <div className="fade-in-up" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+    <div className="fade-in-up page-shell">
       {/* Title Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-        <div>
-          <h1 style={{ fontSize: 'var(--fs-h1)' }}>Reflective Journal</h1>
-          <p style={{ color: 'var(--text-secondary)' }}>
+      <div className="page-header-row">
+        <div className="page-header-block">
+          <h1 className="page-title">Reflective Journal</h1>
+          <p className="page-subtitle">
             Express your mind freely. Your thoughts are kept secure in our local database.
           </p>
         </div>
@@ -287,9 +287,11 @@ ${content || '_This entry is blank._'}
               
               {!selectedId?.startsWith('new-') && (
                 <button 
-                  className="btn btn-secondary" 
-                  style={{ padding: '0.4rem', borderRadius: '50%', color: 'var(--danger)' }}
+                  type="button"
+                  className="btn btn-secondary btn-icon" 
+                  style={{ color: 'var(--danger)' }}
                   onClick={() => handleDeleteEntry(selectedId)}
+                  aria-label="Delete journal entry"
                 >
                   <Trash2 size={14} />
                 </button>
@@ -322,10 +324,13 @@ ${content || '_This entry is blank._'}
                 const weekday = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
 
                 return (
-                  <div 
+                  <button 
                     key={entry.id}
+                    type="button"
                     className={`journal-list-item ${selectedId === entry.id ? 'active' : ''}`}
                     onClick={() => handleSelectEntry(entry)}
+                    aria-current={selectedId === entry.id ? 'true' : undefined}
+                    style={{ width: '100%', textStyle: 'inherit', textAlign: 'left', background: 'none', border: 'none' }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -341,7 +346,7 @@ ${content || '_This entry is blank._'}
                     <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.5rem', whiteSpace: 'nowrap', overflow: 'hidden', textBounding: 'ellipsis', textOverflow: 'ellipsis' }}>
                       {entry.content ? entry.content.substring(0, 40) + '...' : 'Empty entry...'}
                     </p>
-                  </div>
+                  </button>
                 );
               })
             ) : (

@@ -1094,4 +1094,26 @@ textarea.form-input,
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
+/* ── Focus-Visible Ring (keyboard navigation) ────────────────── */
+.goal-header:focus-visible,
+.weekly-goal-header:focus-visible,
+.journal-list-item:focus-visible,
+.mascot-speech-bubble:focus-visible,
+.mascot-img-wrapper:focus-visible,
+.assessment-option:focus-visible,
+.mood-tile:focus-visible,
+.range-toggle__btn:focus-visible,
+.sidebar-link:focus-visible,
+.mobile-nav-link:focus-visible {
+  outline: 2px solid var(--primary-400);
+  outline-offset: 2px;
+}
+
+/* Remove focus ring for mouse users */
+.goal-header:focus:not(:focus-visible),
+.journal-list-item:focus:not(:focus-visible) {
+  outline: none;
+}
+
+
 

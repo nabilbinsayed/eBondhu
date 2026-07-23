@@ -119,6 +119,7 @@ export function DailyCheckin() {
             className="mood-btn"
             disabled={submitting}
             onClick={() => answer(c.val)}
+            aria-label={`${c.label} — for: ${q.text}`}
             style={{ opacity: submitting ? 0.6 : 1 }}
           >
             <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{c.icon}</span>

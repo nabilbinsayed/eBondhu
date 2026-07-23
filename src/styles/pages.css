@@ -2827,6 +2827,70 @@
   border-color: rgba(13, 148, 136, 0.2);
 }
 
+/* ═══════════════════════════════════════════════════════════
+   Plan 017 — Page Header Standardization & Visual Polish
+   ═══════════════════════════════════════════════════════════ */
+.page-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.section-heading-sm {
+  font-size: var(--fs-h4);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--space-xs);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2xl) var(--space-xl);
+  text-align: center;
+  gap: var(--space-md);
+  color: var(--text-muted);
+}
+
+.empty-state svg {
+  opacity: 0.5;
+}
+
+.empty-state p {
+  font-size: var(--fs-body);
+  color: var(--text-secondary);
+  max-width: 280px;
+  line-height: 1.6;
+}
+
+/* Metric card overflow fix */
+.metric-card {
+  min-width: 0;
+}
+
+.metric-card .metric-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--fs-xs);
+}
+
+.metric-card .metric-value {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .metric-strip {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+
 
 
 

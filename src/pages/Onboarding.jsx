@@ -165,18 +165,20 @@ export function Onboarding() {
                   </h4>
                   <div className="assessment-options">
                     {ANSWER_SCALE.map((opt) => (
-                      <div
+                      <button
                         key={opt.val}
+                        type="button"
                         className={`assessment-option ${answers[idx] === opt.val ? 'selected' : ''}`}
                         onClick={() => {
                           const nextAnswers = [...answers];
                           nextAnswers[idx] = opt.val;
                           setAnswers(nextAnswers);
                         }}
+                        aria-pressed={answers[idx] === opt.val}
                       >
                         <span className="assessment-emoji">{opt.emoji}</span>
                         <span className="assessment-label">{opt.label}</span>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -305,16 +307,18 @@ export function Onboarding() {
                   </p>
                   <div className="assessment-options">
                     {INTAKE_SCALE.map((opt) => (
-                      <div
+                      <button
                         key={opt.val}
+                        type="button"
                         className={`assessment-option ${intakeAnswers[d.key] === opt.val ? 'selected' : ''}`}
                         onClick={() => {
                           setIntakeAnswers(prev => ({ ...prev, [d.key]: opt.val }));
                         }}
                         title={`${opt.label} — ${d.low} → ${d.high}`}
+                        aria-pressed={intakeAnswers[d.key] === opt.val}
                       >
                         <span className="assessment-label">{opt.label}</span>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </div>

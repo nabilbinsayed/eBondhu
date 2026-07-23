@@ -81,6 +81,13 @@ export function Dashboard() {
   const [quickMoodOpen, setQuickMoodOpen] = useState(false);
   const [now, setNow] = useState(new Date());
 
+  useEffect(() => {
+    if (!quickMoodOpen) return;
+    const handler = (e) => { if (e.key === 'Escape') setQuickMoodOpen(false); };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [quickMoodOpen]);
+
   // Update "now" once per minute so the date label stays fresh.
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 60_000);
@@ -527,7 +534,14 @@ export function Dashboard() {
 
       {/* Quick-mood modal */}
       {quickMoodOpen && (
-        <div className="modal-overlay" onClick={() => setQuickMoodOpen(false)}>
+        <div 
+          className="modal-overlay" 
+          onClick={() => setQuickMoodOpen(false)}
+          role="button"
+          tabIndex={-1}
+          aria-label="Close mood check-in"
+          onKeyDown={(e) => e.key === 'Escape' && setQuickMoodOpen(false)}
+        >
           <div
             className="glass-card modal-card"
             onClick={(e) => e.stopPropagation()}
@@ -554,6 +568,8 @@ export function Dashboard() {
                     setQuickMoodOpen(false);
                   }}
                   type="button"
+                  aria-label={`${m.label} — ${m.cat}`}
+                  aria-pressed={selectedMood === m.score}
                 >
                   <span className="mood-tile-emoji" aria-hidden="true">{m.icon}</span>
                   <span className="mood-tile-label">{m.label}</span>

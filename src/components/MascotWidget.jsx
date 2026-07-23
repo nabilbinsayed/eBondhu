@@ -98,18 +98,24 @@ export function MascotWidget() {
   return (
     <div className="mascot-widget-container">
       {speech && (
-        <div className="mascot-speech-bubble" onClick={() => setSpeech(null)}>
+        <button
+          type="button"
+          className="mascot-speech-bubble"
+          onClick={() => setSpeech(null)}
+          aria-label="Dismiss tip"
+        >
           {speech}
-        </div>
+        </button>
       )}
-      <div
+      <button
+        type="button"
         className="mascot-img-wrapper"
         onClick={handleMascotClick}
-        title="Click Bondhu for a tip!"
+        aria-label="Get a wellness tip from Bondhu"
         style={moodAccent ? { boxShadow: `0 0 0 3px ${moodAccent}55` } : undefined}
       >
         <img src={mascotImg} alt="Bondhu Mascot" className="mascot-img" />
-      </div>
+      </button>
     </div>
   );
 }

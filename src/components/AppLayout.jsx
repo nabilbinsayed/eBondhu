@@ -65,6 +65,7 @@ export function AppLayout() {
             type="button"
             onClick={() => toggleTheme(token)}
             className="sidebar-link"
+            aria-label={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
           >
             {theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}
             <span>{theme === 'light' ? 'Dark Mode' : 'Light Mode'}</span>
@@ -74,6 +75,7 @@ export function AppLayout() {
             type="button"
             onClick={handleLogout}
             className="sidebar-link sidebar-link-danger"
+            aria-label="Log out"
           >
             <LogOut size={20} />
             <span>Logout</span>
@@ -122,9 +124,9 @@ export function AppLayout() {
         </div>
       </header>
 
-      {/* 3. Mobile Bottom Nav */}
+      {/* 3. Mobile Bottom Nav (5 primary items max) */}
       <nav className="mobile-nav" aria-label="Primary">
-        {navItems.map((item) => (
+        {navItems.slice(0, 5).map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
