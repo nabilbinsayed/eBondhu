@@ -1,6 +1,8 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const fs = require('fs');
+const path = require('path');
 const { getDatabaseConnection } = require('./db');
 const dailyRollup = require('./jobs/dailyRollup');
 const { scheduleNightly } = dailyRollup;
@@ -12,17 +14,26 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
-// Root + health check (so hitting the server URL doesn't 404)
-app.get('/', (_req, res) => {
-  res.json({
-    name: 'eBondhu API',
-    status: 'ok',
-    docs: 'All endpoints are under /api — see README.md',
-    example: '/api/auth/me'
-  });
-});
-
+// Health check endpoint
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+
+// Static asset serving in production (when dist directory exists)
+const distPath = path.resolve(__dirname, '../dist');
+const hasDist = fs.existsSync(distPath);
+
+if (hasDist) {
+  app.use(express.static(distPath));
+} else {
+  // Fallback root endpoint when dist is not built (standalone server dev mode)
+  app.get('/', (_req, res) => {
+    res.json({
+      name: 'eBondhu API',
+      status: 'ok',
+      docs: 'All endpoints are under /api — see README.md',
+      example: '/api/auth/me'
+    });
+  });
+}
 
 // Mount Routes
 app.use(require('./routes/auth'));
@@ -40,6 +51,16 @@ app.use(require('./routes/ema'));
 app.use(require('./routes/scales'));
 app.use(require('./routes/wellness'));
 app.use(require('./routes/admin'));
+
+// Fallback to index.html for SPA client-side routes (if dist exists)
+if (hasDist) {
+  app.get('*', (req, res) => {
+    if (req.path.startsWith('/api')) {
+      return res.status(404).json({ error: 'API route not found' });
+    }
+    res.sendFile(path.join(distPath, 'index.html'));
+  });
+}
 
 // Database trigger and connection verification on startup
 async function startServer() {

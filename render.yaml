@@ -1,0 +1,18 @@
+# Render Blueprint configuration for eBondhu
+# Documentation: https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: ebondhu
+    env: node
+    plan: free
+    buildCommand: npm install && npm --prefix server install && npm run build
+    startCommand: npm --prefix server start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false

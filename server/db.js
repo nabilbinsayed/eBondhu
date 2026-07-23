@@ -7,7 +7,7 @@ let db = null;
 async function getDatabaseConnection() {
   if (db) return db;
 
-  const dbPath = path.resolve(__dirname, 'database.db');
+  const dbPath = process.env.DB_PATH || path.resolve(__dirname, 'database.db');
   
   db = await open({
     filename: dbPath,
