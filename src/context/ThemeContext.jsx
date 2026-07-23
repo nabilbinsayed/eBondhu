@@ -5,9 +5,9 @@ export const ThemeContext = createContext();
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
-    // Prefer saved preference; default dark until light tokens (Phase B) ship.
+    // Prefer saved preference; default to light mode
     const savedTheme = localStorage.getItem('ebondhu_theme');
-    return savedTheme || 'dark';
+    return savedTheme || 'light';
   });
 
   useEffect(() => {
