@@ -16,7 +16,11 @@ import {
   Target,
   Clock,
   ArrowRight,
-  PlusCircle
+  PlusCircle,
+  Frown,
+  Angry,
+  Meh,
+  Laugh
 } from 'lucide-react';
 import mascotImg from '../assets/bondhu_mascot.png';
 import DailyCheckin from '../components/DailyCheckin';
@@ -42,11 +46,11 @@ const DAILY_QUOTES = [
 ];
 
 const MOOD_OPTIONS = [
-  { score: 2, label: 'Sad', emoji: '😢', cat: 'Critical', tone: 'critical' },
-  { score: 6, label: 'Stressed', emoji: '🙁', cat: 'Needs Attention', tone: 'low' },
-  { score: 10, label: 'Neutral', emoji: '😐', cat: 'Managing', tone: 'neutral' },
-  { score: 14, label: 'Content', emoji: '😊', cat: 'Doing Well', tone: 'good' },
-  { score: 19, label: 'Happy', emoji: '😁', cat: 'Thriving', tone: 'great' }
+  { score: 2,  label: 'Sad',      icon: <Frown  size={24} />, cat: 'Critical',        tone: 'critical' },
+  { score: 6,  label: 'Stressed', icon: <Angry  size={24} />, cat: 'Needs Attention',  tone: 'low'      },
+  { score: 10, label: 'Neutral',  icon: <Meh    size={24} />, cat: 'Managing',         tone: 'neutral'  },
+  { score: 14, label: 'Content',  icon: <Smile  size={24} />, cat: 'Doing Well',       tone: 'good'     },
+  { score: 19, label: 'Happy',    icon: <Laugh  size={24} />, cat: 'Thriving',         tone: 'great'    }
 ];
 
 function formatGreeting(hour) {
@@ -355,7 +359,7 @@ export function Dashboard() {
                   aria-label={`${m.label} — ${m.cat}`}
                   aria-pressed={selectedMood === m.score}
                 >
-                  <span className="mood-tile-emoji">{m.emoji}</span>
+                  <span className="mood-tile-emoji" aria-hidden="true">{m.icon}</span>
                   <span className="mood-tile-label">{m.label}</span>
                 </button>
               ))}
@@ -551,7 +555,7 @@ export function Dashboard() {
                   }}
                   type="button"
                 >
-                  <span className="mood-tile-emoji">{m.emoji}</span>
+                  <span className="mood-tile-emoji" aria-hidden="true">{m.icon}</span>
                   <span className="mood-tile-label">{m.label}</span>
                 </button>
               ))}

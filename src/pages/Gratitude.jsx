@@ -65,7 +65,7 @@ export function Gratitude() {
         items: [item1.trim(), item2.trim(), item3.trim()].filter(Boolean).length
       });
 
-      setSaveMessage('Saved successfully! Keep focusing on the positives. 💚');
+      setSaveMessage('Saved! Keep focusing on the positives.');
       fetchGratitudes();
       setTimeout(() => setSaveMessage(''), 4000);
     } catch {

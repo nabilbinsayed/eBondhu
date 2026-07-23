@@ -12,7 +12,7 @@ export function Journal() {
   const [entries, setEntries] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [content, setContent] = useState('');
-  const [mood, setMood] = useState('😊 Neutral');
+  const [mood, setMood] = useState('Neutral');
   const [saveStatus, setSaveStatus] = useState('All changes saved');
   const [showPrompt, setShowPrompt] = useState(false);
   const [activePrompt, setActivePrompt] = useState('');
@@ -27,21 +27,21 @@ export function Journal() {
   const post = usePostCoreAction();
 
   const prompts = [
-    "What made you smile today, even if it was something small? 🌸",
-    "Describe one challenge you faced today and how you handled it. 🧗",
-    "List three things that are currently bringing peace to your life. 🍃",
-    "If you could write a letter of encouragement to your future self, what would it say? 💌",
-    "How have you taken care of your body or mind today? 🧘",
-    "Write about a person you are grateful to have in your life and why. 💚"
+    "What made you smile today, even if it was something small?",
+    "Describe one challenge you faced today and how you handled it.",
+    "List three things that are currently bringing peace to your life.",
+    "If you could write a letter of encouragement to your future self, what would it say?",
+    "How have you taken care of your body or mind today?",
+    "Write about a person you are grateful to have in your life and why."
   ];
 
   const moodsList = [
-    { emoji: '😁', label: 'Happy' },
-    { emoji: '😊', label: 'Neutral' },
-    { emoji: '😌', label: 'Calm' },
-    { emoji: '🙁', label: 'Stressed' },
-    { emoji: '😢', label: 'Sad' },
-    { emoji: '😴', label: 'Tired' }
+    { label: 'Happy' },
+    { label: 'Neutral' },
+    { label: 'Calm' },
+    { label: 'Stressed' },
+    { label: 'Sad' },
+    { label: 'Tired' }
   ];
 
   // Defined after fetchJournals/setters below, so wrapped in useCallback for
@@ -56,7 +56,7 @@ export function Journal() {
   const handleNewEntry = useCallback(() => {
     setSelectedId('new-' + Date.now());
     setContent('');
-    setMood('😊 Neutral');
+    setMood('Neutral');
     setSaveStatus('Draft started');
   }, []);
 
@@ -268,7 +268,7 @@ ${content || '_This entry is blank._'}
                 style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', cursor: 'pointer' }}
               >
                 {moodsList.map(m => (
-                  <option key={m.label} value={`${m.emoji} ${m.label}`}>{m.emoji} {m.label}</option>
+                  <option key={m.label} value={m.label}>{m.label}</option>
                 ))}
               </select>
               <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{saveStatus}</span>
@@ -335,7 +335,7 @@ ${content || '_This entry is blank._'}
                           <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>{monthYear}</span>
                         </div>
                       </div>
-                      <span style={{ fontSize: '0.9rem' }}>{entry.mood.split(' ')[0]}</span>
+                      <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{entry.mood}</span>
                     </div>
                     
                     <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.5rem', whiteSpace: 'nowrap', overflow: 'hidden', textBounding: 'ellipsis', textOverflow: 'ellipsis' }}>

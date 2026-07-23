@@ -10,14 +10,14 @@ import { useNavigate } from 'react-router-dom';
 import { useMentalState } from '../context/MentalStateContext';
 import { api } from '../services/api';
 import { trackEvent } from '../services/telemetry';
-import { Sparkles, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Sparkles, ArrowRight, CheckCircle2, Frown, Angry, Meh, Smile, Laugh } from 'lucide-react';
 
 const ANSWER_CHOICES = [
-  { val: 0, emoji: '😢', label: 'Very low' },
-  { val: 1, emoji: '🙁', label: 'Low' },
-  { val: 2, emoji: '😐', label: 'Okay' },
-  { val: 3, emoji: '😊', label: 'Good' },
-  { val: 4, emoji: '😁', label: 'Strong' }
+  { val: 0, icon: <Frown size={20} />, label: 'Very low' },
+  { val: 1, icon: <Angry size={20} />, label: 'Low' },
+  { val: 2, icon: <Meh size={20} />, label: 'Okay' },
+  { val: 3, icon: <Smile size={20} />, label: 'Good' },
+  { val: 4, icon: <Laugh size={20} />, label: 'Strong' }
 ];
 
 export function DailyCheckin() {
@@ -121,7 +121,7 @@ export function DailyCheckin() {
             onClick={() => answer(c.val)}
             style={{ opacity: submitting ? 0.6 : 1 }}
           >
-            <span style={{ fontSize: '1.4rem' }}>{c.emoji}</span>
+            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{c.icon}</span>
             <span style={{ fontSize: '0.7rem', fontWeight: 500, marginTop: '0.15rem' }}>{c.label}</span>
           </button>
         ))}

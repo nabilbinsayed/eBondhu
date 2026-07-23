@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Download, FileText, FileSpreadsheet, LineChart as LineChartIcon } from 'lucide-react';
+import { Download, FileText, FileSpreadsheet, LineChart as LineChartIcon, Flame, Sparkles } from 'lucide-react';
 import { api } from '../services/api';
 import { MoodLineChart, Donut, BarRow, Heatmap } from '../components/charts/charts.jsx';
 import { downloadInsightsCsv, downloadInsightsPdf } from '../utils/exportReport';
@@ -154,7 +154,7 @@ export default function Insights() {
             <div className="goals-donut__meta">
               <p><strong>{goals.completed ?? 0}</strong> of {goals.total ?? 0} active goals completed</p>
               {goals.streakDays > 0 && (
-                <p className="muted">🔥 {goals.streakDays}-day completion streak</p>
+                <p className="muted"><Flame size={14} aria-hidden="true" /> {goals.streakDays}-day completion streak</p>
               )}
               <p className="muted">This week: {goals.completedThisWeek ?? 0} check-ins</p>
             </div>
@@ -199,7 +199,9 @@ export default function Insights() {
         <section className="insights-cards">
           {insightCards.map((card, idx) => (
             <article key={idx} className={`glass-card insight-card insight-card--${card.tone || 'tip'}`}>
-              <div className="insight-card__icon" aria-hidden="true">{card.icon || '✦'}</div>
+              <div className="insight-card__icon" aria-hidden="true">
+                {card.icon ? card.icon : <Sparkles size={16} />}
+              </div>
               <div>
                 <h3 className="insight-card__title">{card.title}</h3>
                 <p className="insight-card__body">{card.body}</p>

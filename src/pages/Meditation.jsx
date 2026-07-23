@@ -5,6 +5,7 @@ import { trackEvent } from '../services/telemetry';
 import { usePostCoreAction } from '../hooks/usePostCoreAction';
 import { ProfilingPrompt } from '../components/ProfilingPrompt';
 import { EmaPrompt } from '../components/EmaPrompt';
+import Toast from '../components/Toast';
 
 const BREATH_PHASE_SECONDS = 4;
 
@@ -14,6 +15,8 @@ export function Meditation() {
   const [timeLeft, setTimeLeft] = useState(scriptTotalSeconds(MEDITATION_SCRIPTS[0]));
   const [isActive, setIsActive] = useState(false);
   const [phraseIndex, setPhraseIndex] = useState(0);
+  const [toast, setToast] = useState(null);
+
 
   // Breathing box states
   const [breathPhase, setBreathPhase] = useState('Calm'); // Calm, Inhale, Hold, Exhale
@@ -94,7 +97,7 @@ export function Meditation() {
           });
           trackEvent('meditation_minutes_logged', { minutes: Math.round(totalSeconds / 60) });
           post.onActionComplete('meditation_complete');
-          alert("Meditation session complete. Peace is inside you. 💚");
+          setToast({ text: 'Meditation complete. Peace is inside you.', tone: 'success' });
           return 0;
         }
         
@@ -315,6 +318,7 @@ export function Meditation() {
         onSubmit={post.submitEma}
         onClose={post.closeEma}
       />
+      <Toast message={toast} onClose={() => setToast(null)} />
     </div>
   );
 }

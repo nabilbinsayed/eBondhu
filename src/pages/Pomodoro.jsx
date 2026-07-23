@@ -4,6 +4,7 @@ import { trackEvent } from '../services/telemetry';
 import { usePostCoreAction } from '../hooks/usePostCoreAction';
 import { ProfilingPrompt } from '../components/ProfilingPrompt';
 import { EmaPrompt } from '../components/EmaPrompt';
+import Toast from '../components/Toast';
 
 export function Pomodoro() {
   const [mode, setMode] = useState('work'); // work, short, long
@@ -15,6 +16,8 @@ export function Pomodoro() {
   const [isActive, setIsActive] = useState(false);
   const [sessionsCompleted, setSessionsCompleted] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
+  const [toast, setToast] = useState(null);
+
 
   const timerRef = useRef(null);
   const post = usePostCoreAction();
@@ -72,11 +75,11 @@ export function Pomodoro() {
       post.onActionComplete('pomodoro_complete');
       // Auto-toggle to short break
       setMode('short');
-      alert("Great focus! Time for a short break. 🫖");
+      setToast({ text: 'Great focus! Time for a short break.', tone: 'info' });
     } else {
       trackEvent('pomodoro_break_complete', { mode });
       setMode('work');
-      alert("Break is over. Ready to focus again? 🔥");
+      setToast({ text: 'Break is over. Ready to focus again?', tone: 'warning' });
     }
   };
 
@@ -309,6 +312,7 @@ export function Pomodoro() {
         onSubmit={post.submitEma}
         onClose={post.closeEma}
       />
+      <Toast message={toast} onClose={() => setToast(null)} />
     </div>
   );
 }
