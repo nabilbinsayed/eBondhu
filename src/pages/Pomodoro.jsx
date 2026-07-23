@@ -132,11 +132,11 @@ export function Pomodoro() {
   };
 
   return (
-    <div className="fade-in-up" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+    <div className="fade-in-up page-shell">
       {/* Header */}
-      <div>
-        <h1 style={{ fontSize: 'var(--fs-h1)' }}>Pomodoro Clock</h1>
-        <p style={{ color: 'var(--text-secondary)' }}>
+      <div className="page-header-block">
+        <h1 className="page-title">Pomodoro Clock</h1>
+        <p className="page-subtitle">
           Enhance your productivity by alternating focused work sessions with short breaks.
         </p>
       </div>
@@ -144,9 +144,9 @@ export function Pomodoro() {
       <div className="page-split-grid">
         
         {/* LEFT COLUMN: Main Timer Card */}
-        <div className="glass-card timer-widget" style={{ padding: '2.5rem 2rem 2rem' }}>
+        <div className="glass-card timer-widget">
           {/* Mode Selector Tabs */}
-          <div className="timer-mode-tabs" style={{ display: 'flex', gap: '0.4rem', background: 'var(--bg-surface)', padding: '0.35rem', borderRadius: 'var(--radius-full)', border: '1px solid var(--glass-border)' }}>
+          <div className="timer-mode-tabs">
             {[
               { id: 'work', label: 'Work Focus' },
               { id: 'short', label: 'Short Break' },
@@ -155,15 +155,7 @@ export function Pomodoro() {
               <button
                 key={tab.id}
                 onClick={() => setMode(tab.id)}
-                className="btn btn-secondary"
-                style={{ 
-                  padding: '0.4rem 1.2rem', 
-                  fontSize: '0.85rem', 
-                  borderRadius: 'var(--radius-full)', 
-                  border: 'none',
-                  background: mode === tab.id ? 'var(--primary-gradient)' : 'transparent',
-                  color: mode === tab.id ? 'var(--text-inverse)' : 'var(--text-secondary)'
-                }}
+                className={`btn ${mode === tab.id ? 'is-active' : 'btn-ghost'}`}
               >
                 {tab.label}
               </button>
@@ -192,17 +184,16 @@ export function Pomodoro() {
           {/* Controls */}
           <div className="timer-controls">
             <button 
-              className="btn btn-secondary" 
-              style={{ padding: '0.75rem', borderRadius: '50%' }}
+              className="btn btn-secondary btn-icon" 
               onClick={resetTimer}
               title="Reset Timer"
+              aria-label="Reset Timer"
             >
               <RotateCcw size={20} />
             </button>
 
             <button
               className="btn btn-primary"
-              style={{ padding: '0.75rem 2rem', gap: '0.5rem' }}
               onClick={() => {
                 trackEvent(isActive ? 'pomodoro_pause' : 'pomodoro_start', { mode });
                 setIsActive(!isActive);
@@ -213,13 +204,13 @@ export function Pomodoro() {
             </button>
 
             <button
-              className="btn btn-secondary"
-              style={{ padding: '0.75rem', borderRadius: '50%' }}
+              className="btn btn-secondary btn-icon"
               onClick={() => {
                 trackEvent('pomodoro_skip', { mode });
                 handleTimerComplete();
               }}
               title="Skip Session"
+              aria-label="Skip Session"
             >
               <SkipForward size={20} />
             </button>
@@ -227,37 +218,37 @@ export function Pomodoro() {
         </div>
 
         {/* RIGHT COLUMN: Settings & Stats */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700 }}>Focus Helper</h2>
+        <div className="pomodoro-sidebar">
+          <h2 className="pomodoro-sidebar-title">Focus Helper</h2>
 
           {/* Quick Stats */}
-          <div className="glass-card" style={{ padding: '1.5rem' }}>
-            <h4 style={{ fontWeight: 700, fontSize: '1.05rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div className="glass-card pomodoro-stat-card">
+            <h4 className="pomodoro-card-heading">
               <Volume2 size={16} style={{ color: 'var(--primary-400)' }} />
               <span>Today's Focus Status</span>
             </h4>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>Completed Work Blocks</span>
+            <div className="pomodoro-stat-rows">
+              <div className="pomodoro-stat-row">
+                <span>Completed Work Blocks</span>
                 <strong>{sessionsCompleted} sessions</strong>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>Total Focus Time</span>
+              <div className="pomodoro-stat-row">
+                <span>Total Focus Time</span>
                 <strong>{sessionsCompleted * workTime} mins</strong>
               </div>
             </div>
           </div>
 
           {/* Timer Settings Form */}
-          <div className="glass-card" style={{ padding: '1.5rem' }}>
-            <h4 style={{ fontWeight: 700, fontSize: '1.05rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }} onClick={() => setShowSettings(!showSettings)}>
+          <div className="glass-card pomodoro-settings-card">
+            <h4 className="pomodoro-card-heading" style={{ cursor: 'pointer' }} onClick={() => setShowSettings(!showSettings)}>
               <Settings size={16} style={{ color: 'var(--primary-400)' }} />
               <span>Configure Intervals</span>
             </h4>
             
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div className="pomodoro-settings-rows">
               <div className="form-group">
-                <label className="form-label" style={{ fontSize: '0.75rem' }}>Work Focus (mins)</label>
+                <label className="form-label">Work Focus (mins)</label>
                 <input 
                   type="number" 
                   className="form-input" 
@@ -265,12 +256,11 @@ export function Pomodoro() {
                   max="120"
                   value={workTime}
                   onChange={(e) => setWorkTime(Math.max(1, parseInt(e.target.value) || 25))}
-                  style={{ fontSize: '0.9rem', padding: '0.5rem' }}
                 />
               </div>
 
               <div className="form-group">
-                <label className="form-label" style={{ fontSize: '0.75rem' }}>Short Break (mins)</label>
+                <label className="form-label">Short Break (mins)</label>
                 <input 
                   type="number" 
                   className="form-input" 
@@ -278,12 +268,11 @@ export function Pomodoro() {
                   max="60"
                   value={shortBreakTime}
                   onChange={(e) => setShortBreakTime(Math.max(1, parseInt(e.target.value) || 5))}
-                  style={{ fontSize: '0.9rem', padding: '0.5rem' }}
                 />
               </div>
 
               <div className="form-group">
-                <label className="form-label" style={{ fontSize: '0.75rem' }}>Long Break (mins)</label>
+                <label className="form-label">Long Break (mins)</label>
                 <input 
                   type="number" 
                   className="form-input" 
@@ -291,7 +280,6 @@ export function Pomodoro() {
                   max="60"
                   value={longBreakTime}
                   onChange={(e) => setLongBreakTime(Math.max(1, parseInt(e.target.value) || 15))}
-                  style={{ fontSize: '0.9rem', padding: '0.5rem' }}
                 />
               </div>
             </div>

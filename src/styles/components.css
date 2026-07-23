@@ -1059,3 +1059,39 @@ textarea.form-input,
 }
 .app-toast__close:hover { opacity: 1; }
 
+/* ── Light Mode Modal Fixes (Plan 016) ───────────────────────── */
+[data-theme="light"] .modal-overlay {
+  background: rgba(100, 116, 139, 0.35);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+[data-theme="light"] .modal-card,
+[data-theme="light"] .modal-content {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(0, 0, 0, 0.1);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.15);
+}
+
+[data-theme="light"] .modal-title {
+  color: var(--text-primary);
+}
+
+[data-theme="light"] .modal-subtitle {
+  color: var(--text-secondary);
+}
+
+/* Login google-btn light mode */
+[data-theme="light"] .google-btn {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.15);
+  color: #3c4043;
+}
+
+[data-theme="light"] .google-btn:hover {
+  background: #f8f9fa;
+  border-color: rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+

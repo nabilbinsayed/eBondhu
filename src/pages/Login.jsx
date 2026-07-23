@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { User, Mail, ShieldCheck } from 'lucide-react';
+import { User, Mail, ShieldCheck, ArrowLeft } from 'lucide-react';
 import mascotImg from '../assets/bondhu_mascot.png';
 
 export function Login() {
@@ -63,11 +63,11 @@ export function Login() {
     <div className="login-container">
       <div className="login-card glass-card fade-in-up">
         {/* Mascot Greeting */}
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem' }}>
+        <div className="login-mascot-wrapper">
           <img 
             src={mascotImg} 
             alt="Bondhu Mascot" 
-            style={{ width: '72px', height: '72px', objectFit: 'contain', animation: 'float 3s ease-in-out infinite alternate' }} 
+            className="login-mascot-img"
           />
         </div>
 
@@ -77,7 +77,7 @@ export function Login() {
         <p className="login-subtitle">Your daily mental wellbeing companion</p>
 
         {error && (
-          <div style={{ padding: '0.75rem 1rem', backgroundColor: 'var(--danger-glow)', color: 'var(--danger)', borderRadius: 'var(--radius-md)', fontSize: '0.85rem', marginBottom: '1.5rem', fontWeight: 500, textAlign: 'left', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
+          <div className="login-error-banner">
             {error}
           </div>
         )}
@@ -93,14 +93,14 @@ export function Login() {
               <img 
                 src="https://developers.google.com/identity/images/g-logo.png" 
                 alt="Google G" 
-                style={{ width: '18px', height: '18px' }} 
+                className="login-google-img"
               />
               <span>Sign In with Google</span>
             </button>
           ) : (
-            <div style={{ background: 'var(--bg-surface)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--glass-border)', textAlign: 'left' }}>
+            <div className="login-google-expanded">
               <span className="form-label">Google Account Email</span>
-              <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
+              <div className="login-google-input-row">
                 <input 
                   type="email" 
                   className="form-input" 
@@ -118,33 +118,34 @@ export function Login() {
                 </button>
               </div>
               <button 
+                type="button"
                 onClick={() => setShowGoogleInput(false)}
-                style={{ fontSize: '0.75rem', color: 'var(--text-muted)', cursor: 'pointer', background: 'none' }}
+                className="login-back-btn"
               >
-                ← Back
+                <ArrowLeft size={14} />
+                <span>Back</span>
               </button>
             </div>
           )}
 
           {/* Divider */}
-          <div style={{ display: 'flex', alignItems: 'center', marginBlock: '1rem', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-            <hr style={{ flex: 1, border: 'none', borderTop: '1px solid var(--glass-border)' }} />
-            <span style={{ paddingInline: '0.75rem', fontWeight: 500 }}>OR USE DEVELOPER BYPASS</span>
-            <hr style={{ flex: 1, border: 'none', borderTop: '1px solid var(--glass-border)' }} />
+          <div className="login-divider">
+            <hr className="login-divider-line" />
+            <span className="login-divider-text">OR USE DEVELOPER BYPASS</span>
+            <hr className="login-divider-line" />
           </div>
 
           {/* Developer Bypass Form */}
-          <form onSubmit={handleDeveloperLogin} className="dev-login-form" style={{ marginTop: 0, paddingTop: 0, border: 'none' }}>
+          <form onSubmit={handleDeveloperLogin} className="dev-login-form login-dev-form">
             <div className="form-group">
               <label className="form-label" htmlFor="dev-name-input">Your Name</label>
-              <div style={{ position: 'relative' }}>
-                <User size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+              <div className="login-field-icon-wrapper">
+                <User size={16} className="login-field-icon" />
                 <input 
                   type="text" 
                   id="dev-name-input" 
-                  className="form-input" 
+                  className="form-input login-field-with-icon" 
                   placeholder="Enter your name" 
-                  style={{ paddingLeft: '2.5rem' }}
                   value={devName}
                   onChange={(e) => setDevName(e.target.value)}
                   disabled={loading}
@@ -154,14 +155,13 @@ export function Login() {
 
             <div className="form-group" style={{ marginBottom: '1.5rem' }}>
               <label className="form-label" htmlFor="dev-email-input">Email Address</label>
-              <div style={{ position: 'relative' }}>
-                <Mail size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+              <div className="login-field-icon-wrapper">
+                <Mail size={16} className="login-field-icon" />
                 <input 
                   type="email" 
                   id="dev-email-input" 
-                  className="form-input" 
+                  className="form-input login-field-with-icon" 
                   placeholder="name@domain.com" 
-                  style={{ paddingLeft: '2.5rem' }}
                   value={devEmail}
                   onChange={(e) => setDevEmail(e.target.value)}
                   disabled={loading}
@@ -172,7 +172,7 @@ export function Login() {
             <button 
               type="submit" 
               className="btn btn-secondary" 
-              style={{ width: '100%', gap: '0.5rem' }}
+              style={{ width: '100%' }}
               disabled={loading}
             >
               <ShieldCheck size={18} />
@@ -181,7 +181,7 @@ export function Login() {
           </form>
         </div>
 
-        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2rem' }}>
+        <p className="login-footnote">
           By logging in, your data will be securely isolated in your local SQLite database folder.
         </p>
       </div>

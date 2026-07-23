@@ -74,11 +74,11 @@ export function Gratitude() {
   };
 
   return (
-    <div className="fade-in-up" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+    <div className="fade-in-up page-shell">
       {/* Header */}
-      <div>
-        <h1 style={{ fontSize: 'var(--fs-h1)' }}>Gratitude Board</h1>
-        <p style={{ color: 'var(--text-secondary)' }}>
+      <div className="page-header-block">
+        <h1 className="page-title">Gratitude Board</h1>
+        <p className="page-subtitle">
           Nurture a positive mindset by listing three things you are thankful for today.
         </p>
       </div>
@@ -86,26 +86,26 @@ export function Gratitude() {
       <div className="page-split-grid-reverse">
         
         {/* LEFT COLUMN: Input Card */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700 }}>Today's Gratitude</h2>
+        <div className="gratitude-columns">
+          <h2 className="gratitude-section-title">Today's Gratitude</h2>
           
-          <div className="glass-card" style={{ padding: '2rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.25rem' }}>
+          <div className="glass-card gratitude-form-card">
+            <div className="gratitude-form-icon-wrapper">
               <div className="feature-icon-wrapper" style={{ backgroundColor: 'var(--accent-400)', color: 'white', margin: 0 }}>
                 <Heart size={24} style={{ fill: 'white' }} />
               </div>
             </div>
             
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 700, textAlign: 'center', marginBottom: '0.25rem' }}>
+            <h3 className="gratitude-form-title">
               Three things I am grateful for:
             </h3>
-            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center', marginBottom: '1.5rem' }}>
+            <p className="gratitude-form-date">
               Date: {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
             </p>
 
-            <form onSubmit={handleSaveGratitude} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <form onSubmit={handleSaveGratitude} className="gratitude-form-inner">
               <div className="form-group">
-                <label className="form-label" style={{ fontSize: '0.75rem' }}>1. First Thing</label>
+                <label className="form-label">1. First Thing</label>
                 <input 
                   type="text" 
                   className="form-input"
@@ -117,7 +117,7 @@ export function Gratitude() {
               </div>
 
               <div className="form-group">
-                <label className="form-label" style={{ fontSize: '0.75rem' }}>2. Second Thing</label>
+                <label className="form-label">2. Second Thing</label>
                 <input 
                   type="text" 
                   className="form-input"
@@ -128,7 +128,7 @@ export function Gratitude() {
               </div>
 
               <div className="form-group">
-                <label className="form-label" style={{ fontSize: '0.75rem' }}>3. Third Thing</label>
+                <label className="form-label">3. Third Thing</label>
                 <input 
                   type="text" 
                   className="form-input"
@@ -139,12 +139,12 @@ export function Gratitude() {
               </div>
 
               {saveMessage && (
-                <div style={{ padding: '0.6rem', backgroundColor: 'var(--glass-heavy)', border: '1px solid var(--glass-border)', borderRadius: 'var(--radius-md)', fontSize: '0.8rem', color: 'var(--primary-500)', fontWeight: 600, textAlign: 'center' }}>
+                <div className="gratitude-save-message">
                   {saveMessage}
                 </div>
               )}
 
-              <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '0.5rem', gap: '0.5rem' }}>
+              <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
                 <CheckCircle2 size={18} />
                 <span>Save Gratitude</span>
               </button>
@@ -153,15 +153,15 @@ export function Gratitude() {
         </div>
 
         {/* RIGHT COLUMN: History Wall */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700 }}>Your Gratitude Wall</h2>
+        <div className="gratitude-columns">
+          <h2 className="gratitude-section-title">Your Gratitude Wall</h2>
 
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '3rem' }}>
+            <div className="text-center" style={{ padding: '3rem' }}>
               <div className="loading-spinner" style={{ marginInline: 'auto' }}></div>
             </div>
           ) : entries.length > 0 ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1rem', maxHeight: '580px', overflowY: 'auto', paddingRight: '0.25rem' }}>
+            <div className="gratitude-wall-grid">
               {entries.map((entry) => {
                 const dateObj = new Date(entry.date);
                 const formattedDate = dateObj.toLocaleDateString('en-US', {
@@ -169,35 +169,25 @@ export function Gratitude() {
                 });
 
                 return (
-                  <div key={entry.id} className="glass-card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', borderBottom: '1px solid var(--glass-border)', paddingBottom: '0.5rem', color: 'var(--text-muted)' }}>
+                  <div key={entry.id} className="glass-card gratitude-wall-card">
+                    <div className="gratitude-wall-card-date">
                       <Calendar size={14} />
-                      <span style={{ fontSize: '0.75rem', fontWeight: 600 }}>{formattedDate}</span>
+                      <span>{formattedDate}</span>
                     </div>
 
-                    <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', paddingLeft: '0.5rem' }}>
-                      <li style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', listStyleType: 'disc', listStylePosition: 'outside', marginLeft: '1rem' }}>
-                        {entry.item1}
-                      </li>
-                      {entry.item2 && (
-                        <li style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', listStyleType: 'disc', listStylePosition: 'outside', marginLeft: '1rem' }}>
-                          {entry.item2}
-                        </li>
-                      )}
-                      {entry.item3 && (
-                        <li style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', listStyleType: 'disc', listStylePosition: 'outside', marginLeft: '1rem' }}>
-                          {entry.item3}
-                        </li>
-                      )}
+                    <ul className="gratitude-wall-list">
+                      <li>{entry.item1}</li>
+                      {entry.item2 && <li>{entry.item2}</li>}
+                      {entry.item3 && <li>{entry.item3}</li>}
                     </ul>
                   </div>
                 );
               })}
             </div>
           ) : (
-            <div className="glass-card" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-              <BookHeart size={32} style={{ marginInline: 'auto', marginBottom: '1rem', color: 'var(--text-muted)' }} />
-              <p style={{ fontSize: '0.85rem' }}>Your gratitude wall is empty. Log three positives today to start building your streak!</p>
+            <div className="glass-card gratitude-empty">
+              <BookHeart size={32} />
+              <p>Your gratitude wall is empty. Log three positives today to start building your streak!</p>
             </div>
           )}
         </div>

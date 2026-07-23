@@ -2050,6 +2050,784 @@
   color: var(--text-primary);
 }
 
+/* ═══════════════════════════════════════════════════════════
+   Plan 013 — Extracted Inline Styles
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Page Shell (shared by Gratitude, Pomodoro, Meditation) ── */
+.page-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+
+.page-header-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.page-title {
+  font-size: var(--fs-h1);
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.page-subtitle {
+  color: var(--text-secondary);
+  font-size: var(--fs-body);
+  line-height: 1.6;
+}
+
+/* ── Gratitude Page ─────────────────────────────────────────── */
+.gratitude-columns {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.gratitude-section-title {
+  font-size: var(--fs-h4);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.gratitude-form-card {
+  padding: var(--space-xl);
+}
+
+.gratitude-form-icon-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.25rem;
+}
+
+.gratitude-form-title {
+  font-size: var(--fs-h4);
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 0.25rem;
+  color: var(--text-primary);
+}
+
+.gratitude-form-date {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+  text-align: center;
+  margin-bottom: var(--space-lg);
+}
+
+.gratitude-form-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.gratitude-save-message {
+  padding: 0.6rem;
+  background: var(--glass-heavy);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-small);
+  color: var(--primary-500);
+  font-weight: 600;
+  text-align: center;
+}
+
+.gratitude-wall-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-md);
+  max-height: 580px;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.gratitude-wall-card {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.gratitude-wall-card-date {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--glass-border);
+  padding-bottom: 0.5rem;
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.gratitude-wall-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-left: 0.5rem;
+  list-style: none;
+}
+
+.gratitude-wall-list li {
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+  padding-left: 1rem;
+  position: relative;
+}
+
+.gratitude-wall-list li::before {
+  content: '•';
+  position: absolute;
+  left: 0;
+  color: var(--primary-400);
+}
+
+.gratitude-empty {
+  padding: var(--space-2xl);
+  text-align: center;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.gratitude-empty p {
+  font-size: var(--fs-small);
+}
+
+/* ── Pomodoro Right Column ──────────────────────────────────── */
+.pomodoro-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.pomodoro-sidebar-title {
+  font-size: var(--fs-h4);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.pomodoro-stat-card,
+.pomodoro-settings-card {
+  padding: var(--space-lg);
+}
+
+.pomodoro-card-heading {
+  font-weight: 700;
+  font-size: var(--fs-body);
+  margin-bottom: var(--space-md);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-primary);
+}
+
+.pomodoro-stat-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.pomodoro-stat-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-small);
+}
+
+.pomodoro-stat-row span {
+  color: var(--text-secondary);
+}
+
+.pomodoro-settings-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.btn-icon {
+  padding: 0.75rem;
+  border-radius: var(--radius-full);
+  aspect-ratio: 1;
+}
+
+/* ── Meditation Page ────────────────────────────────────────── */
+.meditation-script-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.meditation-script-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0.75rem;
+}
+
+.meditation-script-btn {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  background: var(--glass-light);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.meditation-script-btn.is-active {
+  border-color: var(--primary-400);
+  background: var(--primary-gradient-soft);
+}
+
+.meditation-script-name {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.meditation-script-duration {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  margin-top: 0.2rem;
+}
+
+.meditation-breathing-widget {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  padding: var(--space-xl);
+}
+
+.meditation-phrase {
+  text-align: center;
+  font-size: var(--fs-h4);
+  font-weight: 600;
+  color: var(--text-primary);
+  min-height: 3rem;
+  display: flex;
+  align-items: center;
+}
+
+.meditation-controls {
+  display: flex;
+  gap: var(--space-md);
+  align-items: center;
+  justify-content: center;
+}
+
+.meditation-time-remaining {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* ── Login Page ─────────────────────────────────────────────── */
+.login-mascot-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--space-md);
+}
+
+.login-mascot-img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  animation: float 3s ease-in-out infinite alternate;
+}
+
+.login-error-banner {
+  padding: 0.75rem var(--space-md);
+  background-color: var(--danger-glow);
+  color: var(--danger);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-small);
+  margin-bottom: var(--space-lg);
+  font-weight: 500;
+  text-align: left;
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.login-google-expanded {
+  background: var(--bg-surface);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--glass-border);
+  text-align: left;
+}
+
+.login-google-input-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  margin-block: var(--space-md);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+
+.login-divider-line {
+  flex: 1;
+  border: none;
+  border-top: 1px solid var(--glass-border);
+}
+
+.login-divider-text {
+  padding-inline: 0.75rem;
+  font-weight: 500;
+}
+
+.login-back-btn {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  cursor: pointer;
+  background: none;
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.login-dev-form {
+  margin-top: 0;
+  padding-top: 0;
+  border: none;
+}
+
+.login-field-icon-wrapper {
+  position: relative;
+}
+
+.login-field-icon {
+  position: absolute;
+  left: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.login-field-with-icon {
+  padding-left: 2.5rem;
+}
+
+.login-footnote {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  margin-top: var(--space-xl);
+}
+
+.login-google-img {
+  width: 18px;
+  height: 18px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Plan 014 — Missing CSS Classes
+   ═══════════════════════════════════════════════════════════ */
+
+/* ── Goals Tree ─────────────────────────────────────────────── */
+.goals-tree {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.life-goal-item {
+  background: var(--glass-light);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition: border-color var(--transition-fast);
+}
+
+.life-goal-item:hover {
+  border-color: var(--glass-border-hover);
+}
+
+.goal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem var(--space-md);
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--transition-fast);
+}
+
+.goal-header:hover {
+  background: var(--glass-medium);
+}
+
+.goal-title-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.weekly-goals-container {
+  padding: var(--space-sm) var(--space-md) var(--space-md);
+  border-top: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.weekly-goal-item {
+  padding: 0.5rem var(--space-sm);
+  border-radius: var(--radius-sm);
+  transition: background var(--transition-fast);
+}
+
+.weekly-goal-item:hover {
+  background: var(--glass-light);
+}
+
+.daily-tasks-container {
+  padding: var(--space-xs) var(--space-sm) var(--space-sm) var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+/* ── AuthGuard Loading ──────────────────────────────────────── */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  gap: var(--space-md);
+}
+
+.loading-text {
+  font-size: var(--fs-body);
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* ── EMA Prompt Mood Buttons ────────────────────────────────── */
+.mood-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-full);
+  font-size: 1.2rem;
+  background: var(--glass-light);
+  border: 1px solid var(--glass-border);
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.mood-btn:hover {
+  background: var(--glass-medium);
+  border-color: var(--glass-border-hover);
+  transform: scale(1.1);
+}
+
+.mood-btn.is-selected {
+  background: var(--primary-gradient-soft);
+  border-color: var(--primary-400);
+}
+
+/* ── Insights Page ──────────────────────────────────────────── */
+.insights-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+
+.insights-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.insights-actions {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+/* Hero stats strip */
+.insights-hero {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-xl);
+  padding: var(--space-xl);
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .insights-hero {
+    grid-template-columns: 1fr;
+    gap: var(--space-md);
+  }
+}
+
+.insights-hero__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.insights-hero__label {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+
+.insights-hero__value {
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.1;
+}
+
+.insights-hero__value small {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--text-muted);
+  vertical-align: middle;
+}
+
+.insights-hero__sub {
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+}
+
+/* Sections */
+.insights-section {
+  padding: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.insights-section__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.section-title-sm {
+  font-size: var(--fs-h4);
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Range toggle (date selector tabs) */
+.range-toggle {
+  display: flex;
+  gap: 0.25rem;
+  background: var(--bg-surface);
+  padding: 0.25rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--glass-border);
+}
+
+.range-toggle__btn {
+  padding: 0.3rem 0.85rem;
+  border-radius: var(--radius-full);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.range-toggle__btn:hover {
+  background: var(--glass-light);
+  color: var(--text-primary);
+}
+
+.range-toggle__btn.is-active {
+  background: var(--primary-gradient);
+  color: var(--text-inverse);
+}
+
+/* 2-column grid for charts */
+.insights-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-xl);
+}
+
+@media (max-width: 768px) {
+  .insights-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Bar rows (category distribution) */
+.bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+/* Goals donut + meta */
+.goals-donut {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xl);
+}
+
+.goals-donut__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.goals-donut__meta p {
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+}
+
+.goals-donut__meta strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+/* Insight cards */
+.insights-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-md);
+}
+
+.insight-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+}
+
+.insight-card--tip    { border-left: 3px solid var(--primary-400); }
+.insight-card--warn   { border-left: 3px solid var(--accent-400); }
+.insight-card--danger { border-left: 3px solid var(--danger); }
+
+.insight-card__icon {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  color: var(--primary-400);
+}
+
+.insight-card--tip    .insight-card__icon { color: var(--primary-400); }
+.insight-card--warn   .insight-card__icon { color: var(--accent-400); }
+.insight-card--danger .insight-card__icon { color: var(--danger); }
+
+.insight-card__title {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.insight-card__body {
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.insights-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  padding-top: var(--space-sm);
+}
+
+/* ── Journal Grid Layout ────────────────────────────────────── */
+.journal-editor-grid {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: var(--space-xl);
+  min-height: 0;
+}
+
+@media (max-width: 1024px) {
+  .journal-editor-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.journal-sidebar-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  max-height: 600px;
+  overflow-y: auto;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Plan 016 — Light Mode Overrides
+   ═══════════════════════════════════════════════════════════ */
+[data-theme="light"] .dashboard-hero {
+  background: var(--dashboard-hero-bg, linear-gradient(135deg, rgba(13, 148, 136, 0.08), rgba(20, 184, 166, 0.04)));
+  border-color: rgba(13, 148, 136, 0.15);
+}
+
+[data-theme="light"] .metric-card {
+  background: rgba(255, 255, 255, 0.7);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .daily-quote-card {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+[data-theme="light"] .mood-chart-bar {
+  background: rgba(13, 148, 136, 0.2);
+}
+
+[data-theme="light"] .mood-chart-bar.has-score {
+  background: var(--primary-gradient);
+}
+
+[data-theme="light"] .task-empty {
+  background: rgba(248, 250, 252, 0.8);
+}
+
+[data-theme="light"] .mental-state-badge {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="light"] .reminder-pill {
+  background: rgba(248, 250, 252, 0.9);
+  border-color: rgba(13, 148, 136, 0.2);
+}
+
+
 
 
 
