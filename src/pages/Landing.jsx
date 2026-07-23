@@ -114,8 +114,8 @@ export function Landing() {
           </h1>
 
           <p className="landing-hero-subtitle">
-            eBondhu brings mood tracking, goal planning, gratitude journaling, and guided breathing
-            into a single, focused workspace — designed to help you show up for yourself, daily.
+            eBondhu is a private, disciplined workspace designed to help you take back control of your life.
+            Break down long-term goals into daily targets, build focus, and construct your future piece by piece.
           </p>
 
           <div className="hero-cta-row">
@@ -320,10 +320,9 @@ export function Landing() {
           <div className="cta-banner-glow" aria-hidden="true" />
           <div className="cta-banner-content">
             <span className="section-eyebrow cta-eyebrow">Open & Free for Everyone</span>
-            <h2 className="cta-title">Always by your side, every single day.</h2>
+            <h2 className="cta-title">Reclaim your focus. Rebuild your routine.</h2>
             <p className="cta-subtitle">
-              Log your feelings, write gratitude journals, focus with the Pomodoro timer, and
-              access validated self-care tools — 100% private on your own device.
+              Take back control of your life through disciplined daily action. Outline your long-term goals, execute them piece by piece, and turn daily consistency into meaningful growth.
             </p>
             <div className="cta-actions">
               <Link to="/login" className="btn btn-cta-primary btn-lg">
