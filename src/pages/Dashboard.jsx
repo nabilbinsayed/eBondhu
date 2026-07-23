@@ -258,7 +258,7 @@ export function Dashboard() {
             <span className="gradient-text">{user ? user.name : 'Friend'}</span>
           </h1>
           <p className="dashboard-hero-subtitle">
-            Your companion is glad to see you. Let&apos;s take a moment to check in with yourself.
+            Your companion is glad to see you. Let's take a moment to check in with yourself.
           </p>
         </div>
 
@@ -335,7 +335,7 @@ export function Dashboard() {
                 <Sparkles size={16} />
               </div>
               <div>
-                <h3 className="dashboard-card-title">Today&apos;s reflection</h3>
+                <h3 className="dashboard-card-title">Today's reflection</h3>
                 <p className="dashboard-card-subtitle">A small thought to carry with you.</p>
               </div>
             </header>
@@ -447,7 +447,7 @@ export function Dashboard() {
                   <Sparkles size={16} />
                 </div>
                 <div>
-                  <h3 className="dashboard-card-title">Bondhu&apos;s note</h3>
+                  <h3 className="dashboard-card-title">Bondhu's note</h3>
                   {mental.trend && (
                     <span className={`trend-pill trend-${mental.trend}`}>{mental.trend}</span>
                   )}
@@ -485,11 +485,11 @@ export function Dashboard() {
                 <CheckSquare size={16} />
               </div>
               <div>
-                <h3 className="dashboard-card-title">Today&apos;s tasks</h3>
+                <h3 className="dashboard-card-title">Today's tasks</h3>
                 <p className="dashboard-card-subtitle">
                   {todayTasks.length > 0
-                    ? `${todayTasks.length} pending — you&apos;ve got this.`
-                    : 'You&apos;re all caught up.'}
+                    ? `${todayTasks.length} pending — you've got this.`
+                    : "You're all caught up."}
                 </p>
               </div>
             </header>
