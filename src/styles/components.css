@@ -35,7 +35,9 @@
 }
 
 /* ── Buttons ──────────────────────────────────────────────── */
-.btn {
+.btn,
+.btn-primary,
+.btn-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -148,6 +150,43 @@
 .btn-sm {
   padding: 0.6rem 1.4rem;
   font-size: var(--fs-small);
+}
+
+/* ── Badges ───────────────────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-full);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.badge svg {
+  flex-shrink: 0;
+}
+
+.badge-primary {
+  background: var(--primary-gradient-soft, rgba(13, 148, 136, 0.12));
+  color: var(--primary-400, #0d9488);
+  border: 1px solid rgba(13, 148, 136, 0.25);
+}
+
+.badge-success {
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--success, #10b981);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.badge-warning {
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--warning, #f59e0b);
+  border: 1px solid rgba(245, 158, 11, 0.25);
 }
 
 /* ── Keyframe Animations ──────────────────────────────────── */

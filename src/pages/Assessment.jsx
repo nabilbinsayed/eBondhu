@@ -226,10 +226,10 @@ export function Assessment() {
       {/* Page Header */}
       <div className="page-header-row">
         <div className="page-header-block">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-            <span className="badge badge-primary" style={{ padding: '0.25rem 0.75rem', fontSize: '0.75rem' }}>
-              <ShieldCheck size={14} style={{ marginRight: '0.3rem' }} />
-              Validated Psychometric Instrument
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
+            <span className="badge badge-primary">
+              <ShieldCheck size={14} />
+              <span>Validated Psychometric Instrument</span>
             </span>
           </div>
           <h1 className="page-title">Clinical Assessment & Medical Evaluation</h1>

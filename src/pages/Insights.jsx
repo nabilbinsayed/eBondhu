@@ -85,10 +85,10 @@ export default function Insights() {
           <p className="page-subtitle">A clear picture of where you’ve been — and where you’re heading.</p>
         </div>
         <div className="insights-actions">
-          <button type="button" className="btn-secondary" onClick={() => downloadInsightsCsv(summary)}>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => downloadInsightsCsv(summary)}>
             <FileSpreadsheet size={16} aria-hidden="true" /> CSV
           </button>
-          <button type="button" className="btn-primary" onClick={() => downloadInsightsPdf(summary)}>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => downloadInsightsPdf(summary)}>
             <Download size={16} aria-hidden="true" /> PDF
           </button>
         </div>
