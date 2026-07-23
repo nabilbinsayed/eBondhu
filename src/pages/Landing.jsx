@@ -319,18 +319,21 @@ export function Landing() {
         <div className="cta-banner">
           <div className="cta-banner-glow" aria-hidden="true" />
           <div className="cta-banner-content">
-            <span className="section-eyebrow">Ready when you are</span>
+            <span className="section-eyebrow cta-eyebrow">Open & Free for Everyone</span>
             <h2 className="cta-title">Always by your side, every single day.</h2>
             <p className="cta-subtitle">
-              Log your feelings, write gratitude journals, focus with the Pomodoro clock, and
-              stay connected with local help resources — all from one place.
+              Log your feelings, write gratitude journals, focus with the Pomodoro timer, and
+              access validated self-care tools — 100% private on your own device.
             </p>
             <div className="cta-actions">
-              <Link to="/login" className="btn btn-primary btn-lg">
-                <span>Get started for free</span>
+              <Link to="/login" className="btn btn-cta-primary btn-lg">
+                <span>Begin Your Journey</span>
                 <ArrowRight size={18} />
               </Link>
-              <span className="cta-note">No credit card · Private by default</span>
+              <div className="cta-note">
+                <CheckCircle2 size={15} style={{ color: '#5eead4' }} />
+                <span>100% Free & Open Access · Fully Private & Secure</span>
+              </div>
             </div>
           </div>
         </div>
