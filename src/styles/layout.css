@@ -478,7 +478,8 @@
   margin-left: var(--sidebar-width);
   min-height: 100vh;
   padding: var(--space-xl) var(--space-2xl) calc(var(--space-3xl) + 4rem);
-  max-width: 1400px;
+  width: calc(100% - var(--sidebar-width));
+  max-width: 1600px;
   box-sizing: border-box;
 }
 

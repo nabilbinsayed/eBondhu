@@ -421,23 +421,6 @@ export function Dashboard() {
 
         {/* Right Column */}
         <div className="dashboard-col">
-          {/* Mascot / Companion card */}
-          <article className="dashboard-card mascot-card">
-            <img
-              src={mascotImg}
-              alt="Meet Bondhu, your wellbeing companion"
-              className="mascot-avatar"
-            />
-            <div className="mascot-card-body">
-              <span className="mascot-eyebrow">Your companion</span>
-              <h3 className="mascot-title">Meet Bondhu</h3>
-              <p className="mascot-description">
-                Tap the floating companion in the bottom-right any time you need a quick tip,
-                a calming breath, or a friendly nudge toward your goals.
-              </p>
-            </div>
-          </article>
-
           {/* Bondhu's note (mental-state suggestion) */}
           {mental.suggestion && (
             <article className="dashboard-card mental-state-card" data-trend={mental.trend}>
