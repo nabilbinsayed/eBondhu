@@ -110,6 +110,7 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   scroll-padding-top: var(--nav-height);
+  overflow-x: hidden;
 }
 
 body {

@@ -31,12 +31,31 @@ router.get('/api/scales/this-week', authenticateToken, async (req, res) => {
     const weekStart = profilingQueue.isoWeekStart(new Date());
     const scaleKey = profilingQueue.pickScaleForWeek({ now: new Date() });
     const def = scales.getScale(scaleKey);
-    const existing = await adapter.getScaleForWeek(db, req.user.id, weekStart, scaleKey);
+
+    const completedList = await db.all(
+      'SELECT * FROM weekly_scales WHERE user_id = ? AND week_start = ?',
+      [req.user.id, weekStart]
+    );
+
+    const answeredByScale = {};
+    if (completedList && completedList.length > 0) {
+      for (const item of completedList) {
+        answeredByScale[item.scale_key.toLowerCase()] = {
+          total: item.total,
+          severity: item.severity,
+          answers: JSON.parse(item.answers_json || '[]')
+        };
+      }
+    }
+
+    const existing = answeredByScale[scaleKey.toLowerCase()] || null;
+
     res.json({
       weekStart,
       scaleKey,
       questions: def ? def.QUESTIONS : [],
-      answered: existing ? { total: existing.total, severity: existing.severity, answers: JSON.parse(existing.answers_json || '[]') } : null
+      answered: existing,
+      answeredByScale
     });
   } catch (error) {
     console.error('Server error:', error);

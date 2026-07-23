@@ -328,6 +328,7 @@
   min-height: 100vh;
   background: var(--bg-deep);
   color: var(--text-primary);
+  overflow-x: hidden;
 }
 
 .sidebar {
@@ -602,14 +603,20 @@
 
   .main-content {
     margin-left: 0;
+    width: 100%;
+    max-width: 100vw;
     padding: calc(var(--mobile-header-height) + 1rem) 1rem calc(var(--mobile-nav-height) + 5rem);
     max-width: none;
+    box-sizing: border-box;
+    overflow-x: hidden;
   }
 }
 
 @media (max-width: 480px) {
   .main-content {
-    padding-inline: 0.85rem;
+    width: 100%;
+    padding-inline: 0.75rem;
+    box-sizing: border-box;
   }
 }
 

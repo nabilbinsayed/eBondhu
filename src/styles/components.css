@@ -1047,6 +1047,8 @@ textarea.form-input,
   .mascot-widget-container {
     right: 0.75rem;
     bottom: calc(var(--mobile-nav-height) + 0.65rem);
+    /* Ensure the bubble never causes horizontal overflow */
+    max-width: calc(100vw - 1.5rem);
   }
 
   .mascot-img-wrapper {
@@ -1060,8 +1062,10 @@ textarea.form-input,
   }
 
   .mascot-speech-bubble {
-    max-width: 200px;
+    /* On narrow screens, limit to avoid overflowing left edge */
+    max-width: min(200px, calc(100vw - 5rem));
     font-size: 0.75rem;
+    word-break: break-word;
   }
 }
 
