@@ -3039,6 +3039,88 @@
   font-weight: 700 !important;
 }
 
+/* ── Serene & Calm Palette Overrides ────────────────────────── */
+.dashboard-card-icon {
+  width: 36px !important;
+  height: 36px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: var(--radius-md) !important;
+  background: rgba(13, 148, 136, 0.08) !important;
+  color: var(--primary-400) !important;
+  flex-shrink: 0 !important;
+  box-shadow: none !important;
+  border: 1px solid rgba(13, 148, 136, 0.15) !important;
+}
+
+.dashboard-card-icon[data-tone="accent"] {
+  background: rgba(99, 102, 241, 0.08) !important;
+  color: #6366f1 !important;
+  border-color: rgba(99, 102, 241, 0.15) !important;
+  box-shadow: none !important;
+}
+
+.dashboard-card-icon[data-tone="success"] {
+  background: rgba(16, 185, 129, 0.08) !important;
+  color: #10b981 !important;
+  border-color: rgba(16, 185, 129, 0.15) !important;
+  box-shadow: none !important;
+}
+
+/* Gentle, non-alarming Bondhu's note styling */
+.mental-state-card {
+  border-left: 3px solid var(--primary-400) !important;
+  background: var(--glass-light) !important;
+}
+
+.mental-state-card[data-trend="declining"] {
+  border-left-color: rgba(245, 158, 11, 0.5) !important;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.04), var(--glass-light)) !important;
+}
+
+.trend-pill {
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  padding: 0.2rem 0.65rem !important;
+  border-radius: var(--radius-full) !important;
+  text-transform: capitalize !important;
+}
+
+.trend-pill.trend-declining {
+  background: rgba(245, 158, 11, 0.12) !important;
+  color: #b45309 !important;
+  border: 1px solid rgba(245, 158, 11, 0.25) !important;
+}
+
+.trend-pill.trend-improving {
+  background: rgba(16, 185, 129, 0.12) !important;
+  color: #047857 !important;
+  border: 1px solid rgba(16, 185, 129, 0.25) !important;
+}
+
+[data-theme="light"] .trend-pill.trend-declining {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border-color: #fde68a !important;
+}
+
+[data-theme="light"] .trend-pill.trend-improving {
+  background: #d1fae5 !important;
+  color: #065f46 !important;
+  border-color: #a7f3d0 !important;
+}
+
+/* Calm mood grid tiles */
+.mood-tile {
+  box-shadow: none !important;
+}
+
+/* Soft primary button glow removal */
+.btn-primary {
+  box-shadow: none !important;
+}
+
 
 
 
