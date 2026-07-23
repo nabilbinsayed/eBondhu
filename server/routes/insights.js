@@ -23,6 +23,16 @@ const { authenticateToken, requireAdmin } = require('../middleware/auth');
 const JWT_SECRET = process.env.JWT_SECRET || 'ebondhu-secret-key-for-university-project';
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
+// Helper: list today's check-in rows for a user in the order they answered.
+async function loadTodayCheckins(db, userId) {
+  const rows = await db.all(
+    'SELECT * FROM daily_checkins WHERE user_id = ? ORDER BY created_at ASC, id ASC',
+    [userId]
+  );
+  const todayPrefix = new Date().toISOString().slice(0, 10);
+  return rows.filter(r => (r.date || '').slice(0, 10) === todayPrefix);
+}
+
 // Build the analytics bundle the Insights page consumes. One round-trip so
 // the client can render every section from a single response.
 router.get('/api/insights/summary', authenticateToken, async (req, res) => {
