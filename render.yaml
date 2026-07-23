@@ -6,7 +6,7 @@ services:
     name: ebondhu
     env: node
     plan: free
-    buildCommand: rm -rf node_modules package-lock.json && npm install --include=dev && npm --prefix server install && npm run build
+    buildCommand: rm -rf node_modules package-lock.json && npm install --include=dev && npm run build && rm -rf server/node_modules server/package-lock.json && cd server && npm install --build-from-source=sqlite3
     startCommand: npm --prefix server start
     healthCheckPath: /health
     envVars:
