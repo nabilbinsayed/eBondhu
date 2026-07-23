@@ -111,19 +111,19 @@ export function DailyCheckin() {
       <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '0.85rem' }}>
         {q.text}
       </p>
-      <div className="mood-check-container" style={{ gap: '0.4rem' }}>
+      <div className="daily-checkin-grid">
         {ANSWER_CHOICES.map((c) => (
           <button
             key={c.val}
             type="button"
-            className="mood-btn"
+            className="daily-checkin-tile"
             disabled={submitting}
             onClick={() => answer(c.val)}
             aria-label={`${c.label} — for: ${q.text}`}
             style={{ opacity: submitting ? 0.6 : 1 }}
           >
-            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{c.icon}</span>
-            <span style={{ fontSize: '0.7rem', fontWeight: 500, marginTop: '0.15rem' }}>{c.label}</span>
+            <span className="daily-checkin-tile__icon">{c.icon}</span>
+            <span className="daily-checkin-tile__label">{c.label}</span>
           </button>
         ))}
       </div>

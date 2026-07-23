@@ -766,11 +766,74 @@ textarea.form-input,
   min-width: 2px;
 }
 
-/* ── Mood check (daily check-in chips) ────────────────────── */
-.mood-check-container {
-  display: flex;
-  flex-wrap: wrap;
+/* ── Mood check (daily check-in tiles) ────────────────────── */
+.daily-checkin-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
   gap: 0.5rem;
+  width: 100%;
+}
+
+@media (max-width: 540px) {
+  .daily-checkin-grid {
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+    gap: 0.35rem;
+  }
+}
+
+.daily-checkin-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.65rem 0.4rem;
+  border-radius: var(--radius-md);
+  background: var(--glass-light);
+  border: 1px solid var(--glass-border);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.daily-checkin-tile:hover {
+  background: var(--glass-medium);
+  border-color: var(--primary-400);
+  transform: translateY(-2px);
+}
+
+.daily-checkin-tile:focus-visible {
+  outline: 2px solid var(--primary-400);
+  outline-offset: 2px;
+}
+
+.daily-checkin-tile__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary-400);
+}
+
+.daily-checkin-tile__label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  text-align: center;
+}
+
+[data-theme="light"] .daily-checkin-tile {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(0, 0, 0, 0.1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .daily-checkin-tile:hover {
+  background: #ffffff;
+  border-color: var(--primary-400);
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.15);
 }
 
 /* ── Modal / crisis overlay ───────────────────────────────── */
