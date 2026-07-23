@@ -54,7 +54,7 @@ app.use(require('./routes/admin'));
 
 // Fallback to index.html for SPA client-side routes (if dist exists)
 if (hasDist) {
-  app.get('*', (req, res) => {
+  app.use((req, res) => {
     if (req.path.startsWith('/api')) {
       return res.status(404).json({ error: 'API route not found' });
     }
