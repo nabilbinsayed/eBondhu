@@ -4,7 +4,25 @@ import { X, Sparkles, CheckCircle2 } from 'lucide-react';
 export function ProfilingPrompt({ question, meta, onSubmit, onClose }) {
   const [value, setValue] = useState(null);
 
-  useEffect(() => { setValue(null); }, [question && question.q_key]);
+  const qKey = question?.key || question?.q_key;
+
+  // Always derive the displayed question from `label` (the short topic name)
+  // and `prompt` (the server-built question sentence). `helper` is strictly
+  // the muted hint line — it must NEVER appear as the bold title, which
+  // would make both lines show identical text.
+  const topicLabel = question?.label || null;   // e.g. "Habit consistency"
+  const questionTitle =                          // e.g. "How consistent are your healthy daily habits?"
+    (question?.prompt && question.prompt !== question?.helper)
+      ? question.prompt
+      : question?.text ||
+        (topicLabel
+          ? topicLabel.includes('?')
+            ? topicLabel
+            : `How would you rate your ${topicLabel.toLowerCase()}?`
+          : 'Quick Check-in');
+  const questionSubtext = question?.helper || question?.subtext || null;
+
+  useEffect(() => { setValue(null); }, [qKey]);
 
   if (!question) return null;
 
@@ -45,7 +63,7 @@ export function ProfilingPrompt({ question, meta, onSubmit, onClose }) {
       >
         {/* Progress Bar Top Indicator */}
         <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '4px', background: 'var(--glass-border)' }}>
-          <div style={{ height: '100%', width: `${progressPercent}%`, background: 'var(--primary-500)', transition: 'width 0.3s ease' }} />
+          <div style={{ height: '100%', width: `${progressPercent}%`, background: 'var(--primary-500)' }} />
         </div>
 
         {/* Header */}
@@ -78,11 +96,11 @@ export function ProfilingPrompt({ question, meta, onSubmit, onClose }) {
         {/* Question Text */}
         <div style={{ marginBottom: '1.5rem' }}>
           <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.45, margin: 0 }}>
-            {question.text}
+            {questionTitle}
           </h3>
-          {question.subtext && (
+          {questionSubtext && (
             <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '0.35rem', margin: 0, lineHeight: 1.4 }}>
-              {question.subtext}
+              {questionSubtext}
             </p>
           )}
         </div>
@@ -148,7 +166,7 @@ export function ProfilingPrompt({ question, meta, onSubmit, onClose }) {
               gap: '0.4rem'
             }}
             disabled={value == null}
-            onClick={() => onSubmit(question.q_key, value)}
+            onClick={() => onSubmit(qKey, value)}
           >
             <CheckCircle2 size={16} />
             <span>Save Answer</span>

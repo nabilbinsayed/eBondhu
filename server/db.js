@@ -364,14 +364,14 @@ async function seedProfileQuestions(dbConnection) {
   const seeds = [
     // Intake domains — kept here so the queue can also surface them as
     // follow-ups if a user only partially completes onboarding.
-    { key: 'sleep_quality', label: 'Sleep quality lately', kind: 'scale', helper: 'Restful nights, waking refreshed.', choices_json: null, display_order: 10 },
-    { key: 'motivation', label: 'Motivation right now', kind: 'scale', helper: 'Drive to start and finish meaningful tasks.', choices_json: null, display_order: 20 },
-    { key: 'stress_baseline', label: 'Baseline stress', kind: 'scale', helper: 'Day-to-day load, not a single bad day.', choices_json: null, display_order: 30 },
-    { key: 'social_connection', label: 'Sense of connection', kind: 'scale', helper: 'Belonging, not friend count.', choices_json: null, display_order: 40 },
-    { key: 'focus', label: 'Focus steadiness', kind: 'scale', helper: 'Sustaining attention on what you choose.', choices_json: null, display_order: 50 },
-    { key: 'energy', label: 'Daily energy', kind: 'scale', helper: 'Physical and mental energy.', choices_json: null, display_order: 60 },
-    { key: 'habits', label: 'Habit consistency', kind: 'scale', helper: 'Sleep, movement, hydration, screen boundaries.', choices_json: null, display_order: 70 },
-    { key: 'support_system', label: 'Strength of support system', kind: 'scale', helper: 'People you can call or lean on.', choices_json: null, display_order: 80 },
+    { key: 'sleep_quality',   label: 'How would you rate your sleep quality lately?',   kind: 'scale', helper: 'Restful nights, waking refreshed.',                    choices_json: null, display_order: 10 },
+    { key: 'motivation',      label: 'How motivated do you feel right now?',             kind: 'scale', helper: 'Drive to start and finish meaningful tasks.',            choices_json: null, display_order: 20 },
+    { key: 'stress_baseline', label: 'How high is your baseline stress level?',          kind: 'scale', helper: 'Day-to-day load, not a single bad day.',                choices_json: null, display_order: 30 },
+    { key: 'social_connection', label: 'How strong is your sense of social connection?', kind: 'scale', helper: 'Belonging, not friend count.',                         choices_json: null, display_order: 40 },
+    { key: 'focus',           label: 'How steady has your focus been recently?',          kind: 'scale', helper: 'Sustaining attention on what you choose.',              choices_json: null, display_order: 50 },
+    { key: 'energy',          label: 'How would you rate your daily energy level?',       kind: 'scale', helper: 'Physical and mental energy.',                          choices_json: null, display_order: 60 },
+    { key: 'habits',          label: 'How consistent are your healthy daily habits?',     kind: 'scale', helper: 'Sleep, movement, hydration, screen boundaries.',        choices_json: null, display_order: 70 },
+    { key: 'support_system',  label: 'How strong is your personal support system?',      kind: 'scale', helper: 'People you can call or lean on.',                        choices_json: null, display_order: 80 },
     // Extras not in the intake — the queue surfaces these after onboarding.
     { key: 'chronotype', label: 'When do you feel most alert?', kind: 'single', helper: 'Helps us suggest the right time for deep work.', choices_json: JSON.stringify(['Morning bird', 'Night owl', 'In-between']), display_order: 90 },
     { key: 'screen_time', label: 'Roughly how many hours of recreational screen time per day?', kind: 'single', helper: 'Phones, social, streaming — outside work.', choices_json: JSON.stringify(['Under 1 hour', '1–3 hours', '3–5 hours', '5+ hours']), display_order: 100 },

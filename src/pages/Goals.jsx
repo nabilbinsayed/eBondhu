@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
@@ -25,12 +25,78 @@ import {
   ListChecks,
   Sparkles,
   Layers,
-  CheckSquare
+  CheckSquare,
+  Check
 } from 'lucide-react';
 import { trackEvent } from '../services/telemetry';
 import { usePostCoreAction } from '../hooks/usePostCoreAction';
 import { ProfilingPrompt } from '../components/ProfilingPrompt';
 import { EmaPrompt } from '../components/EmaPrompt';
+
+// Sleek Custom Select Component for high-craft dropdown UI
+const CustomSelect = ({ value, onChange, options, placeholder }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  const selectedOption = options.find(o => String(o.value) === String(value));
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  return (
+    <div className="custom-select-container" ref={dropdownRef}>
+      <button
+        type="button"
+        className={`custom-select-trigger ${isOpen ? 'is-open' : ''} ${!selectedOption ? 'is-placeholder' : ''}`}
+        onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+      >
+        <span className="custom-select-value">
+          {selectedOption ? selectedOption.label : placeholder}
+        </span>
+        <ChevronDown size={15} className={`custom-select-chevron ${isOpen ? 'is-rotated' : ''}`} />
+      </button>
+
+      {isOpen && (
+        <div className="custom-select-dropdown fade-in-down">
+          <div
+            className={`custom-select-option ${!value ? 'is-selected' : ''}`}
+            onClick={() => {
+              onChange('');
+              setIsOpen(false);
+            }}
+          >
+            <span className="option-text">{placeholder}</span>
+            {!value && <Check size={14} className="option-check" />}
+          </div>
+          {options.map((opt) => {
+            const isSelected = String(opt.value) === String(value);
+            return (
+              <div
+                key={opt.value}
+                className={`custom-select-option ${isSelected ? 'is-selected' : ''}`}
+                onClick={() => {
+                  onChange(opt.value);
+                  setIsOpen(false);
+                }}
+              >
+                <span className="option-text">{opt.label}</span>
+                {isSelected && <Check size={14} className="option-check" />}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const Goals = () => {
   const { token } = useAuth();
@@ -43,6 +109,8 @@ const Goals = () => {
 
   // Form inputs
   const [newLifeGoal, setNewLifeGoal] = useState('');
+  const [newLifeGoalCategory, setNewLifeGoalCategory] = useState('Career & Skills');
+  const [newLifeGoalHorizon, setNewLifeGoalHorizon] = useState('1 Year');
   const [newWeeklyGoal, setNewWeeklyGoal] = useState('');
   const [selectedLifeGoalId, setSelectedLifeGoalId] = useState('');
   const [newDailyTask, setNewDailyTask] = useState('');
@@ -117,7 +185,9 @@ const Goals = () => {
       await api.post('/api/goals', {
         id,
         title: newLifeGoal.trim(),
-        type: 'life'
+        type: 'life',
+        category: newLifeGoalCategory,
+        horizon: newLifeGoalHorizon
       });
       setNewLifeGoal('');
       setSelectedLifeGoalId(id);
@@ -662,9 +732,9 @@ const Goals = () => {
 
           <div className="goals-pipeline-container">
             {/* Step 1: Life Goal */}
-            <div className="pipeline-step-card pipeline-step-card--life">
+            <div className="pipeline-step-card">
               <div className="pipeline-step-header">
-                <span className="pipeline-step-num">01</span>
+                <div className="pipeline-step-badge">01</div>
                 <div>
                   <h3 className="pipeline-step-title">Create Life Goal</h3>
                   <span className="pipeline-step-desc">Long-term vision & purpose</span>
@@ -672,6 +742,22 @@ const Goals = () => {
               </div>
 
               <form onSubmit={handleAddLifeGoal} className="pipeline-step-form">
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="pipeline-form-label">Goal Category</label>
+                  <CustomSelect
+                    value={newLifeGoalCategory}
+                    onChange={(val) => setNewLifeGoalCategory(val)}
+                    placeholder="Select Category"
+                    options={[
+                      { value: 'Career & Skills', label: 'Career & Skills' },
+                      { value: 'Health & Wellbeing', label: 'Health & Wellbeing' },
+                      { value: 'Personal Growth', label: 'Personal Growth' },
+                      { value: 'Finance & Wealth', label: 'Finance & Wealth' },
+                      { value: 'Creative & Hobbies', label: 'Creative & Hobbies' }
+                    ]}
+                  />
+                </div>
+
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="pipeline-form-label">Goal Title</label>
                   <input
@@ -683,7 +769,22 @@ const Goals = () => {
                   />
                 </div>
 
-                <button type="submit" className="btn btn-primary pipeline-submit-btn" disabled={!newLifeGoal.trim()}>
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="pipeline-form-label">Time Horizon</label>
+                  <CustomSelect
+                    value={newLifeGoalHorizon}
+                    onChange={(val) => setNewLifeGoalHorizon(val)}
+                    placeholder="Select Horizon"
+                    options={[
+                      { value: '6 Months', label: '6 Months' },
+                      { value: '1 Year', label: '1 Year' },
+                      { value: '3 Years', label: '3 Years' },
+                      { value: '5 Years+', label: '5 Years+' }
+                    ]}
+                  />
+                </div>
+
+                <button type="submit" className="btn pipeline-submit-btn" disabled={!newLifeGoal.trim()}>
                   <Plus size={16} />
                   <span>Create Life Goal</span>
                 </button>
@@ -692,13 +793,17 @@ const Goals = () => {
 
             {/* Connecting Flow Arrow 1 */}
             <div className="pipeline-connector" aria-hidden="true">
-              <ArrowRight size={20} />
+              <div className="pipeline-connector-line" />
+              <div className="pipeline-connector-pill">
+                <ArrowRight size={14} />
+              </div>
+              <div className="pipeline-connector-line" />
             </div>
 
             {/* Step 2: Weekly Target */}
-            <div className="pipeline-step-card pipeline-step-card--weekly">
+            <div className="pipeline-step-card">
               <div className="pipeline-step-header">
-                <span className="pipeline-step-num">02</span>
+                <div className="pipeline-step-badge">02</div>
                 <div>
                   <h3 className="pipeline-step-title">Weekly Target</h3>
                   <span className="pipeline-step-desc">Breakdown into weekly milestones</span>
@@ -708,16 +813,12 @@ const Goals = () => {
               <form onSubmit={handleAddWeeklyGoal} className="pipeline-step-form">
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="pipeline-form-label">Parent Life Goal</label>
-                  <select
-                    className="form-input pipeline-input"
+                  <CustomSelect
                     value={selectedLifeGoalId}
-                    onChange={(e) => setSelectedLifeGoalId(e.target.value)}
-                  >
-                    <option value="">-- Select Parent Life Goal --</option>
-                    {lifeGoals.map(lg => (
-                      <option key={lg.id} value={lg.id}>{lg.title}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => setSelectedLifeGoalId(val)}
+                    placeholder="Select Parent Life Goal"
+                    options={lifeGoals.map(lg => ({ value: lg.id, label: lg.title }))}
+                  />
                 </div>
 
                 <div className="form-group" style={{ marginBottom: 0 }}>
@@ -733,7 +834,7 @@ const Goals = () => {
 
                 <button
                   type="submit"
-                  className="btn btn-primary pipeline-submit-btn"
+                  className="btn pipeline-submit-btn"
                   disabled={!selectedLifeGoalId || !newWeeklyGoal.trim()}
                 >
                   <Plus size={16} />
@@ -744,13 +845,17 @@ const Goals = () => {
 
             {/* Connecting Flow Arrow 2 */}
             <div className="pipeline-connector" aria-hidden="true">
-              <ArrowRight size={20} />
+              <div className="pipeline-connector-line" />
+              <div className="pipeline-connector-pill">
+                <ArrowRight size={14} />
+              </div>
+              <div className="pipeline-connector-line" />
             </div>
 
             {/* Step 3: Daily Task */}
-            <div className="pipeline-step-card pipeline-step-card--daily">
+            <div className="pipeline-step-card">
               <div className="pipeline-step-header">
-                <span className="pipeline-step-num">03</span>
+                <div className="pipeline-step-badge">03</div>
                 <div>
                   <h3 className="pipeline-step-title">Create Daily Task</h3>
                   <span className="pipeline-step-desc">Actionable items for today</span>
@@ -760,16 +865,12 @@ const Goals = () => {
               <form onSubmit={handleAddDailyTask} className="pipeline-step-form">
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="pipeline-form-label">Parent Weekly Target</label>
-                  <select
-                    className="form-input pipeline-input"
+                  <CustomSelect
                     value={selectedWeeklyGoalId}
-                    onChange={(e) => setSelectedWeeklyGoalId(e.target.value)}
-                  >
-                    <option value="">-- Select Parent Target --</option>
-                    {allWeeklyGoals.map(wg => (
-                      <option key={wg.id} value={wg.id}>{wg.title}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => setSelectedWeeklyGoalId(val)}
+                    placeholder="Select Parent Target"
+                    options={allWeeklyGoals.map(wg => ({ value: wg.id, label: wg.title }))}
+                  />
                 </div>
 
                 <div className="form-group" style={{ marginBottom: 0 }}>
@@ -785,7 +886,7 @@ const Goals = () => {
 
                 <div className="pipeline-params-grid">
                   <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="pipeline-form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                    <label className="pipeline-form-label">
                       <Clock size={11} /> Remind Time
                     </label>
                     <input
@@ -797,7 +898,7 @@ const Goals = () => {
                   </div>
 
                   <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="pipeline-form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                    <label className="pipeline-form-label">
                       <Timer size={11} /> Pomodoros
                     </label>
                     <input
@@ -813,7 +914,7 @@ const Goals = () => {
 
                 <button
                   type="submit"
-                  className="btn btn-primary pipeline-submit-btn"
+                  className="btn pipeline-submit-btn"
                   disabled={!selectedWeeklyGoalId || !newDailyTask.trim()}
                 >
                   <Plus size={16} />

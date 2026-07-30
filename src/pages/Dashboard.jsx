@@ -46,11 +46,11 @@ const DAILY_QUOTES = [
 ];
 
 const MOOD_OPTIONS = [
-  { score: 2,  label: 'Sad',      icon: <Frown  size={24} />, cat: 'Critical',        tone: 'critical' },
-  { score: 6,  label: 'Stressed', icon: <Angry  size={24} />, cat: 'Needs Attention',  tone: 'low'      },
-  { score: 10, label: 'Neutral',  icon: <Meh    size={24} />, cat: 'Managing',         tone: 'neutral'  },
-  { score: 14, label: 'Content',  icon: <Smile  size={24} />, cat: 'Doing Well',       tone: 'good'     },
-  { score: 19, label: 'Happy',    icon: <Laugh  size={24} />, cat: 'Thriving',         tone: 'great'    }
+  { score: 2,  label: 'Sad',      icon: <Frown size={22} strokeWidth={1.75} />, cat: 'Critical',        tone: 'critical' },
+  { score: 6,  label: 'Stressed', icon: <Angry size={22} strokeWidth={1.75} />, cat: 'Needs Attention',  tone: 'low'      },
+  { score: 10, label: 'Neutral',  icon: <Meh   size={22} strokeWidth={1.75} />, cat: 'Managing',         tone: 'neutral'  },
+  { score: 14, label: 'Content',  icon: <Smile size={22} strokeWidth={1.75} />, cat: 'Doing Well',       tone: 'good'     },
+  { score: 19, label: 'Happy',    icon: <Laugh size={22} strokeWidth={1.75} />, cat: 'Thriving',         tone: 'great'    }
 ];
 
 function formatGreeting(hour) {

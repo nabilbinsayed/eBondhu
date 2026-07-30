@@ -78,13 +78,31 @@ function pickNextMissing({ profile, existingAnswers = [], questions = [], now = 
   };
 }
 
+const QUESTION_PROMPTS = {
+  sleep_quality: 'How would you rate your sleep quality lately?',
+  motivation: 'How motivated do you feel right now?',
+  stress_baseline: 'How high is your baseline stress level?',
+  social_connection: 'How strong is your sense of social connection?',
+  focus: 'How steady has your focus been recently?',
+  energy: 'How would you rate your daily energy level?',
+  habits: 'How consistent are your healthy daily habits?',
+  support_system: 'How strong is your personal support system?',
+  chronotype: 'When do you feel most alert and productive?',
+  screen_time: 'Roughly how many hours of recreational screen time do you get per day?',
+  caffeine: 'How many caffeinated drinks do you consume per day?',
+  exercise: 'How often do you engage in physical exercise?'
+};
+
 // Build a friendly prompt string for the question. Keeps the modal copy
 // tight so it fits a 1-tap UI.
 function buildPrompt(q) {
-  if (q.kind === 'single' && q.helper) {
-    return q.helper;
+  if (q.key && QUESTION_PROMPTS[q.key]) {
+    return QUESTION_PROMPTS[q.key];
   }
-  return q.helper || q.label;
+  if (q.label && q.label.includes('?')) {
+    return q.label;
+  }
+  return q.label ? `How would you rate your ${q.label.toLowerCase()}?` : 'Quick Check-in';
 }
 
 // Decode the choices JSON safely. Bad rows in the seed shouldn't crash the

@@ -10,6 +10,7 @@
     "dev": "vite",
     "dev:server": "npm --prefix server start",
     "dev:all": "concurrently -n client,server -c cyan,magenta \"npm run dev\" \"npm run dev:server\"",
+    "db": "node scripts/db-query.cjs",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"
