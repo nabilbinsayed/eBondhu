@@ -37,7 +37,7 @@ function parseRemindAt(value) {
 }
 
 const DAILY_QUOTES = [
-  { text: "তুমি তোমার নিজের জীবনের নায়ক।", author: "Bengali Proverb" },
+  { text: "You are the author of your own story.", author: "Inspiring Thought" },
   { text: "Wellbeing is not a destination, it is a daily way of traveling.", author: "Anonymous" },
   { text: "The greatest wealth is mental peace.", author: "Virgil" },
   { text: "Happiness is when what you think, what you say, and what you do are in harmony.", author: "Mahatma Gandhi" },

@@ -251,7 +251,7 @@
 
 /* ── Page chrome helpers ──────────────────────────────────── */
 .page-title {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: var(--fs-h1);
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -308,7 +308,7 @@
   justify-content: center;
   gap: 0.35rem;
   padding: 0.55rem 1rem;
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: var(--fs-small);
   font-weight: 600;
   color: var(--text-secondary);
@@ -352,7 +352,7 @@
   flex-wrap: wrap;
   gap: 0.15rem;
   padding: 0.35rem 0.75rem 1.25rem;
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 1.45rem;
   font-weight: 800;
   letter-spacing: -0.03em;

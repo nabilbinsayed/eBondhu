@@ -43,7 +43,7 @@
   justify-content: center;
   gap: var(--space-sm);
   padding: 0.85rem 2rem;
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: var(--fs-body);
   font-weight: 600;
   border-radius: var(--radius-full);
@@ -160,7 +160,7 @@
   gap: 0.35rem;
   padding: 0.35rem 0.85rem;
   border-radius: var(--radius-full);
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
@@ -351,7 +351,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 1.55rem;
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -380,7 +380,7 @@
 }
 
 .logo-text {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 1.55rem;
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -562,7 +562,7 @@
 }
 
 .stat-value {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: var(--fs-h2);
   font-weight: 900;
 }
@@ -643,7 +643,7 @@
 
 .startup-quote-date {
   display: inline-block;
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -653,7 +653,7 @@
 }
 
 .startup-quote-eyebrow {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--text-secondary);
@@ -667,7 +667,7 @@
 }
 
 .startup-quote-text {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 1.35rem;
   font-weight: 600;
   line-height: 1.45;
@@ -848,6 +848,26 @@ textarea.form-input,
   outline-offset: 2px;
 }
 
+.daily-checkin-tile__num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(13, 148, 136, 0.12);
+  border: 1px solid rgba(13, 148, 136, 0.25);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--primary-400, #0d9488);
+  transition: all var(--transition-fast, 0.2s ease);
+}
+
+.daily-checkin-tile:hover .daily-checkin-tile__num {
+  background: var(--primary-400, #0d9488);
+  color: #ffffff;
+}
+
 .daily-checkin-tile__icon {
   display: flex;
   align-items: center;
@@ -1000,7 +1020,7 @@ textarea.form-input,
 }
 
 .crisis-helpline-card__num {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 1.05rem;
   font-weight: 800;
   color: var(--primary-300);

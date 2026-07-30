@@ -1,28 +1,64 @@
-import { useContext } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useContext, useState, useEffect } from 'react';
+import { NavLink, Outlet, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ThemeContext } from '../context/ThemeContext';
 import { MascotWidget } from './MascotWidget';
 import { CrisisModal } from './CrisisModal';
 import { StartupQuote } from './StartupQuote';
+import { api } from '../services/api';
 import {
   LayoutDashboard,
   CheckSquare,
   BookOpen,
-  Heart,
-  Timer,
-  Wind,
+  Wrench,
   LogOut,
   Sun,
   Moon,
   LineChart,
-  ClipboardList
+  ClipboardList,
+  X
 } from 'lucide-react';
 
 export function AppLayout() {
   const { user, token, logout } = useAuth();
   const { theme, toggleTheme } = useContext(ThemeContext);
   const navigate = useNavigate();
+
+  const [hasJournalToday, setHasJournalToday] = useState(true);
+  const [showBanner, setShowBanner] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+    async function checkTodayJournal() {
+      try {
+        const res = await api.get('/api/journal-entries');
+        if (!isMounted) return;
+        const todayStr = new Date().toDateString();
+        const found = res.some(e => {
+          try {
+            return new Date(e.date).toDateString() === todayStr;
+          } catch {
+            return false;
+          }
+        });
+        setHasJournalToday(found);
+        if (!found && !sessionStorage.getItem('journalBannerDismissed')) {
+          setShowBanner(true);
+        }
+      } catch (err) {
+        console.warn('Could not check today journal:', err);
+      }
+    }
+    if (user) {
+      checkTodayJournal();
+    }
+    return () => { isMounted = false; };
+  }, [user]);
+
+  const handleDismissBanner = () => {
+    sessionStorage.setItem('journalBannerDismissed', 'true');
+    setShowBanner(false);
+  };
 
   const handleLogout = () => {
     logout();
@@ -31,12 +67,18 @@ export function AppLayout() {
 
   const navItems = [
     { path: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={20} /> },
-    { path: '/assessment', label: 'Clinical Assessment', icon: <ClipboardList size={20} /> },
     { path: '/goals', label: 'Goals & Tasks', icon: <CheckSquare size={20} /> },
-    { path: '/journal', label: 'Journal', icon: <BookOpen size={20} /> },
-    { path: '/gratitude', label: 'Gratitude Board', icon: <Heart size={20} /> },
-    { path: '/pomodoro', label: 'Pomodoro', icon: <Timer size={20} /> },
-    { path: '/meditation', label: 'Meditation', icon: <Wind size={20} /> },
+    { path: '/journal', label: 'Journal', icon: <BookOpen size={20} />, badge: !hasJournalToday },
+    { path: '/tools', label: 'Tools', icon: <Wrench size={20} /> },
+    { path: '/assessment', label: 'Assessment', icon: <ClipboardList size={20} /> },
+    { path: '/insights', label: 'Insights', icon: <LineChart size={20} /> },
+  ];
+
+  const mobileNavItems = [
+    { path: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={20} /> },
+    { path: '/goals', label: 'Goals', icon: <CheckSquare size={20} /> },
+    { path: '/journal', label: 'Journal', icon: <BookOpen size={20} />, badge: !hasJournalToday },
+    { path: '/tools', label: 'Tools', icon: <Wrench size={20} /> },
     { path: '/insights', label: 'Insights', icon: <LineChart size={20} /> },
   ];
 
@@ -56,7 +98,24 @@ export function AppLayout() {
               to={item.path}
               className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
             >
-              {item.icon}
+              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                {item.icon}
+                {item.badge && (
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: '-3px',
+                      right: '-4px',
+                      width: '8px',
+                      height: '8px',
+                      borderRadius: '50%',
+                      backgroundColor: '#ef4444',
+                      boxShadow: '0 0 0 2px var(--bg-surface)'
+                    }}
+                    title="No journal entry yet today"
+                  />
+                )}
+              </div>
               <span>{item.label}</span>
             </NavLink>
           ))}
@@ -128,20 +187,68 @@ export function AppLayout() {
 
       {/* 3. Mobile Bottom Nav (5 primary items max) */}
       <nav className="mobile-nav" aria-label="Primary">
-        {navItems.slice(0, 5).map((item) => (
+        {mobileNavItems.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
             className={({ isActive }) => `mobile-nav-link ${isActive ? 'active' : ''}`}
           >
-            {item.icon}
-            <span>{item.label.split(' ')[0]}</span>
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+              {item.icon}
+              {item.badge && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '-2px',
+                    right: '-4px',
+                    width: '6px',
+                    height: '6px',
+                    borderRadius: '50%',
+                    backgroundColor: '#ef4444'
+                  }}
+                />
+              )}
+            </div>
+            <span>{item.label}</span>
           </NavLink>
         ))}
       </nav>
 
       {/* 4. Page Content Outlet */}
       <main className="main-content">
+        {showBanner && (
+          <div
+            style={{
+              background: 'linear-gradient(90deg, var(--primary-100), var(--accent-100))',
+              border: '1px solid var(--primary-300)',
+              borderRadius: 'var(--radius-md)',
+              padding: '0.75rem 1rem',
+              marginBottom: '1rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '1rem',
+              color: 'var(--text-primary)'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.9rem' }}>
+              <span style={{ fontSize: '1.2rem' }}>✨</span>
+              <span>
+                You haven't journaled today — take a moment to reflect?{' '}
+                <Link to="/journal" style={{ color: 'var(--primary-600)', fontWeight: 700, textDecoration: 'underline' }}>
+                  Write entry →
+                </Link>
+              </span>
+            </div>
+            <button
+              onClick={handleDismissBanner}
+              style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex' }}
+              title="Dismiss for today"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        )}
         <Outlet />
       </main>
 

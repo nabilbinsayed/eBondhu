@@ -40,7 +40,7 @@ router.get('/api/goals', authenticateToken, async (req, res) => {
 
 // Create A Goal/Task
 router.post('/api/goals', authenticateToken, async (req, res) => {
-  const { id, title, type, parent_id, due_date, remind_at } = req.body;
+  const { id, title, type, parent_id, due_date, remind_at, pomodoro_sessions_target = 0, pomodoro_sessions_done = 0 } = req.body;
   if (!id || !title || !type) {
     return res.status(400).json({ error: 'Goal id, title and type are required' });
   }
@@ -48,11 +48,11 @@ router.post('/api/goals', authenticateToken, async (req, res) => {
   try {
     const db = await getDatabaseConnection();
     await db.run(
-      'INSERT INTO goals (id, user_id, title, type, parent_id, completed, due_date, remind_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?)',
-      [id, req.user.id, title, type, parent_id || null, due_date || null, remind_at || null]
+      'INSERT INTO goals (id, user_id, title, type, parent_id, completed, due_date, remind_at, pomodoro_sessions_target, pomodoro_sessions_done) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?)',
+      [id, req.user.id, title, type, parent_id || null, due_date || null, remind_at || null, Number(pomodoro_sessions_target) || 0, Number(pomodoro_sessions_done) || 0]
     );
 
-    res.status(201).json({ id, user_id: req.user.id, title, type, parent_id, completed: 0, due_date, remind_at: remind_at || null });
+    res.status(201).json({ id, user_id: req.user.id, title, type, parent_id, completed: 0, due_date, remind_at: remind_at || null, pomodoro_sessions_target: Number(pomodoro_sessions_target) || 0, pomodoro_sessions_done: Number(pomodoro_sessions_done) || 0 });
   } catch (error) {
     console.error('Server error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -61,7 +61,7 @@ router.post('/api/goals', authenticateToken, async (req, res) => {
 
 // Update Goal Status / Title
 router.put('/api/goals/:id', authenticateToken, async (req, res) => {
-  const { completed, title, due_date, remind_at } = req.body;
+  const { completed, title, due_date, remind_at, pomodoro_sessions_target, pomodoro_sessions_done, increment_pomodoro_done } = req.body;
   const { id } = req.params;
 
   try {
@@ -73,13 +73,18 @@ router.put('/api/goals/:id', authenticateToken, async (req, res) => {
     const newTitle = title !== undefined ? title : goal.title;
     const newDueDate = due_date !== undefined ? due_date : goal.due_date;
     const newRemindAt = remind_at !== undefined ? remind_at : goal.remind_at;
+    const newPomodoroTarget = pomodoro_sessions_target !== undefined ? Number(pomodoro_sessions_target) : (goal.pomodoro_sessions_target || 0);
+    let newPomodoroDone = pomodoro_sessions_done !== undefined ? Number(pomodoro_sessions_done) : (goal.pomodoro_sessions_done || 0);
+    if (increment_pomodoro_done) {
+      newPomodoroDone = (goal.pomodoro_sessions_done || 0) + (Number(increment_pomodoro_done) || 1);
+    }
 
     await db.run(
-      'UPDATE goals SET completed = ?, title = ?, due_date = ?, remind_at = ? WHERE id = ?',
-      [newCompleted, newTitle, newDueDate, newRemindAt, id]
+      'UPDATE goals SET completed = ?, title = ?, due_date = ?, remind_at = ?, pomodoro_sessions_target = ?, pomodoro_sessions_done = ? WHERE id = ?',
+      [newCompleted, newTitle, newDueDate, newRemindAt, newPomodoroTarget, newPomodoroDone, id]
     );
 
-    res.json({ message: 'Goal updated successfully', goal: { ...goal, completed: newCompleted, title: newTitle, due_date: newDueDate, remind_at: newRemindAt } });
+    res.json({ message: 'Goal updated successfully', goal: { ...goal, completed: newCompleted, title: newTitle, due_date: newDueDate, remind_at: newRemindAt, pomodoro_sessions_target: newPomodoroTarget, pomodoro_sessions_done: newPomodoroDone } });
   } catch (error) {
     console.error('Server error:', error);
     res.status(500).json({ error: 'Internal server error' });

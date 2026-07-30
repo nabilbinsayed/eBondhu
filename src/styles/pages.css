@@ -131,7 +131,7 @@
 }
 
 .daily-quote-card blockquote {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: var(--fs-h4);
   font-weight: 500;
   font-style: italic;
@@ -290,7 +290,7 @@
   justify-content: center;
   background: var(--primary-gradient);
   border-radius: 50%;
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 1.3rem;
   font-weight: 800;
   color: var(--text-inverse);
@@ -335,7 +335,7 @@
 }
 
 .assessment-question {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: var(--fs-h3);
   font-weight: 600;
   margin-bottom: var(--space-2xl);
@@ -419,7 +419,7 @@
 }
 
 .assessment-result .score-display {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: var(--fs-h1);
   font-weight: 900;
   margin-bottom: var(--space-sm);
@@ -505,9 +505,32 @@
   transform: scale(1.08);
 }
 
-.assessment-emoji {
-  font-size: 1.8rem;
-  line-height: 1;
+.assessment-scale-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--glass-heavy, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.15));
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--primary-400, #0d9488);
+  transition: all var(--transition-fast, 0.2s ease);
+}
+
+.assessment-option:hover .assessment-scale-num,
+.assessment-btn:hover .assessment-scale-num {
+  background: var(--primary-400, #0d9488);
+  color: #ffffff;
+}
+
+.assessment-option.selected .assessment-scale-num,
+.assessment-btn.selected .assessment-scale-num {
+  background: var(--primary-500, #0f766e);
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(13, 148, 136, 0.4);
 }
 
 .assessment-label {
@@ -531,7 +554,7 @@
 }
 
 .result-score-number {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 2.5rem;
   font-weight: 900;
   color: var(--score-color, var(--primary-400));
@@ -723,7 +746,7 @@
 }
 
 .footer-column h4 {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: var(--fs-small);
   font-weight: 700;
   text-transform: uppercase;
@@ -824,7 +847,7 @@
 }
 
 .stat-number {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: var(--fs-h2);
   font-weight: 900;
   background: var(--primary-gradient);
@@ -834,7 +857,7 @@
 }
 
 .stat-suffix {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: var(--fs-h3);
   font-weight: 800;
   background: var(--accent-gradient);
@@ -940,7 +963,7 @@
 }
 
 .timeline-time {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: var(--fs-body);
   font-weight: 700;
   color: var(--primary-400);
@@ -968,7 +991,7 @@
 .timeline-card h4 {
   font-size: var(--fs-h4);
   margin-bottom: var(--space-sm);
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
 }
 
 .timeline-card p {
@@ -1018,7 +1041,7 @@
 }
 
 .footer-links-col h4 {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: var(--fs-small);
   font-weight: 700;
   text-transform: uppercase;
@@ -1095,7 +1118,7 @@
   gap: 0.4rem;
   align-self: flex-start;
   padding: 0.3rem 0.75rem;
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -1107,7 +1130,7 @@
 }
 
 .dashboard-hero-title {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: clamp(1.6rem, 3.2vw, 2.4rem);
   font-weight: 700;
   line-height: 1.15;
@@ -1166,7 +1189,7 @@
 }
 
 .hero-stat-value {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 1.3rem;
   font-weight: 800;
   color: var(--text-primary);
@@ -1235,7 +1258,7 @@
 }
 
 .metric-card-value {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 1.35rem;
   font-weight: 800;
   color: var(--text-primary);
@@ -1308,7 +1331,7 @@
 .dashboard-card-icon[data-tone="success"] { background: linear-gradient(135deg, #10b981, #34d399); box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35); }
 
 .dashboard-card-title {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 1.02rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -1350,7 +1373,7 @@
 }
 
 .quote-text {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 1.1rem;
   font-weight: 500;
   line-height: 1.55;
@@ -1460,7 +1483,7 @@
 }
 
 .mood-chart-value {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 0.7rem;
   font-weight: 700;
   color: var(--text-secondary);
@@ -1494,7 +1517,7 @@
 }
 
 .mood-chart-label {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -1511,7 +1534,7 @@
   justify-content: space-between;
   padding: 0 0.5rem;
   margin-top: 0.25rem;
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 0.65rem;
   font-weight: 600;
   color: var(--text-muted);
@@ -1547,7 +1570,7 @@
 }
 
 .mascot-eyebrow {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -1556,7 +1579,7 @@
 }
 
 .mascot-title {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 1.1rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -1690,7 +1713,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--primary-300);
@@ -1724,7 +1747,7 @@
 }
 
 .modal-title {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 1.1rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -1941,7 +1964,7 @@
 }
 
 .login-logo {
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 1.85rem;
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -1969,7 +1992,7 @@
   gap: 0.65rem;
   width: 100%;
   padding: 0.8rem 1rem;
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--text-primary);
@@ -2190,7 +2213,7 @@
 
 .timer-display {
   position: absolute;
-  font-family: 'Outfit', sans-serif;
+  font-family: var(--font-heading);
   font-size: 3.25rem;
   font-weight: 800;
   color: var(--text-primary);
@@ -2639,73 +2662,786 @@
 }
 
 /* ═══════════════════════════════════════════════════════════
-   Plan 014 — Missing CSS Classes
+   Goals Page — Executive Goal Hierarchy & Task Manager
    ═══════════════════════════════════════════════════════════ */
 
-/* ── Goals Tree ─────────────────────────────────────────────── */
-.goals-tree {
+.goals-page-wrapper {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: 1.75rem;
 }
 
-.life-goal-item {
+/* ── Hero Header & Badges ───────────────────────────────────── */
+.goals-header-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.goals-header-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-full);
+  background: var(--primary-gradient-soft);
+  color: var(--primary-400);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  margin-bottom: 0.4rem;
+}
+
+.goals-builder-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.55rem 1rem;
+}
+
+.reminder-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.95rem;
+  border-radius: var(--radius-full);
+}
+
+.reminder-status-text {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.reminder-enable-btn {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--primary-400);
+  cursor: pointer;
+}
+
+/* ── Executive Metrics Summary Strip ───────────────────────── */
+.goals-metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 900px) {
+  .goals-metrics-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .goals-metrics-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+.goals-metric-card {
   background: var(--glass-light);
   border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.15rem;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  transition: transform var(--transition-fast), border-color var(--transition-fast);
+}
+
+.goals-metric-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--glass-border-hover);
+}
+
+.goals-metric-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  flex-shrink: 0;
+}
+
+.goals-metric-icon--amber {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--accent-400);
+}
+
+.goals-metric-icon--teal {
+  background: rgba(13, 148, 136, 0.15);
+  color: var(--primary-400);
+}
+
+.goals-metric-icon--purple {
+  background: rgba(167, 139, 250, 0.15);
+  color: #a78bfa;
+}
+
+.goals-metric-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.goals-metric-value {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.goals-metric-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.goals-metric-card--progress {
+  align-items: stretch;
+  justify-content: center;
+}
+
+.goals-metric-progress-wrapper {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.goals-metric-pct {
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--primary-400);
+}
+
+/* ── Section Headers ────────────────────────────────────────── */
+.section-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.section-sub-text {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+}
+
+.goals-count-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.65rem;
+  background: var(--glass-medium);
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
+}
+
+/* ── MAIN SECTION: Goal Hierarchy Tree ──────────────────────── */
+.goals-main-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.goals-tree-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.life-goal-card {
+  background: var(--glass-light);
+  border: 1px solid var(--glass-border);
+  border-left: 4px solid var(--accent-400);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.life-goal-card:hover {
+  border-color: var(--glass-border-hover);
+  border-left-color: var(--accent-400);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+}
+
+.life-goal-card.is-expanded {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+[data-theme="light"] .life-goal-card.is-expanded {
+  background: #ffffff;
+}
+
+.life-goal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.95rem 1.2rem;
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--transition-fast);
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.life-goal-header:hover {
+  background: var(--glass-medium);
+}
+
+.life-goal-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex: 1;
+  min-width: 240px;
+}
+
+.goal-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  transition: transform var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.goal-chevron.is-open {
+  transform: rotate(90deg);
+  color: var(--primary-400);
+}
+
+.goal-type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.goal-type-badge--life {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--accent-400);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.goal-type-badge--weekly {
+  background: rgba(13, 148, 136, 0.15);
+  color: var(--primary-400);
+  border: 1px solid rgba(13, 148, 136, 0.25);
+}
+
+.life-goal-title {
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.life-goal-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.goal-meta-stats {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.goal-progress-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--glass-medium);
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-full);
+}
+
+.goal-progress-pill--sm {
+  padding: 0.2rem 0.5rem;
+}
+
+.goal-progress-value {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  min-width: 32px;
+  text-align: right;
+}
+
+.goal-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+  cursor: pointer;
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+
+.goal-delete-btn:hover {
+  color: var(--danger);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+/* ── Weekly Target Tree Body ───────────────────────────────── */
+.weekly-tree-body {
+  padding: 0.5rem 1.25rem 1.25rem 2rem;
+  border-top: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  position: relative;
+}
+
+.weekly-target-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.tree-connector-line {
+  position: absolute;
+  left: -1rem;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--glass-heavy);
+  border-radius: 999px;
+}
+
+.weekly-target-card {
+  background: var(--glass-thin);
+  border: 1px solid var(--glass-border);
+  border-left: 3px solid var(--primary-400);
   border-radius: var(--radius-md);
   overflow: hidden;
   transition: border-color var(--transition-fast);
 }
 
-.life-goal-item:hover {
+.weekly-target-card:hover {
   border-color: var(--glass-border-hover);
+  border-left-color: var(--primary-400);
 }
 
-.goal-header {
+.weekly-target-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.75rem var(--space-md);
+  padding: 0.75rem 1rem;
   cursor: pointer;
   user-select: none;
-  transition: background var(--transition-fast);
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
-.goal-header:hover {
-  background: var(--glass-medium);
-}
-
-.goal-title-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex: 1;
-  min-width: 0;
-}
-
-.weekly-goals-container {
-  padding: var(--space-sm) var(--space-md) var(--space-md);
-  border-top: 1px solid var(--glass-border);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-}
-
-.weekly-goal-item {
-  padding: 0.5rem var(--space-sm);
-  border-radius: var(--radius-sm);
-  transition: background var(--transition-fast);
-}
-
-.weekly-goal-item:hover {
+.weekly-target-header:hover {
   background: var(--glass-light);
 }
 
-.daily-tasks-container {
-  padding: var(--space-xs) var(--space-sm) var(--space-sm) var(--space-xl);
+.weekly-target-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex: 1;
+  min-width: 200px;
+}
+
+.weekly-target-title {
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.weekly-target-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* ── Daily Tasks Sub-Tree ─────────────────────────────────── */
+.daily-tasks-tree {
+  padding: 0.5rem 0.85rem 0.85rem 1.85rem;
+  border-top: 1px dashed var(--glass-border);
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: 0.4rem;
+}
+
+.daily-task-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.75rem;
+  background: var(--glass-light);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+  flex-wrap: wrap;
+}
+
+.daily-task-card:hover {
+  background: var(--glass-medium);
+  border-color: var(--glass-border-hover);
+}
+
+.daily-task-card.is-completed {
+  opacity: 0.65;
+  background: transparent;
+}
+
+.daily-task-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  flex: 1;
+  min-width: 160px;
+}
+
+.daily-task-name {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.daily-task-card.is-completed .daily-task-name {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.daily-task-badges-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.task-pomodoro-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--accent-400);
+  white-space: nowrap;
+}
+
+.task-time-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--glass-medium);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.daily-task-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.daily-task-focus-btn {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.daily-task-input-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  background: var(--glass-medium);
+  padding: 0.15rem 0.35rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--glass-border);
+}
+
+.daily-task-input-icon {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.daily-task-number-input {
+  font-size: 0.75rem;
+  padding: 0.1rem 0.25rem;
+  width: 36px;
+  text-align: center;
+  border: none !important;
+  background: transparent !important;
+}
+
+.daily-task-time-input {
+  font-size: 0.75rem;
+  padding: 0.2rem 0.4rem;
+  width: 88px;
+  border-radius: var(--radius-sm);
+}
+
+/* Inline quick add task row */
+.inline-add-task-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.inline-add-task-input {
+  font-size: 0.82rem;
+  padding: 0.4rem 0.75rem;
+  border-style: dashed;
+  flex: 1;
+}
+
+.inline-add-task-input:focus {
+  border-style: solid;
+}
+
+.inline-add-task-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  padding: 0.4rem 0.75rem;
+}
+
+/* Empty State Cards */
+.empty-tasks-placeholder {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.weekly-empty-state {
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.goals-loading-state,
+.goals-hero-empty-state {
+  padding: 3.5rem 2rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.goals-hero-empty-state h3 {
+  font-size: 1.15rem;
+  margin-top: 1rem;
+  margin-bottom: 0.35rem;
+}
+
+.goals-hero-empty-state p {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  max-width: 480px;
+}
+
+.empty-state-icon-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--glass-medium);
+  color: var(--primary-400);
+}
+
+/* ── SECONDARY SECTION: Task Manager Creation Studio ────────── */
+.goals-pipeline-section {
+  margin-top: 1rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--glass-border);
+}
+
+.pipeline-flow-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.goals-pipeline-container {
+  display: flex;
+  align-items: stretch;
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+@media (max-width: 992px) {
+  .goals-pipeline-container {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.pipeline-step-card {
+  flex: 1;
+  min-width: 0;
+  background: var(--glass-light);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.pipeline-step-card:hover {
+  border-color: var(--glass-border-hover);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.pipeline-step-card--life {
+  border-top: 3px solid var(--accent-400);
+}
+
+.pipeline-step-card--weekly {
+  border-top: 3px solid var(--primary-400);
+}
+
+.pipeline-step-card--daily {
+  border-top: 3px solid #a78bfa;
+}
+
+.pipeline-step-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.pipeline-step-num {
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  opacity: 0.6;
+  line-height: 1;
+}
+
+.pipeline-step-card--life .pipeline-step-num { color: var(--accent-400); }
+.pipeline-step-card--weekly .pipeline-step-num { color: var(--primary-400); }
+.pipeline-step-card--daily .pipeline-step-num { color: #a78bfa; }
+
+.pipeline-step-title {
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.pipeline-step-desc {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  display: block;
+}
+
+.pipeline-connector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  opacity: 0.45;
+  flex-shrink: 0;
+}
+
+@media (max-width: 992px) {
+  .pipeline-connector {
+    transform: rotate(90deg);
+    padding: 0.25rem;
+  }
+}
+
+.pipeline-step-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.pipeline-form-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.3rem;
+}
+
+.pipeline-input {
+  font-size: 0.85rem;
+  padding: 0.5rem 0.75rem;
+  width: 100%;
+}
+
+.pipeline-params-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.pipeline-submit-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0.55rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin-top: 0.25rem;
 }
 
 /* ── AuthGuard Loading ──────────────────────────────────────── */
@@ -3713,6 +4449,21 @@
   }
   .goal-header {
     padding: 0.65rem var(--space-sm);
+  }
+  /* Pipeline: stack vertically on smaller screens */
+  .goals-pipeline {
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+  .pipeline-arrow {
+    transform: rotate(90deg);
+    margin-top: 0;
+    align-self: center;
+    padding: 0;
+    height: 24px;
+  }
+  .pipeline-step {
+    width: 100%;
   }
 
   /* ── Journal ── */

@@ -94,12 +94,54 @@ async function initTables(dbConnection) {
     )
   `);
 
-  // 6. Goals table — add remind_at column if missing (safe migration for existing DBs)
+  // 5a. Unified Journal Entries table (merging journal and gratitude)
+  await dbConnection.exec(`
+    CREATE TABLE IF NOT EXISTS journal_entries (
+      id TEXT PRIMARY KEY,
+      user_id TEXT,
+      date TEXT,
+      gratitude_1 TEXT,
+      gratitude_2 TEXT,
+      gratitude_3 TEXT,
+      content TEXT,
+      mood TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+
+  // 5b. Breathing Sessions table
+  await dbConnection.exec(`
+    CREATE TABLE IF NOT EXISTS breathing_sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT,
+      pattern TEXT,
+      duration_secs INTEGER,
+      completed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+
+  // 6. Goals table — add remind_at, pomodoro_sessions_target, pomodoro_sessions_done columns if missing
   try {
     await dbConnection.run('ALTER TABLE goals ADD COLUMN remind_at TEXT');
   } catch {
     // Column already exists; ignore.
   }
+  try {
+    await dbConnection.run('ALTER TABLE goals ADD COLUMN pomodoro_sessions_target INTEGER DEFAULT 0');
+  } catch {}
+  try {
+    await dbConnection.run('ALTER TABLE goals ADD COLUMN pomodoro_sessions_done INTEGER DEFAULT 0');
+  } catch {}
+
+  // 6a. Users table — add dob, gender columns if missing
+  try {
+    await dbConnection.run('ALTER TABLE users ADD COLUMN dob TEXT');
+  } catch {}
+  try {
+    await dbConnection.run('ALTER TABLE users ADD COLUMN gender TEXT');
+  } catch {}
 
   // 7. Crisis events table — logs whenever the CrisisModal is opened
   await dbConnection.exec(`
@@ -286,6 +328,12 @@ async function initTables(dbConnection) {
   );
   await dbConnection.run(
     'CREATE INDEX IF NOT EXISTS idx_profile_answers_user ON profile_answers(user_id, q_key)'
+  );
+  await dbConnection.run(
+    'CREATE INDEX IF NOT EXISTS idx_journal_entries_user_date ON journal_entries(user_id, date)'
+  );
+  await dbConnection.run(
+    'CREATE INDEX IF NOT EXISTS idx_breathing_sessions_user ON breathing_sessions(user_id, completed_at)'
   );
 
   // Safe column adds for pre-existing DBs that pre-date the new schema.

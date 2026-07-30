@@ -38,7 +38,7 @@ async function loadTodayCheckins(db, userId) {
 router.get('/api/insights/summary', authenticateToken, async (req, res) => {
   try {
     const db = await getDatabaseConnection();
-    const [assessments, goals, journals, gratitude, profile, checkins30, todayCheckins] = await Promise.all([
+    const [assessments, goals, journals, gratitude, profile, checkins30, todayCheckins, journalEntries, events] = await Promise.all([
       db.all('SELECT * FROM assessments WHERE user_id = ? ORDER BY date ASC', [req.user.id]),
       db.all('SELECT * FROM goals WHERE user_id = ?', [req.user.id]),
       db.all('SELECT * FROM journals WHERE user_id = ?', [req.user.id]),
@@ -48,7 +48,9 @@ router.get('/api/insights/summary', authenticateToken, async (req, res) => {
         'SELECT * FROM daily_checkins WHERE user_id = ? AND date >= ? ORDER BY date ASC',
         [req.user.id, new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()]
       ),
-      loadTodayCheckins(db, req.user.id)
+      loadTodayCheckins(db, req.user.id),
+      db.all('SELECT * FROM journal_entries WHERE user_id = ?', [req.user.id]).catch(() => []),
+      db.all('SELECT * FROM events WHERE user_id = ? AND event_type IN ("meditation_complete", "pomodoro_complete")', [req.user.id]).catch(() => [])
     ]);
 
     // Mood timeline: bucket raw scores by day for the line chart.
@@ -75,13 +77,66 @@ router.get('/api/insights/summary', authenticateToken, async (req, res) => {
     const completionRate = goals.length ? completedGoals.length / goals.length : 0;
     const streakDays = computeGoalStreak(goals);
 
-    // Journals + gratitude consistency.
-    const journalDates = new Set(journals.map(j => (j.date || '').slice(0, 10)));
+    // Journals + gratitude consistency (using unified journal_entries if present, else legacy).
+    const unifiedJournalList = journalEntries && journalEntries.length > 0 ? journalEntries : journals;
+    const journalDates = new Set(unifiedJournalList.map(j => (j.date || '').slice(0, 10)));
     const gratitudeDates = new Set(gratitude.map(g => (g.date || '').slice(0, 10)));
     const journalConsistency7 = lastNDaysConsistency(journalDates, 7);
     const journalConsistency30 = lastNDaysConsistency(journalDates, 30);
+    const journalStreak = computeStreak(journalDates);
     const gratitudeConsistency7 = lastNDaysConsistency(gratitudeDates, 7);
     const gratitudeConsistency30 = lastNDaysConsistency(gratitudeDates, 30);
+
+    // Meditation events consistency & streak
+    const meditationEvents = (events || []).filter(e => e.event_type === 'meditation_complete');
+    const meditationDates = new Set(meditationEvents.map(e => (e.client_ts || e.server_ts || '').slice(0, 10)));
+    const meditationConsistency7 = lastNDaysConsistency(meditationDates, 7);
+    const meditationConsistency30 = lastNDaysConsistency(meditationDates, 30);
+    const meditationStreak = computeStreak(meditationDates);
+
+    // Focus Session Stats (Pomodoro)
+    const focusEvents = (events || []).filter(e => e.event_type === 'pomodoro_complete');
+    const nowMs = Date.now();
+    const weekCutoffMs = nowMs - 7 * 24 * 60 * 60 * 1000;
+    const recentFocus = focusEvents.filter(e => new Date(e.client_ts || e.server_ts || 0).getTime() >= weekCutoffMs);
+    const focusSessionsThisWeek = recentFocus.length;
+    const focusMinutesThisWeek = recentFocus.reduce((sum, e) => {
+      try {
+        const payload = JSON.parse(e.payload_json || '{}');
+        return sum + (Number(payload.duration_min) || 25);
+      } catch {
+        return sum + 25;
+      }
+    }, 0);
+    const focusPerGoal = goals
+      .filter(g => (g.pomodoro_sessions_target || 0) > 0)
+      .map(g => ({
+        title: g.title,
+        done: g.pomodoro_sessions_done || 0,
+        target: g.pomodoro_sessions_target || 0
+      }));
+
+    // 7-day focus sessions bar chart array
+    const focusSessions7d = [];
+    for (let i = 6; i >= 0; i--) {
+      const dayStr = new Date(nowMs - i * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const count = focusEvents.filter(e => (e.client_ts || e.server_ts || '').slice(0, 10) === dayStr).length;
+      focusSessions7d.push({ date: dayStr, count });
+    }
+
+    // Goal completion rate by week (last 4 weeks)
+    const completionRateByWeek = [];
+    for (let w = 3; w >= 0; w--) {
+      const startMs = nowMs - (w + 1) * 7 * 24 * 60 * 60 * 1000;
+      const endMs = nowMs - w * 7 * 24 * 60 * 60 * 1000;
+      const weekGoals = goals.filter(g => {
+        const ts = new Date(g.created_at || 0).getTime();
+        return ts <= endMs;
+      });
+      const completedWeek = weekGoals.filter(g => g.completed);
+      const rate = weekGoals.length ? Math.round((completedWeek.length / weekGoals.length) * 100) : 0;
+      completionRateByWeek.push({ weekLabel: `W-${w}`, rate, label: w === 0 ? 'This week' : `${w}w ago` });
+    }
 
     // Check-in heatmap: worst-domain score per day (lower = warmer color).
     const checkinHeatmap = {};
@@ -127,13 +182,30 @@ router.get('/api/insights/summary', authenticateToken, async (req, res) => {
         completed: completedGoals.length,
         active: activeGoals.length,
         completionRate,
-        streakDays
+        streakDays,
+        completionRateByWeek,
+        activePomodoroTargets: goals.filter(g => (g.pomodoro_sessions_target || 0) > 0).length
       },
       journal: {
-        total: journals.length,
+        total: unifiedJournalList.length,
         consistency7: journalConsistency7,
         consistency30: journalConsistency30,
+        streak: journalStreak,
+        streakDays: journalStreak,
         moodBreakdown: moodByCategory
+      },
+      meditation: {
+        total: meditationEvents.length,
+        consistency7: meditationConsistency7,
+        consistency30: meditationConsistency30,
+        streak: meditationStreak,
+        streakDays: meditationStreak
+      },
+      focus: {
+        sessionsThisWeek: focusSessionsThisWeek,
+        minutesThisWeek: focusMinutesThisWeek,
+        perGoal: focusPerGoal,
+        sessions7d: focusSessions7d
       },
       gratitude: {
         total: gratitude.length,

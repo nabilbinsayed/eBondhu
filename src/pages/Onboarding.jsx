@@ -9,10 +9,10 @@ import {
   getCategory as getAssessmentCategory
 } from '../utils/assessment';
 import { INTAKE_DOMAINS, INTAKE_SCALE } from '../utils/intakeQuestions';
-import { Target, CheckCircle2, ChevronRight, Sparkles } from 'lucide-react';
+import { Target, CheckCircle2, ChevronRight, Sparkles, Calendar, User, Clock, Flame } from 'lucide-react';
 import mascotImg from '../assets/bondhu_mascot.png';
 
-const TOTAL_STEPS = 5;
+const TOTAL_STEPS = 8;
 
 export function Onboarding() {
   const { user, updateProfile } = useAuth();
@@ -20,16 +20,27 @@ export function Onboarding() {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
 
-  // States
+  // States for Steps 1 & 2: Name, DOB, Gender
   const [name, setName] = useState(user ? user.name : '');
+  const [dob, setDob] = useState('');
+  const [gender, setGender] = useState('Prefer not to say');
+
+  // States for Step 3: Assessment
   const [answers, setAnswers] = useState(new Array(questions.length).fill(-1));
-  const [lifeGoal, setLifeGoal] = useState('');
-  // Broad intake: 8 wellbeing domains (0–4 scale, -1 = unanswered)
+
+  // States for Steps 5, 6, 7: Goal hierarchy
+  const [lifeGoal, setLifeGoal] = useState('Graduate with excellence and build a meaningful career');
+  const [weeklyGoal, setWeeklyGoal] = useState('Study at least 20 hours this week');
+  const [dailyTask, setDailyTask] = useState('Review lecture notes for 2 hours');
+  const [pomodoroTarget, setPomodoroTarget] = useState(2);
+
+  // Broad intake (Step 8): 8 wellbeing domains (0–4 scale, -1 = unanswered)
   const [intakeAnswers, setIntakeAnswers] = useState(
     () => Object.fromEntries(INTAKE_DOMAINS.map(d => [d.key, -1]))
   );
 
   const { score } = scoreAnswers(answers);
+  const categoryResult = getAssessmentCategory(score);
 
   const handleNextStep = () => {
     if (step === 1) {
@@ -37,13 +48,27 @@ export function Onboarding() {
       updateProfile({ name: name.trim() });
       setStep(2);
     } else if (step === 2) {
-      if (answers.includes(-1)) return;
       setStep(3);
     } else if (step === 3) {
-      if (!lifeGoal.trim()) return;
+      if (answers.includes(-1)) return;
       setStep(4);
     } else if (step === 4) {
       setStep(5);
+    } else if (step === 5) {
+      if (!lifeGoal.trim()) return;
+      setStep(6);
+    } else if (step === 6) {
+      if (!weeklyGoal.trim()) return;
+      setStep(7);
+    } else if (step === 7) {
+      if (!dailyTask.trim()) return;
+      setStep(8);
+    }
+  };
+
+  const handlePrevStep = () => {
+    if (step > 1) {
+      setStep(step - 1);
     }
   };
 
@@ -53,43 +78,58 @@ export function Onboarding() {
     setLoading(true);
     try {
       // 1. Submit wellbeing assessment
-      const { score } = scoreAnswers(answers);
-      const categoryObj = getAssessmentCategory(score);
+      const { score: calcScore } = scoreAnswers(answers);
+      const categoryObj = getAssessmentCategory(calcScore);
 
       await api.post('/api/assessments', {
-        score,
+        score: calcScore,
         category: categoryObj.cat,
         answers
-      });
+      }).catch(err => console.warn('Assessment save warning:', err));
 
-      // 2. Submit initial Life Goal
-      const goalId = 'goal-' + Date.now();
+      // 2. Submit initial Goal Hierarchy (Life -> Weekly -> Daily)
+      const lifeGoalId = 'goal-life-' + Date.now();
       await api.post('/api/goals', {
-        id: goalId,
+        id: lifeGoalId,
         title: lifeGoal.trim(),
         type: 'life'
-      });
+      }).catch(err => console.warn('Life goal save warning:', err));
 
-      // 3. Persist the broad intake profile so the question engine can pick
-      //    the right daily micro-questions from day one. Guarded with a flag
-      //    so a half-finished intake still saves whatever we have.
+      const weeklyGoalId = 'goal-weekly-' + Date.now();
+      await api.post('/api/goals', {
+        id: weeklyGoalId,
+        title: weeklyGoal.trim(),
+        type: 'weekly',
+        parent_id: lifeGoalId
+      }).catch(err => console.warn('Weekly goal save warning:', err));
+
+      const dailyGoalId = 'goal-daily-' + Date.now();
+      await api.post('/api/goals', {
+        id: dailyGoalId,
+        title: dailyTask.trim(),
+        type: 'daily',
+        parent_id: weeklyGoalId,
+        pomodoro_sessions_target: Number(pomodoroTarget) || 0
+      }).catch(err => console.warn('Daily goal save warning:', err));
+
+      // 3. Persist profile & intake answers
       try {
         const profilePayload = Object.fromEntries(
           Object.entries(intakeAnswers).filter(([, v]) => v !== -1)
         );
-        if (Object.keys(profilePayload).length > 0) {
-          await api.put('/api/profile', profilePayload);
-        }
+        profilePayload.dob = dob;
+        profilePayload.gender = gender;
+        await api.put('/api/profile', profilePayload);
       } catch (profileErr) {
-        // Non-fatal — onboarding can still complete without the profile.
         console.warn('Intake profile save failed:', profileErr);
       }
 
       // 4. Complete onboarding
       await updateProfile({ onboarding_complete: 1 });
+      sessionStorage.setItem('justFinishedOnboarding', 'true');
 
-      // 5. Redirect
-      navigate('/dashboard');
+      // 5. Redirect to new Onboarding Tour
+      navigate('/onboarding/tour');
     } catch (err) {
       console.error('Onboarding submittal failed:', err);
     } finally {
@@ -97,15 +137,13 @@ export function Onboarding() {
     }
   };
 
-  const categoryResult = getAssessmentCategory(score);
-
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-deep)', padding: '2rem 1rem' }}>
-      <div className="onboarding-container glass-card fade-in-up">
+      <div className="onboarding-container glass-card fade-in-up" style={{ width: '100%', maxWidth: '640px' }}>
         {/* Step Indicator */}
         <div className="onboarding-progress">
           {Array.from({ length: TOTAL_STEPS }, (_, i) => i + 1).map((s) => (
-            <div key={s} className={`progress-dot ${step === s ? 'active' : ''}`} />
+            <div key={s} className={`progress-dot ${step === s ? 'active' : ''}`} title={`Step ${s}`} />
           ))}
         </div>
 
@@ -147,14 +185,66 @@ export function Onboarding() {
           </div>
         )}
 
-        {/* STEP 2: Wellbeing Check-in */}
+        {/* STEP 2: About You (DOB + Gender) */}
         {step === 2 && (
+          <div style={{ textAlign: 'center' }}>
+            <div className="feature-icon-wrapper" style={{ backgroundColor: 'var(--primary-500)', marginInline: 'auto', marginBottom: '1.5rem', color: 'white' }}>
+              <User size={24} />
+            </div>
+            <h2 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '0.5rem' }}>A Bit About You</h2>
+            <p style={{ color: 'var(--text-secondary)', maxWidth: '440px', marginInline: 'auto', marginBottom: '2rem', fontSize: '0.9rem' }}>
+              This helps us contextualize wellbeing insights and adapt daily check-in questions to your stage of life.
+            </p>
+
+            <div style={{ maxWidth: '380px', marginInline: 'auto', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '1.25rem', marginBottom: '2.5rem' }}>
+              <div className="form-group">
+                <label className="form-label" htmlFor="dob-input" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <Calendar size={16} /> Date of Birth (Optional)
+                </label>
+                <input 
+                  type="date" 
+                  id="dob-input" 
+                  className="form-input" 
+                  value={dob}
+                  onChange={(e) => setDob(e.target.value)}
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="gender-select">Gender Identity (Optional)</label>
+                <select
+                  id="gender-select"
+                  className="form-input"
+                  value={gender}
+                  onChange={(e) => setGender(e.target.value)}
+                >
+                  <option value="Prefer not to say">Prefer not to say</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Non-binary">Non-binary</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <button className="btn btn-secondary" onClick={handlePrevStep}>Back</button>
+              <button className="btn btn-primary" onClick={handleNextStep}>
+                <span>Continue</span>
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 3: Wellbeing Check-in */}
+        {step === 3 && (
           <div>
             <h2 style={{ fontSize: '1.6rem', fontWeight: 800, textAlign: 'center', marginBottom: '0.5rem' }}>
-              Let's do a quick Check-in
+              Wellbeing Check-in
             </h2>
             <p style={{ color: 'var(--text-secondary)', textAlign: 'center', marginBottom: '2rem', fontSize: '0.9rem' }}>
-              To better support you, how would you rate your day so far? Select an option for each question.
+              Select an option for each question to complete your initial assessment.
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -176,7 +266,7 @@ export function Onboarding() {
                         }}
                         aria-pressed={answers[idx] === opt.val}
                       >
-                        <span className="assessment-emoji">{opt.emoji}</span>
+                        <span className="assessment-scale-num">{opt.num || opt.val + 1}</span>
                         <span className="assessment-label">{opt.label}</span>
                       </button>
                     ))}
@@ -186,52 +276,11 @@ export function Onboarding() {
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2.5rem' }}>
-              <button className="btn btn-secondary" onClick={() => setStep(1)}>Back</button>
+              <button className="btn btn-secondary" onClick={handlePrevStep}>Back</button>
               <button 
                 className="btn btn-primary" 
                 onClick={handleNextStep}
                 disabled={answers.includes(-1)}
-              >
-                <span>Continue</span>
-                <ChevronRight size={18} />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 3: Goals Setup */}
-        {step === 3 && (
-          <div style={{ textAlign: 'center' }}>
-            <div className="feature-icon-wrapper" style={{ backgroundColor: 'var(--accent-400)', marginInline: 'auto', marginBottom: '1.5rem', color: 'white' }}>
-              <Target size={24} />
-            </div>
-            <h2 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '0.5rem' }}>Set your first Life Goal</h2>
-            <p style={{ color: 'var(--text-secondary)', maxWidth: '480px', marginInline: 'auto', marginBottom: '2rem', fontSize: '0.9rem' }}>
-              eBondhu is structured to help you accomplish life ambitions by breaking them into weekly and daily tasks. What's a major focus you'd like to work on right now?
-            </p>
-
-            <div className="form-group" style={{ maxWidth: '440px', marginInline: 'auto', textAlign: 'left', marginBottom: '2.5rem' }}>
-              <label className="form-label" htmlFor="life-goal-input">Your Life Goal</label>
-              <input 
-                type="text" 
-                id="life-goal-input" 
-                className="form-input" 
-                value={lifeGoal}
-                onChange={(e) => setLifeGoal(e.target.value)}
-                placeholder="e.g. Complete university course projects successfully"
-                required
-              />
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.4rem', display: 'block' }}>
-                Tip: Keep it broad and meaningful. You can break this down on your planner later.
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <button className="btn btn-secondary" onClick={() => setStep(2)}>Back</button>
-              <button 
-                className="btn btn-primary" 
-                onClick={handleNextStep}
-                disabled={!lifeGoal.trim()}
               >
                 <span>Continue</span>
                 <ChevronRight size={18} />
@@ -248,9 +297,9 @@ export function Onboarding() {
               alt="Mascot Summary" 
               style={{ width: '80px', height: '80px', marginInline: 'auto', marginBottom: '1.5rem', animation: 'float 2.5s ease-in-out infinite alternate' }} 
             />
-            <h2 style={{ fontSize: '1.8rem', fontWeight: 800, marginBottom: '0.5rem' }}>All set, {name}!</h2>
+            <h2 style={{ fontSize: '1.8rem', fontWeight: 800, marginBottom: '0.5rem' }}>Welcome aboard, {name}!</h2>
             <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>
-              Based on your initial check-in, here is your mental wellbeing dashboard starting profile:
+              Based on your initial responses, here is your starting wellbeing profile:
             </p>
 
             <div style={{ background: 'var(--bg-surface)', padding: '1.5rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--glass-border)', maxWidth: '440px', marginInline: 'auto', marginBottom: '2.5rem' }}>
@@ -268,32 +317,174 @@ export function Onboarding() {
               </p>
             </div>
 
-            <button
-              className="btn btn-primary btn-lg"
-              style={{ gap: '0.5rem', width: '100%', maxWidth: '300px' }}
-              onClick={handleNextStep}
-              disabled={loading}
-            >
-              <span>{loading ? 'Setting up...' : 'Tell me a bit more'}</span>
-              <ChevronRight size={18} />
-            </button>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <button className="btn btn-secondary" onClick={handlePrevStep}>Back</button>
+              <button
+                className="btn btn-primary"
+                style={{ gap: '0.5rem' }}
+                onClick={handleNextStep}
+              >
+                <span>Setup Your Goal Hierarchy</span>
+                <ChevronRight size={18} />
+              </button>
+            </div>
           </div>
         )}
 
-        {/* STEP 5: Broad intake — eight wellbeing domains. Drives the daily
-            adaptive check-in's priority. Pre-fills from `intakeAnswers` so the
-            user can revisit and edit. Skip-later is intentionally unavailable
-            because without this data the daily check-in can't personalise. */}
+        {/* STEP 5: Set Your Life Goal */}
         {step === 5 && (
+          <div style={{ textAlign: 'center' }}>
+            <div className="feature-icon-wrapper" style={{ backgroundColor: 'var(--accent-400)', marginInline: 'auto', marginBottom: '1.5rem', color: 'white' }}>
+              <Target size={24} />
+            </div>
+            <h2 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '0.5rem' }}>Set Your Life Goal</h2>
+            <p style={{ color: 'var(--text-secondary)', maxWidth: '480px', marginInline: 'auto', marginBottom: '2rem', fontSize: '0.9rem' }}>
+              eBondhu connects daily actions to your overarching aspirations. We've pre-filled an exemplary goal below—click continue to accept it or edit it in place.
+            </p>
+
+            <div className="form-group" style={{ maxWidth: '440px', marginInline: 'auto', textAlign: 'left', marginBottom: '2.5rem' }}>
+              <label className="form-label" htmlFor="life-goal-input">Your Life Goal</label>
+              <input 
+                type="text" 
+                id="life-goal-input" 
+                className="form-input" 
+                value={lifeGoal}
+                onChange={(e) => setLifeGoal(e.target.value)}
+                placeholder="e.g. Graduate with excellence and build a meaningful career"
+                required
+              />
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.4rem', display: 'block' }}>
+                This sits at the top of your Goal Tree.
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <button className="btn btn-secondary" onClick={handlePrevStep}>Back</button>
+              <button 
+                className="btn btn-primary" 
+                onClick={handleNextStep}
+                disabled={!lifeGoal.trim()}
+              >
+                <span>Looks good, continue</span>
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 6: Set a Weekly Goal */}
+        {step === 6 && (
+          <div style={{ textAlign: 'center' }}>
+            <div className="feature-icon-wrapper" style={{ backgroundColor: '#10b981', marginInline: 'auto', marginBottom: '1.5rem', color: 'white' }}>
+              <Calendar size={24} />
+            </div>
+            <h2 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '0.5rem' }}>Set a Weekly Goal</h2>
+            <p style={{ color: 'var(--text-secondary)', maxWidth: '480px', marginInline: 'auto', marginBottom: '2rem', fontSize: '0.9rem' }}>
+              Weekly goals bridge long-term ambitions and daily work. What milestone will you aim for this week under your life goal?
+            </p>
+
+            <div className="form-group" style={{ maxWidth: '440px', marginInline: 'auto', textAlign: 'left', marginBottom: '2.5rem' }}>
+              <label className="form-label" htmlFor="weekly-goal-input">Weekly Goal</label>
+              <input 
+                type="text" 
+                id="weekly-goal-input" 
+                className="form-input" 
+                value={weeklyGoal}
+                onChange={(e) => setWeeklyGoal(e.target.value)}
+                placeholder="e.g. Study at least 20 hours this week"
+                required
+              />
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.4rem', display: 'block' }}>
+                Parent goal: "{lifeGoal}"
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <button className="btn btn-secondary" onClick={handlePrevStep}>Back</button>
+              <button 
+                className="btn btn-primary" 
+                onClick={handleNextStep}
+                disabled={!weeklyGoal.trim()}
+              >
+                <span>Looks good, continue</span>
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 7: Set a Daily Task + Pomodoro target */}
+        {step === 7 && (
+          <div style={{ textAlign: 'center' }}>
+            <div className="feature-icon-wrapper" style={{ backgroundColor: '#f59e0b', marginInline: 'auto', marginBottom: '1.5rem', color: 'white' }}>
+              <Flame size={24} />
+            </div>
+            <h2 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '0.5rem' }}>Set a Daily Task</h2>
+            <p style={{ color: 'var(--text-secondary)', maxWidth: '480px', marginInline: 'auto', marginBottom: '2rem', fontSize: '0.9rem' }}>
+              Daily tasks can be linked directly to your Pomodoro focus timer so every 25-minute session counts toward your goal.
+            </p>
+
+            <div style={{ maxWidth: '440px', marginInline: 'auto', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '1.25rem', marginBottom: '2.5rem' }}>
+              <div className="form-group">
+                <label className="form-label" htmlFor="daily-task-input">Today's Task</label>
+                <input 
+                  type="text" 
+                  id="daily-task-input" 
+                  className="form-input" 
+                  value={dailyTask}
+                  onChange={(e) => setDailyTask(e.target.value)}
+                  placeholder="e.g. Review lecture notes for 2 hours"
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="pomodoro-target-input" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <Clock size={16} /> Pomodoro Focus Sessions Target
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <input 
+                    type="number" 
+                    id="pomodoro-target-input" 
+                    className="form-input" 
+                    style={{ width: '100px' }}
+                    min="0"
+                    max="10"
+                    value={pomodoroTarget}
+                    onChange={(e) => setPomodoroTarget(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                  />
+                  <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                    {pomodoroTarget} sessions ({pomodoroTarget * 25} minutes of focus)
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <button className="btn btn-secondary" onClick={handlePrevStep}>Back</button>
+              <button 
+                className="btn btn-primary" 
+                onClick={handleNextStep}
+                disabled={!dailyTask.trim()}
+              >
+                <span>Save Goal Hierarchy</span>
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 8: Broad intake — core wellbeing domains */}
+        {step === 8 && (
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
               <Sparkles size={20} color="var(--primary-500)" />
               <h2 style={{ fontSize: '1.6rem', fontWeight: 800, textAlign: 'center' }}>
-                Tell Bondhu where you stand
+                Personalize Your Experience
               </h2>
             </div>
             <p style={{ color: 'var(--text-secondary)', textAlign: 'center', marginBottom: '1.75rem', fontSize: '0.9rem' }}>
-              Eight quick sliders so I can choose the right daily questions and the right features for you. Nothing clinical — just a snapshot.
+              A few quick questions so we can personalize your daily experience and dashboard recommendations.
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -326,7 +517,7 @@ export function Onboarding() {
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '2.5rem' }}>
-              <button className="btn btn-secondary" onClick={() => setStep(4)}>Back</button>
+              <button className="btn btn-secondary" onClick={handlePrevStep}>Back</button>
               <button
                 className="btn btn-primary btn-lg"
                 style={{ gap: '0.5rem' }}

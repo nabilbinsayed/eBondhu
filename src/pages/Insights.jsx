@@ -28,6 +28,7 @@ const RANGES = [
 
 export default function Insights() {
   const [summary, setSummary] = useState(null);
+  const [breathingStats, setBreathingStats] = useState({ total_sessions: 0, total_minutes: 0 });
   const [range, setRange] = useState('30');
   const [error, setError] = useState(null);
 
@@ -36,6 +37,11 @@ export default function Insights() {
     api.get('/api/insights/summary')
       .then(data => { if (!cancelled) setSummary(data); })
       .catch(err => { if (!cancelled) setError(err.message || 'Could not load insights'); });
+
+    api.get('/api/breathing-sessions/stats')
+      .then(data => { if (!cancelled && data) setBreathingStats(data); })
+      .catch(err => console.warn('Could not load breathing stats:', err));
+
     return () => { cancelled = true; };
   }, []);
 
@@ -196,6 +202,31 @@ export default function Insights() {
               <p className="muted">{gratitude.consistency ?? 0} entries in the last 30 days</p>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Focus & Regulation Studio Insights */}
+      <section className="insights-grid-2">
+        <div className="glass-card insights-section">
+          <h2 className="section-title-sm">Nervous System & Calm</h2>
+          <div className="goals-donut">
+            <Donut value={breathingStats.total_sessions || 0} total={Math.max(10, breathingStats.total_sessions || 0)} label="sessions" />
+            <div className="goals-donut__meta">
+              <p><strong>{breathingStats.total_sessions || 0}</strong> breathing & calm sessions logged</p>
+              <p className="muted"><strong>{breathingStats.total_minutes || 0}</strong> minutes of intentional nervous system regulation</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="glass-card insights-section">
+          <h2 className="section-title-sm">Academic Focus Sprints</h2>
+          <div className="bar-list">
+            <BarRow label="Daily Focus Alignment" value={goals.completedThisWeek || 0} max={Math.max(10, goals.completedThisWeek || 0)} color="#10b981" />
+            <BarRow label="Pomodoro Momentum" value={Math.min((goals.completed || 0) * 2, 20)} max={20} color="#f59e0b" />
+          </div>
+          <p className="muted small" style={{ marginTop: 'var(--space-md)' }}>
+            Using the Pomodoro Focus Clock directly strengthens your academic resilience and daily goal achievement.
+          </p>
         </div>
       </section>
 

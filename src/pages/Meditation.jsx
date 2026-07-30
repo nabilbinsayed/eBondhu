@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Play, Pause, RotateCcw, Compass, Sparkles, BookOpen } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Play, Pause, RotateCcw, Compass, Sparkles, BookOpen, ArrowLeft } from 'lucide-react';
 import { MEDITATION_SCRIPTS, getScriptById, scriptTotalSeconds } from '../utils/meditationScripts.js';
 import { trackEvent } from '../services/telemetry';
 import { usePostCoreAction } from '../hooks/usePostCoreAction';
@@ -151,7 +152,10 @@ export function Meditation() {
   return (
     <div className="fade-in-up" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
       <div>
-        <h1 style={{ fontSize: 'var(--fs-h1)' }}>Meditation & Breathing</h1>
+        <Link to="/tools" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary-600)', fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none', marginBottom: '0.5rem' }}>
+          <ArrowLeft size={16} /> Back to Tools Hub
+        </Link>
+        <h1 style={{ fontSize: 'var(--fs-h1)' }}>Guided Meditation</h1>
         <p style={{ color: 'var(--text-secondary)' }}>
           Choose a guided script and follow along. The breathing circle stays with you while phrases rotate on screen.
         </p>

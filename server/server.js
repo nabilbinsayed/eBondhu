@@ -42,6 +42,8 @@ app.use(require('./routes/assessments'));
 app.use(require('./routes/goals'));
 app.use(require('./routes/journals'));
 app.use(require('./routes/gratitude'));
+app.use(require('./routes/journalEntries'));
+app.use(require('./routes/breathingSessions'));
 app.use(require('./routes/profile'));
 app.use(require('./routes/checkins'));
 app.use(require('./routes/insights'));

@@ -1,8 +1,9 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useMentalState } from '../context/MentalStateContext';
 import mascotImg from '../assets/bondhu_mascot.png';
+import { X } from 'lucide-react';
 
 const TIPS = [
   'Remember to drink a glass of water right now!',
@@ -35,16 +36,34 @@ function pickByMood(mood, trend) {
 }
 
 export function MascotWidget() {
-  const [speech, setSpeech] = useState("Hi! I'm Bondhu, your wellbeing companion. I'm always here for you!");
+  const [speech, setSpeech] = useState(null);
+  const [userDismissed, setUserDismissed] = useState(false);
   const location = useLocation();
   const { user } = useAuth();
   const mental = useMentalState();
+  const timerRef = useRef(null);
 
-  // Context-aware dialogue (route + mental state + time of day).
-  // setSpeech in effect is intentional: the mascot's line is derived state from
-  // (route, user, mental state) and should follow them as the user navigates.
-   
+  // Auto-dismiss helper (default 6 seconds)
+  const showSpeechWithAutoDismiss = (text, duration = 6000) => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    setSpeech(text);
+    setUserDismissed(false);
+    if (duration > 0) {
+      timerRef.current = setTimeout(() => {
+        setSpeech(null);
+      }, duration);
+    }
+  };
+
   useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  // Show context-aware tip for 6s on route change, then auto-dismiss
+  useEffect(() => {
+    setUserDismissed(false);
     const path = location.pathname;
     let next = null;
 
@@ -53,18 +72,17 @@ export function MascotWidget() {
       const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
       next = `${greeting}${user ? ', ' + user.name : ''}! How are you feeling today? Click me for a wellness tip.`;
     } else if (path === '/goals') {
-      next = 'Break down big mountains into tiny steps. One task at a time, you have got this.';
+      next = 'Break down big mountains into tiny steps. One task at a time!';
     } else if (path === '/journal') {
       next = 'Write down your thoughts. Putting feelings into words helps clear the mind.';
-    } else if (path === '/gratitude') {
-      next = "Let's reflect on three positive things, no matter how small they seem.";
-    } else if (path === '/pomodoro') {
-      next = 'Focus on your task, and I will keep track of the timer. Focus hard, relax well.';
-    } else if (path === '/meditation') {
-      next = 'Inhale peace, exhale tension. Let us practice box breathing together.';
+    } else if (path.includes('/pomodoro')) {
+      next = 'Focus on your task, and I will keep track of the timer!';
+    } else if (path.includes('/meditation')) {
+      next = 'Inhale peace, exhale tension. Let us center ourselves.';
+    } else if (path.includes('/breathing')) {
+      next = 'Follow the circle to regulate your breath and calm your mind.';
     }
 
-    // If mental state is loaded, blend in a context-aware line
     const moodLine = pickByMood(mental.currentMood, mental.trend);
     if (mental.currentMood && moodLine) {
       next = moodLine;
@@ -73,14 +91,29 @@ export function MascotWidget() {
     }
 
     if (next) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setSpeech(next);
+      showSpeechWithAutoDismiss(next, 6000);
+    } else {
+      setSpeech(null);
     }
   }, [location.pathname, user, mental.currentMood, mental.trend, mental.suggestion]);
 
   const handleMascotClick = () => {
-    const randomTip = TIPS[Math.floor(Math.random() * TIPS.length)];
-    setSpeech(randomTip);
+    if (speech) {
+      // Toggle off if clicked while active
+      if (timerRef.current) clearTimeout(timerRef.current);
+      setSpeech(null);
+    } else {
+      // Show new random tip
+      const randomTip = TIPS[Math.floor(Math.random() * TIPS.length)];
+      showSpeechWithAutoDismiss(randomTip, 7000);
+    }
+  };
+
+  const handleDismiss = (e) => {
+    e.stopPropagation();
+    if (timerRef.current) clearTimeout(timerRef.current);
+    setSpeech(null);
+    setUserDismissed(true);
   };
 
   const moodAccent = useMemo(() => {
@@ -97,15 +130,39 @@ export function MascotWidget() {
 
   return (
     <div className="mascot-widget-container">
-      {speech && (
-        <button
-          type="button"
+      {speech && !userDismissed && (
+        <div 
           className="mascot-speech-bubble"
-          onClick={() => setSpeech(null)}
-          aria-label="Dismiss tip"
+          style={{ 
+            display: 'flex', 
+            gap: '0.5rem', 
+            alignItems: 'flex-start',
+            maxWidth: '240px',
+            textAlign: 'left'
+          }}
         >
-          {speech}
-        </button>
+          <span style={{ flex: 1 }}>{speech}</span>
+          <button
+            type="button"
+            onClick={handleDismiss}
+            aria-label="Close tip"
+            style={{
+              background: 'none',
+              border: 'none',
+              color: 'var(--text-muted)',
+              cursor: 'pointer',
+              padding: '2px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: '50%',
+              lineHeight: 1,
+              flexShrink: 0
+            }}
+          >
+            <X size={14} />
+          </button>
+        </div>
       )}
       <button
         type="button"
@@ -119,3 +176,4 @@ export function MascotWidget() {
     </div>
   );
 }
+export default MascotWidget;

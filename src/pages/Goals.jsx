@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import {
@@ -7,7 +8,25 @@ import {
   rescheduleAll,
   cancelTaskReminder
 } from '../utils/reminders';
-import { Target, Plus, Trash2, ChevronDown, ChevronRight, Bell, BellOff, CheckCircle2, Clock } from 'lucide-react';
+import {
+  Target,
+  Plus,
+  Trash2,
+  ChevronDown,
+  ChevronRight,
+  Bell,
+  BellOff,
+  CheckCircle2,
+  Clock,
+  Timer,
+  ArrowRight,
+  Crosshair,
+  CalendarDays,
+  ListChecks,
+  Sparkles,
+  Layers,
+  CheckSquare
+} from 'lucide-react';
 import { trackEvent } from '../services/telemetry';
 import { usePostCoreAction } from '../hooks/usePostCoreAction';
 import { ProfilingPrompt } from '../components/ProfilingPrompt';
@@ -20,6 +39,7 @@ const Goals = () => {
   const [expandedNodes, setExpandedNodes] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [showBuilder, setShowBuilder] = useState(true);
 
   // Form inputs
   const [newLifeGoal, setNewLifeGoal] = useState('');
@@ -28,6 +48,10 @@ const Goals = () => {
   const [newDailyTask, setNewDailyTask] = useState('');
   const [selectedWeeklyGoalId, setSelectedWeeklyGoalId] = useState('');
   const [newDailyRemindAt, setNewDailyRemindAt] = useState('09:00');
+  const [newDailyPomodoroTarget, setNewDailyPomodoroTarget] = useState(1);
+
+  // Inline creation helper state for quick-adding inside a weekly target
+  const [inlineTaskInput, setInlineTaskInput] = useState({});
 
   // Reminders states
   const [hasNotificationPermission, setHasNotificationPermission] = useState('default');
@@ -49,10 +73,20 @@ const Goals = () => {
 
   // Load goals
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchGoals();
     setHasNotificationPermission(getPermission());
   }, [fetchGoals]);
+
+  // Auto expand nodes on initial load if goals exist
+  useEffect(() => {
+    if (goals.length > 0 && Object.keys(expandedNodes).length === 0) {
+      const initialExpanded = {};
+      goals.forEach(g => {
+        initialExpanded[g.id] = true;
+      });
+      setExpandedNodes(initialExpanded);
+    }
+  }, [goals]);
 
   // Re-arm reminders whenever goals change
   useEffect(() => {
@@ -86,6 +120,8 @@ const Goals = () => {
         type: 'life'
       });
       setNewLifeGoal('');
+      setSelectedLifeGoalId(id);
+      setExpandedNodes(prev => ({ ...prev, [id]: true }));
       fetchGoals();
     } catch (err) {
       console.error('Failed to add life goal:', err);
@@ -106,7 +142,8 @@ const Goals = () => {
         parent_id: selectedLifeGoalId
       });
       setNewWeeklyGoal('');
-      setExpandedNodes(prev => ({ ...prev, [selectedLifeGoalId]: true }));
+      setSelectedWeeklyGoalId(id);
+      setExpandedNodes(prev => ({ ...prev, [selectedLifeGoalId]: true, [id]: true }));
       fetchGoals();
     } catch (err) {
       console.error('Failed to add weekly goal:', err);
@@ -125,13 +162,38 @@ const Goals = () => {
         title: newDailyTask.trim(),
         type: 'daily',
         parent_id: selectedWeeklyGoalId,
-        remind_at: newDailyRemindAt
+        remind_at: newDailyRemindAt,
+        pomodoro_sessions_target: Number(newDailyPomodoroTarget) || 0
       });
       setNewDailyTask('');
+      setNewDailyPomodoroTarget(1);
       setExpandedNodes(prev => ({ ...prev, [selectedWeeklyGoalId]: true }));
       fetchGoals();
     } catch (err) {
       console.error('Failed to add daily task:', err);
+    }
+  };
+
+  // Quick inline add task for a specific weekly target
+  const handleInlineAddDailyTask = async (weeklyGoalId) => {
+    const title = (inlineTaskInput[weeklyGoalId] || '').trim();
+    if (!title) return;
+
+    const id = 'goal-' + Date.now();
+    try {
+      await api.post('/api/goals', {
+        id,
+        title,
+        type: 'daily',
+        parent_id: weeklyGoalId,
+        remind_at: '09:00',
+        pomodoro_sessions_target: 1
+      });
+      setInlineTaskInput(prev => ({ ...prev, [weeklyGoalId]: '' }));
+      setExpandedNodes(prev => ({ ...prev, [weeklyGoalId]: true }));
+      fetchGoals();
+    } catch (err) {
+      console.error('Failed to add daily task inline:', err);
     }
   };
 
@@ -146,11 +208,22 @@ const Goals = () => {
     }
   };
 
+  // Update a task's pomodoro sessions target inline
+  const handlePomodoroTargetChange = async (taskId, value) => {
+    const num = Math.max(0, parseInt(value, 10) || 0);
+    try {
+      setGoals(prev => prev.map(g => g.id === taskId ? { ...g, pomodoro_sessions_target: num } : g));
+      await api.put(`/api/goals/${taskId}`, { pomodoro_sessions_target: num });
+    } catch (err) {
+      console.error('Failed to update pomodoro target:', err);
+      fetchGoals();
+    }
+  };
+
   // Toggle Daily Task Complete Checkbox
   const handleToggleComplete = async (taskId, currentStatus) => {
     const nextStatus = currentStatus === 1 ? 0 : 1;
     try {
-      // Optimistic update
       setGoals(prev => prev.map(g => g.id === taskId ? { ...g, completed: nextStatus } : g));
 
       await api.put(`/api/goals/${taskId}`, { completed: nextStatus });
@@ -166,8 +239,8 @@ const Goals = () => {
 
   // Delete Goal
   const handleDeleteGoal = async (id, e) => {
-    e.stopPropagation(); // don't toggle collapse
-    if (!window.confirm("Are you sure you want to delete this? Deleting a goal will delete all its child tasks!")) return;
+    e.stopPropagation();
+    if (!window.confirm("Are you sure you want to delete this? Deleting a goal will delete all its child targets and tasks!")) return;
 
     try {
       await api.del(`/api/goals/${id}`);
@@ -181,10 +254,17 @@ const Goals = () => {
   // Tree Helper Calculations
   const safeGoals = Array.isArray(goals) ? goals : [];
   const lifeGoals = safeGoals.filter(g => g.type === 'life');
+  const allWeeklyGoals = safeGoals.filter(g => g.type === 'weekly');
+  const allDailyTasks = safeGoals.filter(g => g.type === 'daily');
+  const completedDailyTasks = allDailyTasks.filter(t => t.completed === 1);
+
+  const overallProgress = allDailyTasks.length > 0
+    ? Math.round((completedDailyTasks.length / allDailyTasks.length) * 100)
+    : 0;
+
   const getWeeklyGoals = (lifeGoalId) => safeGoals.filter(g => g.type === 'weekly' && g.parent_id === lifeGoalId);
   const getDailyTasks = (weeklyGoalId) => safeGoals.filter(g => g.type === 'daily' && g.parent_id === weeklyGoalId);
 
-  // Calculates completion progress percentage for any parent node
   const calculateProgress = (parentGoalId, type) => {
     if (type === 'weekly') {
       const tasks = getDailyTasks(parentGoalId);
@@ -212,327 +292,538 @@ const Goals = () => {
 
   return (
     <>
-    <div className="fade-in-up page-shell">
-      {/* Title */}
-      <div className="page-header-row">
+    <div className="fade-in-up page-shell goals-page-wrapper">
+      {/* ── Page Header ── */}
+      <div className="page-header-row goals-header-hero">
         <div className="page-header-block">
+          <div className="goals-header-badge">
+            <Sparkles size={14} />
+            <span>Personal Purpose & Focus</span>
+          </div>
           <h1 className="page-title">Goal Tree Planner</h1>
           <p className="page-subtitle">
-            Organize your life goals, outline weekly targets, and complete daily tasks.
+            Structure long-term ambitions into weekly targets and actionable daily focus routines.
           </p>
         </div>
-        
-        {/* Reminders Panel */}
-        <div className="glass-card reminder-status-pill">
-          {hasNotificationPermission === 'granted' ? (
-            <>
-              <Bell size={18} style={{ color: 'var(--primary-400)' }} />
-              <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Reminders Active</span>
-            </>
-          ) : (
-            <>
-              <BellOff size={18} style={{ color: 'var(--text-muted)' }} />
-              <button 
-                onClick={requestNotificationPermission} 
-                style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--primary-500)', cursor: 'pointer' }}
-              >
-                Enable Reminders
-              </button>
-            </>
-          )}
+
+        <div className="flex-row flex-center gap-3">
+          <button
+            onClick={() => setShowBuilder(!showBuilder)}
+            className="btn btn-secondary goals-builder-toggle-btn"
+          >
+            <Plus size={16} />
+            <span>{showBuilder ? 'Hide Task Manager' : 'Task Manager'}</span>
+          </button>
+          
+          <div className="glass-card reminder-status-pill">
+            {hasNotificationPermission === 'granted' ? (
+              <>
+                <Bell size={16} style={{ color: 'var(--primary-400)' }} />
+                <span className="reminder-status-text">Reminders Active</span>
+              </>
+            ) : (
+              <>
+                <BellOff size={16} style={{ color: 'var(--text-muted)' }} />
+                <button 
+                  onClick={requestNotificationPermission} 
+                  className="reminder-enable-btn"
+                >
+                  Enable Reminders
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
-      <div className="goals-grid">
-        
-        {/* LEFT COLUMN: Goals Tree */}
-        <div className="flex-col gap-4">
-          <h2 className="section-heading-sm">Your Goal Hierarchy</h2>
+      {/* ── Executive Metrics Summary Strip ── */}
+      <div className="goals-metrics-strip">
+        <div className="goals-metric-card">
+          <div className="goals-metric-icon goals-metric-icon--amber">
+            <Target size={18} />
+          </div>
+          <div className="goals-metric-content">
+            <span className="goals-metric-value">{lifeGoals.length}</span>
+            <span className="goals-metric-label">Life Goals</span>
+          </div>
+        </div>
 
-          {loading ? (
-            <div style={{ textAlign: 'center', padding: '3rem' }}>
-              <div className="loading-spinner" style={{ marginInline: 'auto' }}></div>
-            </div>
-          ) : error ? (
-            <div className="glass-card" style={{ padding: '2rem', textAlign: 'center', border: '1px solid var(--danger-500)' }}>
-              <p style={{ color: 'var(--danger-500)', marginBottom: '1rem', fontWeight: 600 }}>Failed to load goals.</p>
-              <button className="btn btn-primary" onClick={fetchGoals}>Retry</button>
-            </div>
-          ) : lifeGoals.length > 0 ? (
-            <div className="goals-tree">
-              {lifeGoals.map((lg) => {
-                const lifeProgress = calculateProgress(lg.id, 'life');
-                const weeklies = getWeeklyGoals(lg.id);
-                const isExpanded = expandedNodes[lg.id];
+        <div className="goals-metric-card">
+          <div className="goals-metric-icon goals-metric-icon--teal">
+            <Layers size={18} />
+          </div>
+          <div className="goals-metric-content">
+            <span className="goals-metric-value">{allWeeklyGoals.length}</span>
+            <span className="goals-metric-label">Weekly Targets</span>
+          </div>
+        </div>
 
-                return (
-                  <div key={lg.id} className="life-goal-item">
-                    {/* Life Goal Header */}
-                    <button
-                      type="button"
-                      className="goal-header"
-                      onClick={() => toggleExpand(lg.id)}
-                      aria-expanded={isExpanded}
-                      aria-controls={`weekly-goals-${lg.id}`}
-                      style={{ width: '100%', background: 'none', border: 'none', textAlign: 'left' }}
-                    >
-                      <div className="goal-title-wrapper">
-                        {isExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
-                        <Target size={18} style={{ color: 'var(--accent-400)' }} />
-                        <span style={{ fontWeight: 700, fontSize: '1.05rem' }}>{lg.title}</span>
-                      </div>
+        <div className="goals-metric-card">
+          <div className="goals-metric-icon goals-metric-icon--purple">
+            <CheckSquare size={18} />
+          </div>
+          <div className="goals-metric-content">
+            <span className="goals-metric-value">{completedDailyTasks.length} / {allDailyTasks.length}</span>
+            <span className="goals-metric-label">Daily Tasks Complete</span>
+          </div>
+        </div>
+
+        <div className="goals-metric-card goals-metric-card--progress">
+          <div className="goals-metric-progress-wrapper">
+            <div className="flex-row flex-between" style={{ width: '100%', marginBottom: '0.35rem' }}>
+              <span className="goals-metric-label" style={{ fontWeight: 600 }}>Overall Progress</span>
+              <span className="goals-metric-pct">{overallProgress}%</span>
+            </div>
+            <div className="goal-progress-bar-container" style={{ width: '100%', height: '8px' }}>
+              <div className="goal-progress-bar" style={{ width: `${overallProgress}%` }} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── PRIMARY SECTION: Goal Hierarchy Tree (Front & Center!) ── */}
+      <section className="goals-main-section">
+        <div className="section-header-row">
+          <div>
+            <h2 className="section-heading-sm">Your Goal Hierarchy</h2>
+            <p className="section-sub-text">Interactive breakdown of your life goals and daily checklists</p>
+          </div>
+          {lifeGoals.length > 0 && (
+            <span className="goals-count-badge">
+              {lifeGoals.length} {lifeGoals.length === 1 ? 'Goal' : 'Goals'} Configured
+            </span>
+          )}
+        </div>
+
+        {loading ? (
+          <div className="goals-loading-state">
+            <div className="loading-spinner"></div>
+            <p style={{ marginTop: '0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>
+              Loading your goal structure...
+            </p>
+          </div>
+        ) : error ? (
+          <div className="glass-card goals-error-card">
+            <p style={{ color: 'var(--danger-500)', marginBottom: '1rem', fontWeight: 600 }}>Failed to load goals.</p>
+            <button className="btn btn-primary" onClick={fetchGoals}>Retry</button>
+          </div>
+        ) : lifeGoals.length > 0 ? (
+          <div className="goals-tree-wrapper">
+            {lifeGoals.map((lg) => {
+              const lifeProgress = calculateProgress(lg.id, 'life');
+              const weeklies = getWeeklyGoals(lg.id);
+              const isExpanded = expandedNodes[lg.id];
+
+              let totalTasksForLife = 0;
+              weeklies.forEach(w => { totalTasksForLife += getDailyTasks(w.id).length; });
+
+              return (
+                <div key={lg.id} className={`life-goal-card ${isExpanded ? 'is-expanded' : ''}`}>
+                  {/* Life Goal Header Bar */}
+                  <div
+                    className="life-goal-header"
+                    onClick={() => toggleExpand(lg.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') toggleExpand(lg.id); }}
+                    aria-expanded={isExpanded}
+                  >
+                    <div className="life-goal-title-group">
+                      <span className={`goal-chevron ${isExpanded ? 'is-open' : ''}`}>
+                        <ChevronRight size={18} />
+                      </span>
+                      <span className="goal-type-badge goal-type-badge--life">
+                        <Crosshair size={13} />
+                        <span>Life Goal</span>
+                      </span>
+                      <h3 className="life-goal-title">{lg.title}</h3>
+                    </div>
+
+                    <div className="life-goal-actions-group">
+                      <span className="goal-meta-stats">
+                        {weeklies.length} {weeklies.length === 1 ? 'Target' : 'Targets'} · {totalTasksForLife} {totalTasksForLife === 1 ? 'Task' : 'Tasks'}
+                      </span>
                       
-                      <div className="flex-row flex-center gap-4">
-                        <div className="flex-row flex-center gap-2">
-                          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>{lifeProgress}%</span>
-                          <div className="goal-progress-bar-container">
-                            <div className="goal-progress-bar" style={{ width: `${lifeProgress}%` }} />
-                          </div>
+                      <div className="goal-progress-pill">
+                        <div className="goal-progress-bar-container">
+                          <div className="goal-progress-bar" style={{ width: `${lifeProgress}%` }} />
                         </div>
-                        <button 
-                          type="button"
-                          className="btn btn-secondary btn-icon" 
-                          style={{ padding: '0.3rem' }}
-                          onClick={(e) => handleDeleteGoal(lg.id, e)}
-                          aria-label={`Delete life goal: ${lg.title}`}
-                        >
-                          <Trash2 size={14} style={{ color: 'var(--danger)' }} />
-                        </button>
+                        <span className="goal-progress-value">{lifeProgress}%</span>
                       </div>
-                    </button>
 
-                    {/* Weekly Goals Wrapper */}
-                    {isExpanded && (
-                      <div id={`weekly-goals-${lg.id}`} className="weekly-goals-container">
-                        {weeklies.length > 0 ? (
-                          weeklies.map((wg) => {
-                            const weeklyProgress = calculateProgress(wg.id, 'weekly');
-                            const tasks = getDailyTasks(wg.id);
-                            const isWgExpanded = expandedNodes[wg.id];
+                      <button 
+                        type="button"
+                        className="goal-delete-btn" 
+                        onClick={(e) => handleDeleteGoal(lg.id, e)}
+                        aria-label={`Delete life goal: ${lg.title}`}
+                        title="Delete Goal"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
 
-                            return (
-                              <div key={wg.id} className="weekly-goal-item">
-                                <button 
-                                  type="button"
-                                  className="weekly-goal-header"
+                  {/* Weekly Targets Tree Body */}
+                  {isExpanded && (
+                    <div className="weekly-tree-body">
+                      {weeklies.length > 0 ? (
+                        weeklies.map((wg) => {
+                          const weeklyProgress = calculateProgress(wg.id, 'weekly');
+                          const tasks = getDailyTasks(wg.id);
+                          const isWgExpanded = expandedNodes[wg.id];
+
+                          return (
+                            <div key={wg.id} className="weekly-target-node">
+                              {/* Connector Vertical Line */}
+                              <div className="tree-connector-line" />
+
+                              <div className="weekly-target-card">
+                                <div
+                                  className="weekly-target-header"
                                   onClick={() => toggleExpand(wg.id)}
+                                  role="button"
+                                  tabIndex={0}
+                                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') toggleExpand(wg.id); }}
                                   aria-expanded={isWgExpanded}
-                                  aria-controls={`daily-tasks-${wg.id}`}
-                                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', width: '100%', background: 'none', border: 'none', textStyle: 'inherit' }}
                                 >
-                                  <div className="flex-row flex-center gap-2">
-                                    {isWgExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                                    <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>{wg.title}</span>
+                                  <div className="weekly-target-title-group">
+                                    <span className={`goal-chevron ${isWgExpanded ? 'is-open' : ''}`}>
+                                      <ChevronRight size={16} />
+                                    </span>
+                                    <span className="goal-type-badge goal-type-badge--weekly">
+                                      <CalendarDays size={12} />
+                                      <span>Weekly Target</span>
+                                    </span>
+                                    <h4 className="weekly-target-title">{wg.title}</h4>
                                   </div>
 
-                                  <div className="flex-row flex-center gap-3">
-                                    <div className="flex-row flex-center gap-1">
-                                      <span style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--text-muted)' }}>{weeklyProgress}%</span>
-                                      <div className="goal-progress-bar-container" style={{ width: '60px', height: '4px' }}>
+                                  <div className="weekly-target-actions">
+                                    <div className="goal-progress-pill goal-progress-pill--sm">
+                                      <div className="goal-progress-bar-container" style={{ width: '45px', height: '4px' }}>
                                         <div className="goal-progress-bar" style={{ width: `${weeklyProgress}%` }} />
                                       </div>
+                                      <span className="goal-progress-value">{weeklyProgress}%</span>
                                     </div>
+
                                     <button 
                                       type="button"
-                                      className="btn btn-secondary btn-icon" 
-                                      style={{ padding: '0.2rem' }}
+                                      className="goal-delete-btn"
                                       onClick={(e) => handleDeleteGoal(wg.id, e)}
                                       aria-label={`Delete weekly target: ${wg.title}`}
+                                      title="Delete Target"
                                     >
-                                      <Trash2 size={12} style={{ color: 'var(--danger)' }} />
+                                      <Trash2 size={13} />
                                     </button>
                                   </div>
-                                </button>
+                                </div>
 
-                                {/* Daily Tasks Wrapper */}
+                                {/* Daily Tasks Container */}
                                 {isWgExpanded && (
-                                  <div id={`daily-tasks-${wg.id}`} className="daily-tasks-container">
+                                  <div className="daily-tasks-tree">
                                     {tasks.length > 0 ? (
                                       tasks.map((task) => (
-                                        <div key={task.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBlock: '0.2rem', gap: '0.5rem' }}>
-                                          <label className="task-checkbox-item" style={{ cursor: 'pointer', flex: 1 }}>
+                                        <div key={task.id} className={`daily-task-card ${task.completed === 1 ? 'is-completed' : ''}`}>
+                                          <label className="daily-task-checkbox-label">
                                             <input
                                               type="checkbox"
                                               className="task-checkbox"
                                               checked={task.completed === 1}
                                               onChange={() => handleToggleComplete(task.id, task.completed)}
                                             />
-                                            <span>{task.title}</span>
+                                            <span className="daily-task-name">
+                                              {task.title}
+                                            </span>
                                           </label>
 
-                                          <input
-                                            type="time"
-                                            className="form-input"
-                                            value={task.remind_at || ''}
-                                            onChange={(e) => handleRemindAtChange(task.id, e.target.value)}
-                                            style={{ fontSize: '0.7rem', padding: '0.2rem 0.4rem', width: '90px' }}
-                                            title="Reminder time"
-                                          />
+                                          <div className="daily-task-badges-row">
+                                            {task.pomodoro_sessions_target > 0 && (
+                                              <span className="task-pomodoro-badge">
+                                                ⏱ {task.pomodoro_sessions_done || 0}/{task.pomodoro_sessions_target} sessions
+                                              </span>
+                                            )}
+                                            
+                                            {task.remind_at && (
+                                              <span className="task-time-badge">
+                                                <Clock size={11} /> {task.remind_at}
+                                              </span>
+                                            )}
+                                          </div>
 
-                                          <button
-                                            type="button"
-                                            onClick={(e) => handleDeleteGoal(task.id, e)}
-                                            aria-label={`Delete daily task: ${task.title}`}
-                                            style={{ cursor: 'pointer', color: 'var(--text-muted)', background: 'none', border: 'none' }}
-                                          >
-                                            <Trash2 size={12} />
-                                          </button>
+                                          <div className="daily-task-actions">
+                                            <Link
+                                              to={`/tools/pomodoro?goalId=${task.id}`}
+                                              className="btn btn-secondary daily-task-focus-btn"
+                                              title="Start Pomodoro Focus Session"
+                                            >
+                                              <Timer size={13} style={{ color: 'var(--primary-400)' }} />
+                                              <span>Focus</span>
+                                            </Link>
+
+                                            <div className="daily-task-input-group" title="Pomodoro Target Sessions">
+                                              <span className="daily-task-input-icon">⏱</span>
+                                              <input
+                                                type="number"
+                                                min="0"
+                                                max="10"
+                                                className="form-input daily-task-number-input"
+                                                value={task.pomodoro_sessions_target || 0}
+                                                onChange={(e) => handlePomodoroTargetChange(task.id, e.target.value)}
+                                              />
+                                            </div>
+
+                                            <input
+                                              type="time"
+                                              className="form-input daily-task-time-input"
+                                              value={task.remind_at || ''}
+                                              onChange={(e) => handleRemindAtChange(task.id, e.target.value)}
+                                              title="Reminder time"
+                                            />
+
+                                            <button
+                                              type="button"
+                                              onClick={(e) => handleDeleteGoal(task.id, e)}
+                                              aria-label={`Delete task: ${task.title}`}
+                                              className="goal-delete-btn"
+                                            >
+                                              <Trash2 size={13} />
+                                            </button>
+                                          </div>
                                         </div>
                                       ))
                                     ) : (
-                                      <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic', paddingLeft: '1.5rem', marginTop: '0.25rem' }}>
-                                        No daily tasks. Add one below!
-                                      </p>
+                                      <div className="empty-tasks-placeholder">
+                                        <span>No daily tasks configured under this target yet.</span>
+                                      </div>
                                     )}
+
+                                    {/* Inline Quick Add Task Row */}
+                                    <div className="inline-add-task-row">
+                                      <input
+                                        type="text"
+                                        className="form-input inline-add-task-input"
+                                        placeholder="+ Quick add daily task..."
+                                        value={inlineTaskInput[wg.id] || ''}
+                                        onChange={(e) => setInlineTaskInput({ ...inlineTaskInput, [wg.id]: e.target.value })}
+                                        onKeyDown={(e) => { if (e.key === 'Enter') handleInlineAddDailyTask(wg.id); }}
+                                      />
+                                      {inlineTaskInput[wg.id]?.trim() && (
+                                        <button
+                                          type="button"
+                                          className="btn btn-primary btn-sm inline-add-task-btn"
+                                          onClick={() => handleInlineAddDailyTask(wg.id)}
+                                        >
+                                          <Plus size={14} /> Add
+                                        </button>
+                                      )}
+                                    </div>
+
                                   </div>
                                 )}
                               </div>
-                            );
-                          })
-                        ) : (
-                          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', fontStyle: 'italic' }}>
-                            No weekly targets defined. Use the sidebar menu to add one!
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <div className="weekly-empty-state">
+                          <p>No weekly targets defined for this life goal. Use the Task Manager below or builder to create one!</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="glass-card goals-hero-empty-state">
+            <div className="empty-state-icon-circle">
+              <Target size={36} />
             </div>
-          ) : (
-            <div className="glass-card" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
-              <p>Your goal board is empty. Build your first Life Goal to get started!</p>
+            <h3>Your goal hierarchy is currently empty</h3>
+            <p>
+              Build your first Life Goal using the Task Manager below to start structuring your ambitions into weekly targets and daily focus tasks.
+            </p>
+          </div>
+        )}
+      </section>
+
+      {/* ── SECONDARY SECTION: Goal Creation Studio (Horizontal Builder) ── */}
+      {showBuilder && (
+        <section className="goals-pipeline-section fade-in-up">
+          <div className="section-header-row">
+            <div>
+              <h2 className="section-heading-sm">Task Manager</h2>
+              <p className="section-sub-text">Structured 3-step creation flow for Life Goals, Weekly Targets & Daily Tasks</p>
             </div>
-          )}
-        </div>
-
-        {/* RIGHT COLUMN: Add Forms */}
-        <div className="flex-col gap-6">
-          <h2 className="section-heading-sm">Task Manager</h2>
-
-          {/* 1. Add Life Goal Card */}
-          <div className="glass-card" style={{ padding: '1.25rem' }}>
-            <h4 style={{ fontWeight: 600, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
-              <Target size={16} style={{ color: 'var(--accent-400)' }} />
-              <span>Create Life Goal</span>
-            </h4>
-            <form onSubmit={handleAddLifeGoal}>
-              <div className="flex-row gap-2">
-                <input 
-                  type="text" 
-                  className="form-input" 
-                  placeholder="e.g. Master React Projects" 
-                  value={newLifeGoal}
-                  onChange={(e) => setNewLifeGoal(e.target.value)}
-                  style={{ fontSize: '0.85rem' }}
-                />
-                <button type="submit" className="btn btn-primary" style={{ padding: '0.5rem 1rem' }}>
-                  <Plus size={16} />
-                </button>
-              </div>
-            </form>
+            <span className="pipeline-flow-hint">
+              Left to Right Workflow <ArrowRight size={14} />
+            </span>
           </div>
 
-          {/* 2. Add Weekly Goal Card */}
-          <div className="glass-card" style={{ padding: '1.25rem' }}>
-            <h4 style={{ fontWeight: 600, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
-              <Target size={16} style={{ color: 'var(--primary-400)' }} />
-              <span>Create Weekly Target</span>
-            </h4>
-            <form onSubmit={handleAddWeeklyGoal}>
-              <div className="form-group" style={{ marginBottom: '0.75rem' }}>
-                <label className="form-label" style={{ fontSize: '0.75rem' }}>Parent Life Goal</label>
-                <select 
-                  className="form-input" 
-                  value={selectedLifeGoalId}
-                  onChange={(e) => setSelectedLifeGoalId(e.target.value)}
-                  style={{ fontSize: '0.85rem', padding: '0.5rem' }}
-                >
-                  <option value="">-- Choose Goal --</option>
-                  {lifeGoals.map(lg => (
-                    <option key={lg.id} value={lg.id}>{lg.title}</option>
-                  ))}
-                </select>
+          <div className="goals-pipeline-container">
+            {/* Step 1: Life Goal */}
+            <div className="pipeline-step-card pipeline-step-card--life">
+              <div className="pipeline-step-header">
+                <span className="pipeline-step-num">01</span>
+                <div>
+                  <h3 className="pipeline-step-title">Create Life Goal</h3>
+                  <span className="pipeline-step-desc">Long-term vision & purpose</span>
+                </div>
               </div>
-              <div className="flex-row gap-2">
-                <input 
-                  type="text" 
-                  className="form-input" 
-                  placeholder="e.g. Learn React hooks" 
-                  value={newWeeklyGoal}
-                  onChange={(e) => setNewWeeklyGoal(e.target.value)}
-                  style={{ fontSize: '0.85rem' }}
-                />
-                <button 
-                  type="submit" 
-                  className="btn btn-primary" 
-                  style={{ padding: '0.5rem 1rem' }}
-                  disabled={!selectedLifeGoalId}
-                >
-                  <Plus size={16} />
-                </button>
-              </div>
-            </form>
-          </div>
 
-          {/* 3. Add Daily Task Card */}
-          <div className="glass-card" style={{ padding: '1.25rem' }}>
-            <h4 style={{ fontWeight: 600, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
-              <CheckCircle2 size={16} style={{ color: 'var(--primary-400)' }} />
-              <span>Create Daily Task</span>
-            </h4>
-            <form onSubmit={handleAddDailyTask}>
-              <div className="form-group" style={{ marginBottom: '0.75rem' }}>
-                <label className="form-label" style={{ fontSize: '0.75rem' }}>Parent Weekly Target</label>
-                <select
-                  className="form-input"
-                  value={selectedWeeklyGoalId}
-                  onChange={(e) => setSelectedWeeklyGoalId(e.target.value)}
-                  style={{ fontSize: '0.85rem', padding: '0.5rem' }}
-                >
-                  <option value="">-- Choose Target --</option>
-                  {safeGoals.filter(g => g.type === 'weekly').map(wg => (
-                    <option key={wg.id} value={wg.id}>{wg.title}</option>
-                  ))}
-                </select>
+              <form onSubmit={handleAddLifeGoal} className="pipeline-step-form">
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="pipeline-form-label">Goal Title</label>
+                  <input
+                    type="text"
+                    className="form-input pipeline-input"
+                    placeholder="e.g. Master React Projects"
+                    value={newLifeGoal}
+                    onChange={(e) => setNewLifeGoal(e.target.value)}
+                  />
+                </div>
+
+                <button type="submit" className="btn btn-primary pipeline-submit-btn" disabled={!newLifeGoal.trim()}>
+                  <Plus size={16} />
+                  <span>Create Life Goal</span>
+                </button>
+              </form>
+            </div>
+
+            {/* Connecting Flow Arrow 1 */}
+            <div className="pipeline-connector" aria-hidden="true">
+              <ArrowRight size={20} />
+            </div>
+
+            {/* Step 2: Weekly Target */}
+            <div className="pipeline-step-card pipeline-step-card--weekly">
+              <div className="pipeline-step-header">
+                <span className="pipeline-step-num">02</span>
+                <div>
+                  <h3 className="pipeline-step-title">Weekly Target</h3>
+                  <span className="pipeline-step-desc">Breakdown into weekly milestones</span>
+                </div>
               </div>
-              <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem' }}>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="e.g. Code for 30 minutes"
-                  value={newDailyTask}
-                  onChange={(e) => setNewDailyTask(e.target.value)}
-                  style={{ fontSize: '0.85rem' }}
-                />
+
+              <form onSubmit={handleAddWeeklyGoal} className="pipeline-step-form">
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="pipeline-form-label">Parent Life Goal</label>
+                  <select
+                    className="form-input pipeline-input"
+                    value={selectedLifeGoalId}
+                    onChange={(e) => setSelectedLifeGoalId(e.target.value)}
+                  >
+                    <option value="">-- Select Parent Life Goal --</option>
+                    {lifeGoals.map(lg => (
+                      <option key={lg.id} value={lg.id}>{lg.title}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="pipeline-form-label">Target Description</label>
+                  <input
+                    type="text"
+                    className="form-input pipeline-input"
+                    placeholder="e.g. Learn React hooks & state"
+                    value={newWeeklyGoal}
+                    onChange={(e) => setNewWeeklyGoal(e.target.value)}
+                  />
+                </div>
+
                 <button
                   type="submit"
-                  className="btn btn-primary"
-                  style={{ padding: '0.5rem 1rem' }}
-                  disabled={!selectedWeeklyGoalId}
+                  className="btn btn-primary pipeline-submit-btn"
+                  disabled={!selectedLifeGoalId || !newWeeklyGoal.trim()}
                 >
                   <Plus size={16} />
+                  <span>Create Weekly Target</span>
                 </button>
+              </form>
+            </div>
+
+            {/* Connecting Flow Arrow 2 */}
+            <div className="pipeline-connector" aria-hidden="true">
+              <ArrowRight size={20} />
+            </div>
+
+            {/* Step 3: Daily Task */}
+            <div className="pipeline-step-card pipeline-step-card--daily">
+              <div className="pipeline-step-header">
+                <span className="pipeline-step-num">03</span>
+                <div>
+                  <h3 className="pipeline-step-title">Create Daily Task</h3>
+                  <span className="pipeline-step-desc">Actionable items for today</span>
+                </div>
               </div>
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label" style={{ fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <Clock size={12} /> Remind me at
-                </label>
-                <input
-                  type="time"
-                  className="form-input"
-                  value={newDailyRemindAt}
-                  onChange={(e) => setNewDailyRemindAt(e.target.value)}
-                  style={{ fontSize: '0.85rem', padding: '0.5rem' }}
-                />
-              </div>
-            </form>
+
+              <form onSubmit={handleAddDailyTask} className="pipeline-step-form">
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="pipeline-form-label">Parent Weekly Target</label>
+                  <select
+                    className="form-input pipeline-input"
+                    value={selectedWeeklyGoalId}
+                    onChange={(e) => setSelectedWeeklyGoalId(e.target.value)}
+                  >
+                    <option value="">-- Select Parent Target --</option>
+                    {allWeeklyGoals.map(wg => (
+                      <option key={wg.id} value={wg.id}>{wg.title}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="pipeline-form-label">Task Description</label>
+                  <input
+                    type="text"
+                    className="form-input pipeline-input"
+                    placeholder="e.g. Code custom hook for 30 min"
+                    value={newDailyTask}
+                    onChange={(e) => setNewDailyTask(e.target.value)}
+                  />
+                </div>
+
+                <div className="pipeline-params-grid">
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label className="pipeline-form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <Clock size={11} /> Remind Time
+                    </label>
+                    <input
+                      type="time"
+                      className="form-input pipeline-input"
+                      value={newDailyRemindAt}
+                      onChange={(e) => setNewDailyRemindAt(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label className="pipeline-form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <Timer size={11} /> Pomodoros
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="10"
+                      className="form-input pipeline-input"
+                      value={newDailyPomodoroTarget}
+                      onChange={(e) => setNewDailyPomodoroTarget(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="btn btn-primary pipeline-submit-btn"
+                  disabled={!selectedWeeklyGoalId || !newDailyTask.trim()}
+                >
+                  <Plus size={16} />
+                  <span>Create Daily Task</span>
+                </button>
+              </form>
+            </div>
           </div>
-
-        </div>
-
-      </div>
+        </section>
+      )}
     </div>
 
       <ProfilingPrompt
@@ -549,5 +840,6 @@ const Goals = () => {
       />
     </>
   );
-}
+};
+
 export default Goals;

@@ -7,27 +7,24 @@ export const ASSESSMENT_QUESTIONS = [
   { question: "How calm and relaxed have you felt today?",       label: "Calmness"    },
   { question: "How active and energetic did you feel today?",     label: "Energy"      },
   { question: "Have you felt satisfied with your achievements today?", label: "Satisfaction" },
-  { question: "How connected did you feel to others today?",      label: "Connection"  },
-  { question: "How optimistic are you feeling about tomorrow?",   label: "Optimism"    },
-  { question: "Did you feel like reaching out or talking to someone today?", label: "Connection (depth)" },
-  { question: "Have you been able to switch off racing thoughts today?",     label: "Calm mind" }
+  { question: "How connected did you feel to others today?",      label: "Connection"  }
 ];
 
 // Each question is answered on a 0–4 scale: 0 = Very Low, 4 = Very High.
-// Total range is therefore 0–28. We re-bin onto 0–20 for the legacy
-// category thresholds so existing scoring math keeps working.
+// Scale is professional and clean without emojis.
 export const ANSWER_SCALE = [
-  { val: 0, emoji: '😢', label: 'Very Low'  },
-  { val: 1, emoji: '🙁', label: 'Low'       },
-  { val: 2, emoji: '😐', label: 'Moderate'  },
-  { val: 3, emoji: '😊', label: 'High'      },
-  { val: 4, emoji: '😁', label: 'Very High' }
+  { val: 0, num: 1, label: 'Very Low'  },
+  { val: 1, num: 2, label: 'Low'       },
+  { val: 2, num: 3, label: 'Moderate'  },
+  { val: 3, num: 4, label: 'High'      },
+  { val: 4, num: 5, label: 'Very High' }
 ];
 
-// Reduce a 0–28 raw score onto the legacy 0–20 band used by the existing
+// Reduce a raw score onto the legacy 0–20 band used by the existing
 // dashboard, journal, and assessment-history features.
-export function rescaleToTwenty(raw) {
-  return Math.round((raw / 28) * 20);
+export function rescaleToTwenty(raw, maxRaw = ASSESSMENT_QUESTIONS.length * 4) {
+  if (maxRaw <= 0) return 0;
+  return Math.round((raw / maxRaw) * 20);
 }
 
 export function scoreAnswers(answers) {
@@ -36,17 +33,42 @@ export function scoreAnswers(answers) {
   const total = answers.reduce((sum, v) => sum + (v === -1 || v == null ? 2 : v), 0);
   return {
     raw: total,
-    score: rescaleToTwenty(total),
+    score: rescaleToTwenty(total, answers.length * 4),
     max: 20
   };
 }
 
 export function getCategory(score) {
-  if (score >= 17) return { cat: "Thriving",         desc: "You are in an excellent mental space. Let's keep this momentum going! 🌟" };
-  if (score >= 13) return { cat: "Doing Well",       desc: "You are doing great. Keep practicing small mindfulness habits! 💚" };
-  if (score >= 9)  return { cat: "Managing",         desc: "You are doing okay, but there's room to nurture yourself. 🍃" };
-  if (score >= 5)  return { cat: "Needs Attention",  desc: "You seem a bit overwhelmed. Take a deep breath and connect with someone. 🧡" };
-  return            { cat: "Critical",           desc: "You're going through a tough phase. Remember, help is always near. 📞" };
+  if (score >= 17) return { 
+    cat: "Thriving",         
+    desc: "You are in an excellent mental space. Keep up this positive momentum.",
+    statusKey: "thriving",
+    color: "#10b981"
+  };
+  if (score >= 13) return { 
+    cat: "Doing Well",       
+    desc: "You are doing great. Continue practicing small, positive daily habits.",
+    statusKey: "doing-well",
+    color: "#0d9488"
+  };
+  if (score >= 9)  return { 
+    cat: "Managing",         
+    desc: "You are handling things steadily, with room to nurture your wellbeing.",
+    statusKey: "managing",
+    color: "#0284c7"
+  };
+  if (score >= 5)  return { 
+    cat: "Needs Attention",  
+    desc: "You seem a bit overwhelmed. Take a pause and consider connecting with support.",
+    statusKey: "needs-attention",
+    color: "#d97706"
+  };
+  return            { 
+    cat: "Critical",         
+    desc: "You may be experiencing significant stress. Remember that support is always available.",
+    statusKey: "critical",
+    color: "#e11d48"
+  };
 }
 
 // Compute a simple trend (improving / steady / declining) by comparing the

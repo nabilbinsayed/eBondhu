@@ -13,9 +13,10 @@ import Onboarding from './pages/Onboarding';
 import Dashboard from './pages/Dashboard';
 import Goals from './pages/Goals';
 import Journal from './pages/Journal';
-import Gratitude from './pages/Gratitude';
+import Tools from './pages/Tools';
 import Pomodoro from './pages/Pomodoro';
 import Meditation from './pages/Meditation';
+import Breathing from './pages/Breathing';
 import Insights from './pages/Insights';
 import Assessment from './pages/Assessment';
 
@@ -53,9 +54,19 @@ export function App() {
               <Route path="/assessment" element={<Assessment />} />
               <Route path="/goals" element={<Goals />} />
               <Route path="/journal" element={<Journal />} />
-              <Route path="/gratitude" element={<Gratitude />} />
-              <Route path="/pomodoro" element={<Pomodoro />} />
-              <Route path="/meditation" element={<Meditation />} />
+              
+              {/* Tools Hub & Sub-Tools */}
+              <Route path="/tools" element={<Tools />} />
+              <Route path="/tools/pomodoro" element={<Pomodoro />} />
+              <Route path="/tools/meditation" element={<Meditation />} />
+              <Route path="/tools/breathing" element={<Breathing />} />
+
+              {/* Legacy / Direct Route Aliases */}
+              <Route path="/pomodoro" element={<Navigate to="/tools/pomodoro" replace />} />
+              <Route path="/meditation" element={<Navigate to="/tools/meditation" replace />} />
+              <Route path="/breathing" element={<Navigate to="/tools/breathing" replace />} />
+              <Route path="/gratitude" element={<Navigate to="/journal" replace />} />
+              
               <Route path="/insights" element={<Insights />} />
             </Route>
 

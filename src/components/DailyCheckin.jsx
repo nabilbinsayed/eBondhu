@@ -10,14 +10,14 @@ import { useNavigate } from 'react-router-dom';
 import { useMentalState } from '../context/MentalStateContext';
 import { api } from '../services/api';
 import { trackEvent } from '../services/telemetry';
-import { Sparkles, ArrowRight, CheckCircle2, Frown, Angry, Meh, Smile, Laugh } from 'lucide-react';
+import { Sparkles, ArrowRight, CheckCircle2 } from 'lucide-react';
 
 const ANSWER_CHOICES = [
-  { val: 0, icon: <Frown size={20} />, label: 'Very low' },
-  { val: 1, icon: <Angry size={20} />, label: 'Low' },
-  { val: 2, icon: <Meh size={20} />, label: 'Okay' },
-  { val: 3, icon: <Smile size={20} />, label: 'Good' },
-  { val: 4, icon: <Laugh size={20} />, label: 'Strong' }
+  { val: 0, num: 1, label: 'Very low' },
+  { val: 1, num: 2, label: 'Low' },
+  { val: 2, num: 3, label: 'Moderate' },
+  { val: 3, num: 4, label: 'Good' },
+  { val: 4, num: 5, label: 'Strong' }
 ];
 
 export function DailyCheckin() {
@@ -122,7 +122,7 @@ export function DailyCheckin() {
             aria-label={`${c.label} — for: ${q.text}`}
             style={{ opacity: submitting ? 0.6 : 1 }}
           >
-            <span className="daily-checkin-tile__icon">{c.icon}</span>
+            <span className="daily-checkin-tile__num">{c.num}</span>
             <span className="daily-checkin-tile__label">{c.label}</span>
           </button>
         ))}

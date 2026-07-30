@@ -15,6 +15,20 @@ import {
 import { api } from '../services/api';
 import { trackEvent } from '../services/telemetry';
 import Toast from '../components/Toast';
+import CrisisSupportCard from '../components/CrisisSupportCard';
+
+function isHighSeverity(scaleKey, total, severity) {
+  if (total == null && !severity) return false;
+  const sevLower = (severity || '').toLowerCase();
+  if (sevLower.includes('severe') || sevLower.includes('high stress') || sevLower.includes('critical')) {
+    return true;
+  }
+  const key = (scaleKey || '').toLowerCase();
+  if (key === 'phq9' && total >= 15) return true;
+  if (key === 'gad7' && total >= 15) return true;
+  if (key === 'pss' && total >= 27) return true;
+  return false;
+}
 
 const SCALES = {
   pss: {
@@ -208,7 +222,13 @@ export function Assessment() {
         total: res.total,
         severity: res.severity
       });
-      setToast({ text: 'Medical evaluation recorded successfully.', tone: 'success' });
+
+      if (isHighSeverity(activeScale.key, res.total, res.severity)) {
+        window.dispatchEvent(new CustomEvent('ebondhu-trigger-crisis', { detail: { source: 'assessment' } }));
+        setToast({ text: 'Evaluation recorded. Please review the recommended support resources below.', tone: 'warning' });
+      } else {
+        setToast({ text: 'Medical evaluation recorded successfully.', tone: 'success' });
+      }
     } catch (err) {
       console.error('Submission failed:', err);
       setToast({ text: err.message || 'Failed to submit evaluation.', tone: 'warning' });
@@ -331,7 +351,16 @@ export function Assessment() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
+              {isHighSeverity(activeScaleKey, result.total, result.severity) && (
+                <CrisisSupportCard 
+                  severity={result.severity || result.label} 
+                  score={result.total} 
+                  maxScore={activeScale.maxScore} 
+                  scaleTitle={activeScale.title} 
+                />
+              )}
+
+              <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem' }}>
                 <button
                   type="button"
                   className="btn btn-secondary"

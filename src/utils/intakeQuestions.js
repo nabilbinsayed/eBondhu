@@ -7,65 +7,33 @@ export const INTAKE_DOMAINS = [
     key: 'sleep_quality',
     short: 'sleep',
     question: 'How would you rate your sleep quality lately?',
-    help: 'Restful nights, waking up refreshed — not hours in bed.',
-    low: 'Rough',
+    help: 'Restful nights and waking up refreshed.',
+    low: 'Poor',
     high: 'Restful'
-  },
-  {
-    key: 'motivation',
-    short: 'motivation',
-    question: 'How motivated do you feel to tackle the things that matter?',
-    help: 'Drive to start and follow through on meaningful tasks.',
-    low: 'Stuck',
-    high: 'Driven'
   },
   {
     key: 'stress_baseline',
     short: 'stress',
-    question: 'How manageable is your baseline stress?',
-    help: 'Day-to-day load — not a single bad day, but the usual weight.',
+    question: 'How manageable is your baseline stress level?',
+    help: 'Your usual day-to-day workload and emotional weight.',
     low: 'Heavy',
     high: 'Manageable'
   },
   {
-    key: 'social_connection',
-    short: 'connection',
-    question: 'How connected do you feel to the people around you?',
-    help: 'A sense of belonging, not necessarily how many friends.',
-    low: 'Isolated',
-    high: 'Connected'
-  },
-  {
     key: 'focus',
     short: 'focus',
-    question: 'How steady is your ability to focus?',
-    help: 'Sustaining attention on what you choose to work on.',
+    question: 'How steady is your daily ability to focus?',
+    help: 'Sustaining attention on your main priorities.',
     low: 'Scattered',
     high: 'Steady'
   },
   {
     key: 'energy',
     short: 'energy',
-    question: 'How is your energy on most days?',
-    help: 'Physical and mental energy to do what matters.',
+    question: 'How is your energy level on most days?',
+    help: 'Physical and mental energy to accomplish your goals.',
     low: 'Depleted',
     high: 'Energised'
-  },
-  {
-    key: 'habits',
-    short: 'habits',
-    question: 'How consistent are you with the small daily habits you want to keep?',
-    help: 'Sleep time, movement, hydration, screen boundaries — whatever you have committed to.',
-    low: 'Inconsistent',
-    high: 'Consistent'
-  },
-  {
-    key: 'support_system',
-    short: 'support',
-    question: 'How strong is your support system when things get hard?',
-    help: 'People you can call, lean on, or simply talk to.',
-    low: 'Thin',
-    high: 'Strong'
   }
 ];
 

@@ -19,6 +19,7 @@ import {
   Brain,
   Clock
 } from 'lucide-react';
+import { getCategory } from '../utils/assessment';
 
 export function Landing() {
   const [assessmentIndex, setAssessmentIndex] = useState(0);
@@ -43,13 +44,7 @@ export function Landing() {
     }
   };
 
-  const getAssessmentCategory = (score) => {
-    if (score >= 17) return { cat: 'Thriving', desc: 'You are in an excellent mental space. Keep this momentum going with small daily habits.' };
-    if (score >= 13) return { cat: 'Doing Well', desc: 'You are doing great. Continue with your current mindfulness practice.' };
-    if (score >= 9) return { cat: 'Managing', desc: 'You are doing okay, but there is room to nurture yourself a little more.' };
-    if (score >= 5) return { cat: 'Needs Attention', desc: 'You seem a bit overwhelmed. Take a deep breath and consider reaching out to someone you trust.' };
-    return { cat: 'Critical', desc: 'You are going through a tough phase. Please reach out — support is always within reach.' };
-  };
+  const getAssessmentCategory = (score) => getCategory(score);
 
   const features = [
     { icon: <Smile size={22} />, title: 'Daily Check-Ins', desc: 'Quick emotional temperature checks that reveal mood patterns over time.', tag: 'Mood' },
@@ -281,7 +276,7 @@ export function Landing() {
                   <span>Completed in under a minute</span>
                 </div>
                 <h3 className="result-title">
-                  Your snapshot: <span className="gradient-text">{getAssessmentCategory(assessmentScore).cat}</span>
+                  Your snapshot: <span className={`result-category-badge status-${getAssessmentCategory(assessmentScore).statusKey}`}>{getAssessmentCategory(assessmentScore).cat}</span>
                 </h3>
                 <p className="result-desc">
                   {getAssessmentCategory(assessmentScore).desc}
@@ -289,6 +284,7 @@ export function Landing() {
                 <div className="result-score">
                   <span className="result-score-value">{assessmentScore}</span>
                   <span className="result-score-max">/ 20</span>
+                  <span className="result-score-divider" aria-hidden="true" />
                   <span className="result-score-label">Total wellbeing score</span>
                 </div>
                 <div className="result-actions">

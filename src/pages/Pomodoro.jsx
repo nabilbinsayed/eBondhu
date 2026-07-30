@@ -1,12 +1,17 @@
-import { useState, useEffect, useRef } from 'react';
-import { Play, Pause, RotateCcw, SkipForward, Settings, Volume2 } from 'lucide-react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Play, Pause, RotateCcw, SkipForward, Settings, Volume2, Target, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { trackEvent } from '../services/telemetry';
 import { usePostCoreAction } from '../hooks/usePostCoreAction';
 import { ProfilingPrompt } from '../components/ProfilingPrompt';
 import { EmaPrompt } from '../components/EmaPrompt';
 import Toast from '../components/Toast';
+import { api } from '../services/api';
 
 export function Pomodoro() {
+  const [searchParams] = useSearchParams();
+  const urlGoalId = searchParams.get('goalId');
+
   const [mode, setMode] = useState('work'); // work, short, long
   const [workTime, setWorkTime] = useState(25);
   const [shortBreakTime, setShortBreakTime] = useState(5);
@@ -18,9 +23,31 @@ export function Pomodoro() {
   const [showSettings, setShowSettings] = useState(false);
   const [toast, setToast] = useState(null);
 
+  // Focus Mode Goal linking
+  const [dailyTasks, setDailyTasks] = useState([]);
+  const [selectedGoalId, setSelectedGoalId] = useState('');
 
   const timerRef = useRef(null);
   const post = usePostCoreAction();
+
+  const fetchGoals = useCallback(async () => {
+    try {
+      const data = await api.get('/api/goals');
+      const daily = (Array.isArray(data) ? data : []).filter(g => g.type === 'daily' && !g.completed);
+      setDailyTasks(daily);
+      if (urlGoalId && daily.some(g => g.id === urlGoalId)) {
+        setSelectedGoalId(urlGoalId);
+      } else if (daily.length > 0 && !selectedGoalId) {
+        setSelectedGoalId(daily[0].id);
+      }
+    } catch (err) {
+      console.warn('Could not load daily tasks:', err);
+    }
+  }, [selectedGoalId, urlGoalId]);
+
+  useEffect(() => {
+    fetchGoals();
+  }, [fetchGoals]);
 
   const resetTimer = () => {
     setIsActive(false);
@@ -30,12 +57,10 @@ export function Pomodoro() {
     else if (mode === 'long') setTimeLeft(longBreakTime * 60);
   };
 
-  // Play Beep Sound using Web Audio API (zero-file-dependency synth beep)
   const playCompletionSound = () => {
     try {
       const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
-      // Tone 1
       const osc1 = audioCtx.createOscillator();
       const gain1 = audioCtx.createGain();
       osc1.type = 'sine';
@@ -47,7 +72,6 @@ export function Pomodoro() {
       osc1.start();
       osc1.stop(audioCtx.currentTime + 0.4);
 
-      // Tone 2 (a bit later)
       setTimeout(() => {
         const osc2 = audioCtx.createOscillator();
         const gain2 = audioCtx.createGain();
@@ -69,11 +93,20 @@ export function Pomodoro() {
   const handleTimerComplete = () => {
     if (mode === 'work') {
       setSessionsCompleted(prev => prev + 1);
-      trackEvent('pomodoro_complete', { duration_min: workTime, mode: 'work' });
+      trackEvent('pomodoro_complete', { duration_min: workTime, mode: 'work', goal_id: selectedGoalId || null });
       trackEvent('focus_minutes_logged', { minutes: workTime, source: 'pomodoro' });
-      // Surface profiling / EMA prompts now that the focus block is done.
+
+      // Increment target in goal tree if goal selected
+      if (selectedGoalId) {
+        api.post(`/api/goals/${selectedGoalId}/pomodoro-increment`, {}).then(() => {
+          setDailyTasks(prev => prev.map(t => t.id === selectedGoalId ? {
+            ...t,
+            pomodoro_sessions_done: (t.pomodoro_sessions_done || 0) + 1
+          } : t));
+        }).catch(err => console.warn('Pomodoro increment failed:', err));
+      }
+
       post.onActionComplete('pomodoro_complete');
-      // Auto-toggle to short break
       setMode('short');
       setToast({ text: 'Great focus! Time for a short break.', tone: 'info' });
     } else {
@@ -83,13 +116,10 @@ export function Pomodoro() {
     }
   };
 
-  // Set initial time when mode or settings change
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     resetTimer();
   }, [mode, workTime, shortBreakTime, longBreakTime]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Timer countdown hook
   useEffect(() => {
     if (isActive) {
       timerRef.current = setInterval(() => {
@@ -111,14 +141,12 @@ export function Pomodoro() {
     return () => clearInterval(timerRef.current);
   }, [isActive]); // eslint-disable-line react-hooks/exhaustive-deps
 
-
   const getModeTotalSeconds = () => {
     if (mode === 'work') return workTime * 60;
     if (mode === 'short') return shortBreakTime * 60;
     return longBreakTime * 60;
   };
 
-  // Calculations for SVG circle progress mapping
   const totalSeconds = getModeTotalSeconds();
   const percentage = totalSeconds > 0 ? (timeLeft / totalSeconds) : 0;
   const radius = 110;
@@ -131,18 +159,55 @@ export function Pomodoro() {
     return `${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
   };
 
+  const selectedGoal = dailyTasks.find(t => t.id === selectedGoalId);
+
   return (
     <div className="fade-in-up page-shell">
       {/* Header */}
-      <div className="page-header-block">
-        <h1 className="page-title">Pomodoro Clock</h1>
-        <p className="page-subtitle">
-          Enhance your productivity by alternating focused work sessions with short breaks.
-        </p>
+      <div className="page-header-row">
+        <div className="page-header-block">
+          <Link to="/tools" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary-600)', fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none', marginBottom: '0.5rem' }}>
+            <ArrowLeft size={16} /> Back to Tools Hub
+          </Link>
+          <h1 className="page-title">Pomodoro Focus Clock</h1>
+          <p className="page-subtitle">
+            Enhance productivity by alternating focused work sprints with short breaks. Link sessions directly to your daily goals.
+          </p>
+        </div>
       </div>
 
+      {/* Focus Mode Goal Selector Bar */}
+      {dailyTasks.length > 0 && (
+        <div className="glass-card" style={{ padding: '0.85rem 1.25rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', background: 'var(--bg-surface)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <Target size={18} color="var(--primary-500)" />
+            <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>Focus Mode Goal:</span>
+            <select
+              className="form-input"
+              value={selectedGoalId}
+              onChange={(e) => setSelectedGoalId(e.target.value)}
+              style={{ fontSize: '0.85rem', padding: '0.35rem 0.75rem', minWidth: '220px' }}
+            >
+              {dailyTasks.map(t => (
+                <option key={t.id} value={t.id}>
+                  {t.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {selectedGoal && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', fontWeight: 600, color: 'var(--primary-600)', background: 'var(--primary-100)', padding: '0.35rem 0.85rem', borderRadius: 'var(--radius-full)' }}>
+              <CheckCircle2 size={16} />
+              <span>
+                {selectedGoal.pomodoro_sessions_done || 0} / {selectedGoal.pomodoro_sessions_target || 1} sessions completed
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="page-split-grid">
-        
         {/* LEFT COLUMN: Main Timer Card */}
         <div className="glass-card timer-widget">
           {/* Mode Selector Tabs */}
@@ -199,95 +264,96 @@ export function Pomodoro() {
                 trackEvent(isActive ? 'pomodoro_pause' : 'pomodoro_start', { mode });
                 setIsActive(!isActive);
               }}
+              style={{ padding: '0.75rem 2rem', display: 'flex', gap: '0.5rem', alignItems: 'center' }}
             >
-              {isActive ? <Pause size={20} /> : <Play size={20} />}
-              <span>{isActive ? 'Pause' : 'Start'}</span>
+              {isActive ? (
+                <>
+                  <Pause size={18} />
+                  <span>Pause</span>
+                </>
+              ) : (
+                <>
+                  <Play size={18} />
+                  <span>Start</span>
+                </>
+              )}
             </button>
 
             <button
               className="btn btn-secondary btn-icon"
-              onClick={() => {
-                trackEvent('pomodoro_skip', { mode });
-                handleTimerComplete();
-              }}
-              title="Skip Session"
-              aria-label="Skip Session"
+              onClick={() => setShowSettings(!showSettings)}
+              title="Timer Settings"
+              aria-label="Timer Settings"
             >
-              <SkipForward size={20} />
+              <Settings size={20} />
             </button>
           </div>
         </div>
 
-        {/* RIGHT COLUMN: Settings & Stats */}
-        <div className="pomodoro-sidebar">
-          <h2 className="pomodoro-sidebar-title">Focus Helper</h2>
+        {/* RIGHT COLUMN: Settings and Stats Panel */}
+        <div className="glass-card" style={{ padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          <div>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.5rem' }}>Focus Overview</h3>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+              Every completed 25-minute sprint helps build your academic momentum and check-in streak.
+            </p>
+          </div>
 
-          {/* Quick Stats */}
-          <div className="glass-card pomodoro-stat-card">
-            <h4 className="pomodoro-card-heading">
-              <Volume2 size={16} style={{ color: 'var(--primary-400)' }} />
-              <span>Today's Focus Status</span>
-            </h4>
-            <div className="pomodoro-stat-rows">
-              <div className="pomodoro-stat-row">
-                <span>Completed Work Blocks</span>
-                <strong>{sessionsCompleted} sessions</strong>
-              </div>
-              <div className="pomodoro-stat-row">
-                <span>Total Focus Time</span>
-                <strong>{sessionsCompleted * workTime} mins</strong>
-              </div>
+          <div style={{ display: 'flex', gap: '1rem', background: 'var(--bg-surface)', padding: '1rem', borderRadius: 'var(--radius-lg)' }}>
+            <div style={{ flex: 1, textAlign: 'center' }}>
+              <div style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--primary-500)' }}>{sessionsCompleted}</div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Sessions Today</div>
+            </div>
+            <div style={{ flex: 1, textAlign: 'center', borderLeft: '1px solid var(--glass-border)' }}>
+              <div style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--accent-400)' }}>{sessionsCompleted * workTime}</div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Focus Minutes</div>
             </div>
           </div>
 
-          {/* Timer Settings Form */}
-          <div className="glass-card pomodoro-settings-card">
-            <h4 className="pomodoro-card-heading" style={{ cursor: 'pointer' }} onClick={() => setShowSettings(!showSettings)}>
-              <Settings size={16} style={{ color: 'var(--primary-400)' }} />
-              <span>Configure Intervals</span>
-            </h4>
-            
-            <div className="pomodoro-settings-rows">
-              <div className="form-group">
-                <label className="form-label">Work Focus (mins)</label>
-                <input 
-                  type="number" 
-                  className="form-input" 
-                  min="1" 
-                  max="120"
-                  value={workTime}
-                  onChange={(e) => setWorkTime(Math.max(1, parseInt(e.target.value) || 25))}
-                />
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Short Break (mins)</label>
-                <input 
-                  type="number" 
-                  className="form-input" 
-                  min="1" 
-                  max="60"
-                  value={shortBreakTime}
-                  onChange={(e) => setShortBreakTime(Math.max(1, parseInt(e.target.value) || 5))}
-                />
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Long Break (mins)</label>
-                <input 
-                  type="number" 
-                  className="form-input" 
-                  min="1" 
-                  max="60"
-                  value={longBreakTime}
-                  onChange={(e) => setLongBreakTime(Math.max(1, parseInt(e.target.value) || 15))}
-                />
+          {showSettings && (
+            <div style={{ borderTop: '1px solid var(--glass-border)', paddingTop: '1.5rem' }}>
+              <h4 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '1rem' }}>Customize Durations (Minutes)</h4>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label htmlFor="work-duration-input" style={{ fontSize: '0.9rem' }}>Work Focus</label>
+                  <input
+                    id="work-duration-input"
+                    type="number"
+                    value={workTime}
+                    onChange={(e) => setWorkTime(Math.max(1, parseInt(e.target.value) || 25))}
+                    className="form-input"
+                    style={{ width: '80px', padding: '0.4rem' }}
+                  />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label htmlFor="short-break-input" style={{ fontSize: '0.9rem' }}>Short Break</label>
+                  <input
+                    id="short-break-input"
+                    type="number"
+                    value={shortBreakTime}
+                    onChange={(e) => setShortBreakTime(Math.max(1, parseInt(e.target.value) || 5))}
+                    className="form-input"
+                    style={{ width: '80px', padding: '0.4rem' }}
+                  />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label htmlFor="long-break-input" style={{ fontSize: '0.9rem' }}>Long Break</label>
+                  <input
+                    id="long-break-input"
+                    type="number"
+                    value={longBreakTime}
+                    onChange={(e) => setLongBreakTime(Math.max(1, parseInt(e.target.value) || 15))}
+                    className="form-input"
+                    style={{ width: '80px', padding: '0.4rem' }}
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
-
       </div>
+
+      {toast && <Toast message={toast.text} type={toast.tone} onClose={() => setToast(null)} />}
 
       <ProfilingPrompt
         question={post.profileQuestion}
@@ -301,7 +367,6 @@ export function Pomodoro() {
         onSubmit={post.submitEma}
         onClose={post.closeEma}
       />
-      <Toast message={toast} onClose={() => setToast(null)} />
     </div>
   );
 }
