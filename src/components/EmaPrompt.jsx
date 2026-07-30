@@ -1,8 +1,4 @@
-// EmaPrompt — a bottom-sheet style micro-prompt that appears right after a
-// core loop finishes (Pomodoro complete, meditation complete, etc.). The
-// user can answer (0–4) or skip. Server enforces the daily cap and the
-// 45-minute cooldown; the client just renders.
-
+import { createPortal } from 'react-dom';
 import { X, Activity } from 'lucide-react';
 
 export function EmaPrompt({ prompt, triggerEventType, onSubmit, onClose }) {
@@ -14,7 +10,8 @@ export function EmaPrompt({ prompt, triggerEventType, onSubmit, onClose }) {
     { n: 3, emoji: '😄' },
     { n: 4, emoji: '🤩' }
   ];
-  return (
+
+  const content = (
     <div className="modal-overlay" role="dialog" aria-modal="true" onClick={onClose}>
       <div
         className="glass-card modal-card"
@@ -52,4 +49,8 @@ export function EmaPrompt({ prompt, triggerEventType, onSubmit, onClose }) {
       </div>
     </div>
   );
+
+  return createPortal(content, document.body);
 }
+
+export default EmaPrompt;

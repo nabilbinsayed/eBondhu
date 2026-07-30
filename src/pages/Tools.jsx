@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Timer, Wind, CircleDot, ArrowRight, Sparkles, HeartPulse, Brain, Zap } from 'lucide-react';
+import { Timer, Wind, CircleDot, ArrowRight, Sparkles, HeartPulse, Brain, Zap, Headphones } from 'lucide-react';
 
 export function Tools() {
   const tools = [
@@ -14,6 +14,18 @@ export function Tools() {
       badgeText: '#92400e',
       link: '/tools/pomodoro',
       cta: 'Open Focus Timer'
+    },
+    {
+      id: 'soundscapes',
+      title: 'Ambient Soundscapes & Beats',
+      subtitle: 'Procedural focus acoustics & neural tones',
+      description: 'Synthesize custom study acoustics (rain, ocean waves, forest wind) combined with Alpha/Theta binaural beats for peak concentration.',
+      icon: <Headphones size={32} color="#ec4899" />,
+      badge: 'Acoustics & Neural Focus',
+      badgeColor: 'rgba(236, 72, 153, 0.15)',
+      badgeText: '#f472b6',
+      link: '/tools/soundscapes',
+      cta: 'Open Sound Engine'
     },
     {
       id: 'meditation',

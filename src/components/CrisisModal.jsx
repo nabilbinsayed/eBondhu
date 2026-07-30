@@ -1,13 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
-import { trackEvent } from '../services/telemetry';
 import { ShieldAlert, Phone, HeartHandshake, X } from 'lucide-react';
 
-// NOTE: Auto-triggering on low assessment scores has been removed for now
-// (it was firing on far too small a signal and felt intrusive). The modal
-// is intentionally only opened by an explicit `ebondhu-trigger-crisis`
-// window event until we revisit the trigger policy.
 export function CrisisModal() {
   const [isOpen, setIsOpen] = useState(false);
   const [canClose, setCanClose] = useState(true);
@@ -15,7 +11,6 @@ export function CrisisModal() {
   const { user } = useAuth();
   const loggedRef = useRef(false);
 
-  // Open + log when explicitly triggered
   useEffect(() => {
     const handleCrisisTrigger = (e) => {
       setIsOpen(true);
@@ -35,26 +30,19 @@ export function CrisisModal() {
     return () => window.removeEventListener('ebondhu-trigger-crisis', handleCrisisTrigger);
   }, [user]);
 
-  // Reset the log latch once the modal closes
   useEffect(() => {
     if (!isOpen) loggedRef.current = false;
   }, [isOpen]);
 
-  // Countdown timer for close button lock.
-  // setCanClose/setCountdown in effect is intentional: we drive a 1-second
-  // tick loop and flip the canClose flag to true exactly when the countdown
-  // hits zero.
   useEffect(() => {
     if (countdown > 0) {
       const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
       return () => clearTimeout(timer);
     } else {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCanClose(true);
     }
   }, [countdown]);
 
-  // Close on Escape
   useEffect(() => {
     if (!isOpen || !canClose) return;
     const onKey = (e) => { if (e.key === 'Escape') setIsOpen(false); };
@@ -68,7 +56,7 @@ export function CrisisModal() {
     if (canClose && e.target === e.currentTarget) setIsOpen(false);
   };
 
-  return (
+  const content = (
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="crisis-title" onClick={handleBackdrop}>
       <div className="modal-content crisis-modal fade-in-up">
         {canClose ? (
@@ -132,6 +120,8 @@ export function CrisisModal() {
       </div>
     </div>
   );
+
+  return createPortal(content, document.body);
 }
 
 export default CrisisModal;

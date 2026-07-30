@@ -19,12 +19,12 @@ function aggregateForDay({ day, events = [], checkins = [], journals = [], grati
   // Tasks completed — count explicit `goal_complete` events.
   const tasksCompleted = events.filter(e => e.event_type === 'goal_complete').length;
 
-  // Focus minutes — sum payload.minutes across pomodoro_complete events.
+  // Focus minutes — sum payload.minutes across pomodoro_complete, focus_minutes_logged, and soundscapes_complete events.
   const focusMinutes = events
-    .filter(e => e.event_type === 'pomodoro_complete' || e.event_type === 'focus_minutes_logged')
+    .filter(e => e.event_type === 'pomodoro_complete' || e.event_type === 'focus_minutes_logged' || e.event_type === 'soundscapes_complete')
     .reduce((s, e) => {
       const p = safeJson(e.payload_json) || {};
-      const m = Number(p.minutes) || Number(p.duration_min) || 0;
+      const m = Number(p.minutes) || Number(p.duration_min) || (p.duration_secs ? Math.round(p.duration_secs / 60) : 0) || 0;
       return s + m;
     }, 0);
 

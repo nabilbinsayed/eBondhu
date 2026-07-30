@@ -898,13 +898,18 @@ textarea.form-input,
 /* ── Modal / crisis overlay ───────────────────────────────── */
 .modal-overlay {
   position: fixed;
-  inset: 0;
-  z-index: var(--z-modal);
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9999;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgba(8, 8, 14, 0.72);
+  background: var(--overlay-modal-bg, rgba(15, 23, 42, 0.65));
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   animation: fadeIn 0.25s ease;
@@ -1187,9 +1192,9 @@ textarea.form-input,
 
 /* ── Light Mode Modal Fixes (Plan 016) ───────────────────────── */
 [data-theme="light"] .modal-overlay {
-  background: rgba(100, 116, 139, 0.35);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 [data-theme="light"] .modal-card,

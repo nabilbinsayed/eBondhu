@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Sparkles, X, ArrowRight } from 'lucide-react';
 
 const QUOTES = [
@@ -38,7 +39,7 @@ export function StartupQuote() {
     setDismissed(true);
   };
 
-  return (
+  const content = (
     <div className="startup-quote-overlay" onClick={handleDismiss}>
       <div
         className="glass-card startup-quote-card"
@@ -76,6 +77,8 @@ export function StartupQuote() {
       </div>
     </div>
   );
+
+  return createPortal(content, document.body);
 }
 
 export default StartupQuote;

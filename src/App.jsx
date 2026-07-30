@@ -17,6 +17,7 @@ import Tools from './pages/Tools';
 import Pomodoro from './pages/Pomodoro';
 import Meditation from './pages/Meditation';
 import Breathing from './pages/Breathing';
+import Soundscapes from './pages/Soundscapes';
 import Insights from './pages/Insights';
 import Assessment from './pages/Assessment';
 
@@ -58,11 +59,13 @@ export function App() {
               {/* Tools Hub & Sub-Tools */}
               <Route path="/tools" element={<Tools />} />
               <Route path="/tools/pomodoro" element={<Pomodoro />} />
+              <Route path="/tools/soundscapes" element={<Soundscapes />} />
               <Route path="/tools/meditation" element={<Meditation />} />
               <Route path="/tools/breathing" element={<Breathing />} />
 
               {/* Legacy / Direct Route Aliases */}
               <Route path="/pomodoro" element={<Navigate to="/tools/pomodoro" replace />} />
+              <Route path="/soundscapes" element={<Navigate to="/tools/soundscapes" replace />} />
               <Route path="/meditation" element={<Navigate to="/tools/meditation" replace />} />
               <Route path="/breathing" element={<Navigate to="/tools/breathing" replace />} />
               <Route path="/gratitude" element={<Navigate to="/journal" replace />} />

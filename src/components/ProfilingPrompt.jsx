@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Sparkles, CheckCircle2 } from 'lucide-react';
 
 export function ProfilingPrompt({ question, meta, onSubmit, onClose }) {
@@ -6,12 +7,8 @@ export function ProfilingPrompt({ question, meta, onSubmit, onClose }) {
 
   const qKey = question?.key || question?.q_key;
 
-  // Always derive the displayed question from `label` (the short topic name)
-  // and `prompt` (the server-built question sentence). `helper` is strictly
-  // the muted hint line — it must NEVER appear as the bold title, which
-  // would make both lines show identical text.
-  const topicLabel = question?.label || null;   // e.g. "Habit consistency"
-  const questionTitle =                          // e.g. "How consistent are your healthy daily habits?"
+  const topicLabel = question?.label || null;
+  const questionTitle =
     (question?.prompt && question.prompt !== question?.helper)
       ? question.prompt
       : question?.text ||
@@ -38,13 +35,12 @@ export function ProfilingPrompt({ question, meta, onSubmit, onClose }) {
   const totalAvailable = meta?.totalAvailable || 12;
   const progressPercent = Math.min(100, Math.round((totalAnswered / (totalAvailable || 1)) * 100));
 
-  return (
+  const content = (
     <div 
       className="modal-overlay" 
       role="dialog" 
       aria-modal="true" 
-      onClick={onClose} 
-      style={{ backdropFilter: 'blur(6px)', background: 'rgba(0, 0, 0, 0.45)' }}
+      onClick={onClose}
     >
       <div
         className="glass-card modal-card"
@@ -175,6 +171,8 @@ export function ProfilingPrompt({ question, meta, onSubmit, onClose }) {
       </div>
     </div>
   );
+
+  return createPortal(content, document.body);
 }
 
 export default ProfilingPrompt;
