@@ -81,6 +81,15 @@ test('inferState scores a disengaged user as at_risk or worse', () => {
   assert.ok(['at_risk', 'burnout_risk'].includes(r.state), `state was ${r.state}`);
 });
 
+test('inferState calculates consistency score proportionally (1 active day = 14%)', () => {
+  const r = inferState({
+    last7: { tasksCompleted: 0, focusMinutes: 0, journalsWritten: 0, gratitudeWritten: 0, activeDays: 1 }
+  });
+  const driver = r.drivers.find(d => d.label === 'Daily consistency');
+  assert.ok(driver, 'Daily consistency driver present');
+  assert.equal(driver.score, 14, `Expected 14% consistency for 1/7 days, got ${driver.score}`);
+});
+
 test('inferState hard-overrides to burnout_risk on PHQ-9 >= 15', () => {
   // Hard override reads latestPhq9 from the top-level bundle, not from
   // latestScales. Pass both so the helper sees what the route layer passes.
@@ -119,11 +128,11 @@ test('inferState builds appropriate triggers per state', () => {
   // signal is 0, engagement is 0, and clinical moderate keeps us out of
   // burnout. The composite lands in at_risk.
   const atRisk = inferState({
-    profile: { sleep_quality: 1, motivation: 1, stress_baseline: 1, social_connection: 1, focus: 1, energy: 1, habits: 1, support_system: 1 },
-    recentEma: [{ value: 1 }, { value: 1 }, { value: 1 }],
+    profile: { sleep_quality: 2, motivation: 2, stress_baseline: 2, social_connection: 2, focus: 2, energy: 2, habits: 2, support_system: 2 },
+    recentEma: [{ value: 2 }, { value: 2 }, { value: 2 }],
     latestScales: { PHQ9: { total: 11, severity: 'moderate' } },
     latestPhq9: 11,
-    last7: { tasksCompleted: 1, focusMinutes: 30, journalsWritten: 0, gratitudeWritten: 0, activeDays: 1 }
+    last7: { tasksCompleted: 4, focusMinutes: 120, journalsWritten: 2, gratitudeWritten: 1, activeDays: 4 }
   });
   assert.equal(atRisk.state, 'at_risk', `expected at_risk, got ${atRisk.state}`);
   const atTypes = atRisk.triggers.map(t => t.type);

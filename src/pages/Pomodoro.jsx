@@ -13,13 +13,23 @@ export function Pomodoro() {
   const urlGoalId = searchParams.get('goalId');
 
   const [mode, setMode] = useState('work'); // work, short, long
-  const [workTime, setWorkTime] = useState(25);
-  const [shortBreakTime, setShortBreakTime] = useState(5);
-  const [longBreakTime, setLongBreakTime] = useState(15);
+  const [workTime, setWorkTime] = useState(() => {
+    const saved = localStorage.getItem('pomodoro_workTime');
+    return saved ? Math.max(1, parseInt(saved, 10) || 25) : 25;
+  });
+  const [shortBreakTime, setShortBreakTime] = useState(() => {
+    const saved = localStorage.getItem('pomodoro_shortBreakTime');
+    return saved ? Math.max(1, parseInt(saved, 10) || 5) : 5;
+  });
+  const [longBreakTime, setLongBreakTime] = useState(() => {
+    const saved = localStorage.getItem('pomodoro_longBreakTime');
+    return saved ? Math.max(1, parseInt(saved, 10) || 15) : 15;
+  });
 
-  const [timeLeft, setTimeLeft] = useState(25 * 60);
+  const [timeLeft, setTimeLeft] = useState(workTime * 60);
   const [isActive, setIsActive] = useState(false);
-  const [sessionsCompleted, setSessionsCompleted] = useState(0);
+  const [sessionsToday, setSessionsToday] = useState(0);
+  const [focusMinutesToday, setFocusMinutesToday] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -30,6 +40,23 @@ export function Pomodoro() {
   const timerRef = useRef(null);
   const post = usePostCoreAction();
 
+  useEffect(() => {
+    localStorage.setItem('pomodoro_workTime', workTime);
+    localStorage.setItem('pomodoro_shortBreakTime', shortBreakTime);
+    localStorage.setItem('pomodoro_longBreakTime', longBreakTime);
+  }, [workTime, shortBreakTime, longBreakTime]);
+
+  useEffect(() => {
+    api.get('/api/pomodoro/stats')
+      .then(data => {
+        if (data) {
+          setSessionsToday(data.sessionsToday || 0);
+          setFocusMinutesToday(data.focusMinutesToday || 0);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const fetchGoals = useCallback(async () => {
     try {
       const data = await api.get('/api/goals');
@@ -37,13 +64,13 @@ export function Pomodoro() {
       setDailyTasks(daily);
       if (urlGoalId && daily.some(g => g.id === urlGoalId)) {
         setSelectedGoalId(urlGoalId);
-      } else if (daily.length > 0 && !selectedGoalId) {
-        setSelectedGoalId(daily[0].id);
+      } else if (daily.length > 0) {
+        setSelectedGoalId(prev => prev || daily[0].id);
       }
     } catch (err) {
       console.warn('Could not load daily tasks:', err);
     }
-  }, [selectedGoalId, urlGoalId]);
+  }, [urlGoalId]);
 
   useEffect(() => {
     fetchGoals();
@@ -92,13 +119,15 @@ export function Pomodoro() {
 
   const handleTimerComplete = () => {
     if (mode === 'work') {
-      setSessionsCompleted(prev => prev + 1);
-      trackEvent('pomodoro_complete', { duration_min: workTime, mode: 'work', goal_id: selectedGoalId || null });
-      trackEvent('focus_minutes_logged', { minutes: workTime, source: 'pomodoro' });
+      const currentWorkTime = workTime;
+      setSessionsToday(prev => prev + 1);
+      setFocusMinutesToday(prev => prev + currentWorkTime);
+
+      trackEvent('pomodoro_complete', { duration_min: currentWorkTime, minutes: currentWorkTime, mode: 'work', goal_id: selectedGoalId || null });
 
       // Increment target in goal tree if goal selected
       if (selectedGoalId) {
-        api.post(`/api/goals/${selectedGoalId}/pomodoro-increment`, {}).then(() => {
+        api.put(`/api/goals/${selectedGoalId}`, { increment_pomodoro_done: 1 }).then(() => {
           setDailyTasks(prev => prev.map(t => t.id === selectedGoalId ? {
             ...t,
             pomodoro_sessions_done: (t.pomodoro_sessions_done || 0) + 1
@@ -116,6 +145,14 @@ export function Pomodoro() {
     }
   };
 
+  const handleTimerCompleteRef = useRef(handleTimerComplete);
+  const playCompletionSoundRef = useRef(playCompletionSound);
+
+  useEffect(() => {
+    handleTimerCompleteRef.current = handleTimerComplete;
+    playCompletionSoundRef.current = playCompletionSound;
+  });
+
   useEffect(() => {
     resetTimer();
   }, [mode, workTime, shortBreakTime, longBreakTime]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -123,23 +160,23 @@ export function Pomodoro() {
   useEffect(() => {
     if (isActive) {
       timerRef.current = setInterval(() => {
-        setTimeLeft(prev => {
-          if (prev <= 1) {
-            clearInterval(timerRef.current);
-            setIsActive(false);
-            playCompletionSound();
-            handleTimerComplete();
-            return 0;
-          }
-          return prev - 1;
-        });
+        setTimeLeft(prev => (prev <= 1 ? 0 : prev - 1));
       }, 1000);
     } else {
       clearInterval(timerRef.current);
     }
 
     return () => clearInterval(timerRef.current);
-  }, [isActive]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isActive]);
+
+  useEffect(() => {
+    if (isActive && timeLeft === 0) {
+      clearInterval(timerRef.current);
+      setIsActive(false);
+      playCompletionSoundRef.current();
+      handleTimerCompleteRef.current();
+    }
+  }, [isActive, timeLeft]);
 
   const getModeTotalSeconds = () => {
     if (mode === 'work') return workTime * 60;
@@ -301,11 +338,11 @@ export function Pomodoro() {
 
           <div style={{ display: 'flex', gap: '1rem', background: 'var(--bg-surface)', padding: '1rem', borderRadius: 'var(--radius-lg)' }}>
             <div style={{ flex: 1, textAlign: 'center' }}>
-              <div style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--primary-500)' }}>{sessionsCompleted}</div>
+              <div style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--primary-500)' }}>{sessionsToday}</div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Sessions Today</div>
             </div>
             <div style={{ flex: 1, textAlign: 'center', borderLeft: '1px solid var(--glass-border)' }}>
-              <div style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--accent-400)' }}>{sessionsCompleted * workTime}</div>
+              <div style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--accent-400)' }}>{focusMinutesToday}</div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Focus Minutes</div>
             </div>
           </div>

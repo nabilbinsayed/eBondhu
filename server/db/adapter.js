@@ -10,8 +10,12 @@
 
 const { getDatabaseConnection } = require('../db');
 
+function toSqliteTs(date) {
+  return (date instanceof Date ? date : new Date(date)).toISOString().replace('T', ' ').slice(0, 19);
+}
+
 function nowIso() {
-  return new Date().toISOString();
+  return toSqliteTs(new Date());
 }
 
 function todayKey() {
@@ -44,7 +48,7 @@ async function insertEvent(db, { userId, eventType, source, payload, clientTs })
 }
 
 async function recentEvents(db, userId, { sinceDays = 7, types = null, limit = 500 } = {}) {
-  const since = new Date(Date.now() - sinceDays * 24 * 60 * 60 * 1000).toISOString();
+  const since = toSqliteTs(new Date(Date.now() - sinceDays * 24 * 60 * 60 * 1000));
   if (Array.isArray(types) && types.length) {
     const placeholders = types.map(() => '?').join(',');
     return db.all(
@@ -61,7 +65,7 @@ async function recentEvents(db, userId, { sinceDays = 7, types = null, limit = 5
 }
 
 async function eventStats(db, { sinceDays = 30 } = {}) {
-  const since = new Date(Date.now() - sinceDays * 24 * 60 * 60 * 1000).toISOString();
+  const since = toSqliteTs(new Date(Date.now() - sinceDays * 24 * 60 * 60 * 1000));
   return db.all(
     'SELECT event_type, COUNT(*) AS count FROM events WHERE server_ts >= ? GROUP BY event_type ORDER BY count DESC',
     [since]
@@ -69,7 +73,7 @@ async function eventStats(db, { sinceDays = 30 } = {}) {
 }
 
 async function archiveOldEvents(db, { olderThanDays = 180 } = {}) {
-  const cutoff = new Date(Date.now() - olderThanDays * 24 * 60 * 60 * 1000).toISOString();
+  const cutoff = toSqliteTs(new Date(Date.now() - olderThanDays * 24 * 60 * 60 * 1000));
   return db.run('DELETE FROM events WHERE server_ts < ?', [cutoff]);
 }
 
@@ -213,6 +217,7 @@ async function stateHistory(db, userId, { limit = 30 } = {}) {
 module.exports = {
   // base
   getDatabaseConnection,
+  toSqliteTs,
   nowIso,
   todayKey,
   // users

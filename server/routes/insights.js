@@ -50,7 +50,7 @@ router.get('/api/insights/summary', authenticateToken, async (req, res) => {
       ),
       loadTodayCheckins(db, req.user.id),
       db.all('SELECT * FROM journal_entries WHERE user_id = ?', [req.user.id]).catch(() => []),
-      db.all('SELECT * FROM events WHERE user_id = ? AND event_type IN ("meditation_complete", "pomodoro_complete")', [req.user.id]).catch(() => [])
+      db.all('SELECT * FROM events WHERE user_id = ? AND event_type IN ("meditation_complete", "pomodoro_complete", "focus_minutes_logged", "soundscapes_complete")', [req.user.id]).catch(() => [])
     ]);
 
     // Mood timeline: bucket raw scores by day for the line chart.
@@ -94,18 +94,18 @@ router.get('/api/insights/summary', authenticateToken, async (req, res) => {
     const meditationConsistency30 = lastNDaysConsistency(meditationDates, 30);
     const meditationStreak = computeStreak(meditationDates);
 
-    // Focus Session Stats (Pomodoro)
-    const focusEvents = (events || []).filter(e => e.event_type === 'pomodoro_complete');
+    // Focus Session Stats (Pomodoro, Soundscapes, Focus Minutes)
+    const focusEvents = (events || []).filter(e => e.event_type === 'pomodoro_complete' || e.event_type === 'focus_minutes_logged' || e.event_type === 'soundscapes_complete');
     const nowMs = Date.now();
     const weekCutoffMs = nowMs - 7 * 24 * 60 * 60 * 1000;
     const recentFocus = focusEvents.filter(e => new Date(e.client_ts || e.server_ts || 0).getTime() >= weekCutoffMs);
     const focusSessionsThisWeek = recentFocus.length;
     const focusMinutesThisWeek = recentFocus.reduce((sum, e) => {
       try {
-        const payload = JSON.parse(e.payload_json || '{}');
-        return sum + (Number(payload.duration_min) || 25);
+        const p = JSON.parse(e.payload_json || '{}');
+        return sum + (Number(p.minutes) || Number(p.duration_min) || (p.duration_secs ? Math.round(p.duration_secs / 60) : 0) || 0);
       } catch {
-        return sum + 25;
+        return sum;
       }
     }, 0);
     const focusPerGoal = goals

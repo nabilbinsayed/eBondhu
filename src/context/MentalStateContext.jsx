@@ -4,7 +4,7 @@
 // Mascot, Dashboard, and CrisisModal read from this so the app feels
 // coherent and reactive.
 
-import { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { api, getToken } from '../services/api';
 import {
   getCategory,
@@ -30,12 +30,14 @@ const EMPTY = {
 
 export function MentalStateProvider({ children }) {
   const [state, setState] = useState(EMPTY);
+  const reqIdRef = useRef(0);
 
   const refresh = useCallback(async () => {
     if (!getToken()) {
       setState(s => ({ ...s, loading: false }));
       return;
     }
+    const currentReqId = ++reqIdRef.current;
     try {
       // Fan-out the three independent reads so the dashboard paints quickly.
       // The check-in call is best-effort: if the user has no profile yet, the
@@ -47,6 +49,8 @@ export function MentalStateProvider({ children }) {
         api.get('/api/checkins/next'),
         api.get('/api/state')
       ]);
+
+      if (currentReqId !== reqIdRef.current) return;
 
       const list = assessments.status === 'fulfilled' ? (assessments.value || []) : [];
       const history = list.slice().sort(
@@ -113,6 +117,7 @@ export function MentalStateProvider({ children }) {
         wellnessState
       });
     } catch {
+      if (currentReqId !== reqIdRef.current) return;
       setState(s => ({ ...s, loading: false }));
     }
   }, []);

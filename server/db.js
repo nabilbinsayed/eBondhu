@@ -389,6 +389,19 @@ async function seedProfileQuestions(dbConnection) {
       // Already seeded — ignore. The queue picker treats this as a no-op.
     }
   }
+
+  // Performance indexes on user_id for frequently queried tables
+  await dbConnection.exec(`
+    CREATE INDEX IF NOT EXISTS idx_goals_user ON goals(user_id);
+    CREATE INDEX IF NOT EXISTS idx_journals_user ON journals(user_id);
+    CREATE INDEX IF NOT EXISTS idx_gratitude_user ON gratitude(user_id);
+    CREATE INDEX IF NOT EXISTS idx_journal_entries_user ON journal_entries(user_id);
+    CREATE INDEX IF NOT EXISTS idx_assessments_user ON assessments(user_id);
+    CREATE INDEX IF NOT EXISTS idx_daily_checkins_user ON daily_checkins(user_id);
+    CREATE INDEX IF NOT EXISTS idx_events_user_type ON events(user_id, event_type);
+    CREATE INDEX IF NOT EXISTS idx_events_user_ts ON events(user_id, server_ts);
+    CREATE INDEX IF NOT EXISTS idx_breathing_sessions_user ON breathing_sessions(user_id);
+  `);
 }
 
 module.exports = {

@@ -70,4 +70,52 @@ router.get('/api/events/stats', authenticateToken, async (req, res) => {
   }
 });
 
+// Today's pomodoro stats — sessions count and total focus minutes.
+router.get('/api/pomodoro/stats', authenticateToken, async (req, res) => {
+  try {
+    const db = await getDatabaseConnection();
+    const today = new Date().toISOString().replace('T', ' ').slice(0, 10);
+    const startTs = today + ' 00:00:00';
+    const endTs = today + ' 23:59:59';
+    
+    const rows = await db.all(
+      "SELECT payload_json, client_ts, server_ts FROM events WHERE user_id = ? AND event_type = 'pomodoro_complete' AND server_ts >= ? AND server_ts <= ? ORDER BY id ASC",
+      [req.user.id, startTs, endTs]
+    );
+    
+    // Deduplicate rapid duplicate events fired within 2000ms of each other
+    const dedupedRows = [];
+    let lastTs = 0;
+    for (const row of rows) {
+      let ts = 0;
+      try {
+        const p = typeof row.payload_json === 'string' ? JSON.parse(row.payload_json) : (row.payload_json || {});
+        ts = new Date(p.client_ts || p.clientTs || row.server_ts || row.client_ts).getTime();
+      } catch {
+        ts = new Date(row.server_ts || 0).getTime();
+      }
+      if (ts - lastTs >= 2000) {
+        dedupedRows.push(row);
+        lastTs = ts;
+      }
+    }
+
+    let sessionsToday = dedupedRows.length;
+    let focusMinutesToday = 0;
+    for (const row of dedupedRows) {
+      try {
+        const p = typeof row.payload_json === 'string' ? JSON.parse(row.payload_json) : (row.payload_json || {});
+        focusMinutesToday += Number(p.duration_min) || Number(p.minutes) || 25;
+      } catch {
+        focusMinutesToday += 25;
+      }
+    }
+    
+    res.json({ sessionsToday, focusMinutesToday });
+  } catch (error) {
+    console.error('Server error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 module.exports = router;

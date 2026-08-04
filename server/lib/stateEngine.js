@@ -84,7 +84,7 @@ function inferState(bundle = {}) {
   drivers.push({ label: 'Weekly engagement', weight: WEIGHTS.engagement, score: engagement });
 
   // 5. Consistency — % of the last 7 days with any tracked signal.
-  const consistency = clamp01((bundle.last7 && bundle.last7.activeDays) || 0) * 100;
+  const consistency = clamp01(((bundle.last7 && bundle.last7.activeDays) || 0) / 7) * 100;
   drivers.push({ label: 'Daily consistency', weight: WEIGHTS.consistency, score: Math.round(consistency) });
 
   // 6. Momentum — improvement vs the prior 7 days on the same engagement

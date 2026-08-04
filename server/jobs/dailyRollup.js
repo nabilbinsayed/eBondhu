@@ -16,17 +16,35 @@ function dayKey(date) {
 
 // Aggregate raw rows into a roll-up payload matching `upsertDailyRecord`.
 function aggregateForDay({ day, events = [], checkins = [], journals = [], gratitude = [], assessments = [], ema = [] }) {
-  // Tasks completed — count explicit `goal_complete` events.
-  const tasksCompleted = events.filter(e => e.event_type === 'goal_complete').length;
+  // Tasks completed — count explicit unique `goal_complete` events by goal ID.
+  const tasksCompleted = new Set(
+    events
+      .filter(e => e.event_type === 'goal_complete')
+      .map(e => { try { return JSON.parse(e.payload_json || '{}').id; } catch { return e.id; } })
+      .filter(Boolean)
+  ).size;
 
   // Focus minutes — sum payload.minutes across pomodoro_complete, focus_minutes_logged, and soundscapes_complete events.
-  const focusMinutes = events
+  const focusEvents = events
     .filter(e => e.event_type === 'pomodoro_complete' || e.event_type === 'focus_minutes_logged' || e.event_type === 'soundscapes_complete')
-    .reduce((s, e) => {
-      const p = safeJson(e.payload_json) || {};
-      const m = Number(p.minutes) || Number(p.duration_min) || (p.duration_secs ? Math.round(p.duration_secs / 60) : 0) || 0;
-      return s + m;
-    }, 0);
+    .sort((a, b) => new Date(a.client_ts || a.server_ts || 0) - new Date(b.client_ts || b.server_ts || 0));
+
+  const dedupedFocusEvents = [];
+  let lastPomodoroTs = 0;
+  for (const e of focusEvents) {
+    if (e.event_type === 'pomodoro_complete') {
+      const ts = new Date(e.client_ts || e.server_ts || 0).getTime();
+      if (ts - lastPomodoroTs < 2000) continue;
+      lastPomodoroTs = ts;
+    }
+    dedupedFocusEvents.push(e);
+  }
+
+  const focusMinutes = dedupedFocusEvents.reduce((s, e) => {
+    const p = safeJson(e.payload_json) || {};
+    const m = Number(p.minutes) || Number(p.duration_min) || (p.duration_secs ? Math.round(p.duration_secs / 60) : 0) || 0;
+    return s + m;
+  }, 0);
 
   // Meditation minutes — sum across meditation_minutes_logged events.
   const meditationMinutes = events
@@ -76,8 +94,8 @@ function safeJson(s) {
 // wait for the nightly job.
 async function computeDailyRecord(db, userId, day) {
   const key = dayKey(day);
-  const startTs = new Date(key + 'T00:00:00Z').toISOString();
-  const endTs   = new Date(new Date(key + 'T00:00:00Z').getTime() + 24 * 60 * 60 * 1000).toISOString();
+  const startTs = key + ' 00:00:00';
+  const endTs   = new Date(new Date(key + 'T00:00:00Z').getTime() + 24 * 60 * 60 * 1000).toISOString().replace('T', ' ').slice(0, 19);
 
   const [events, checkins, journals, gratitude, assessments, ema] = await Promise.all([
     db.all(
@@ -166,8 +184,8 @@ async function batchComputeDailyRecords(db, userId, fromDay, toDay) {
   const startKey = dayKey(fromDay);
   const endKey = dayKey(toDay);
   
-  const startTs = new Date(startKey + 'T00:00:00Z').toISOString();
-  const endTs   = new Date(new Date(endKey + 'T00:00:00Z').getTime() + 24 * 60 * 60 * 1000).toISOString();
+  const startTs = startKey + ' 00:00:00';
+  const endTs   = new Date(new Date(endKey + 'T00:00:00Z').getTime() + 24 * 60 * 60 * 1000).toISOString().replace('T', ' ').slice(0, 19);
 
   const [events, checkins, journals, gratitude, assessments, ema] = await Promise.all([
     db.all('SELECT * FROM events WHERE user_id = ? AND server_ts >= ? AND server_ts < ?', [userId, startTs, endTs]),
