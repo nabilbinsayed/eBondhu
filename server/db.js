@@ -350,6 +350,13 @@ async function initTables(dbConnection) {
     }
   }
 
+  // Add mascot_name to the users table (companion identity — not an intake domain).
+  try {
+    await dbConnection.run(`ALTER TABLE users ADD COLUMN mascot_name TEXT DEFAULT 'Bondhu'`);
+  } catch {
+    // Column already exists; ignore.
+  }
+
   // Seed the progressive profiling queue. `key` is a stable id used by the
   // queue picker; `choices_json` lists options for `single` kind questions.
   await seedProfileQuestions(dbConnection);
@@ -373,10 +380,10 @@ async function seedProfileQuestions(dbConnection) {
     { key: 'habits',          label: 'How consistent are your healthy daily habits?',     kind: 'scale', helper: 'Sleep, movement, hydration, screen boundaries.',        choices_json: null, display_order: 70 },
     { key: 'support_system',  label: 'How strong is your personal support system?',      kind: 'scale', helper: 'People you can call or lean on.',                        choices_json: null, display_order: 80 },
     // Extras not in the intake — the queue surfaces these after onboarding.
-    { key: 'chronotype', label: 'When do you feel most alert?', kind: 'single', helper: 'Helps us suggest the right time for deep work.', choices_json: JSON.stringify(['Morning bird', 'Night owl', 'In-between']), display_order: 90 },
-    { key: 'screen_time', label: 'Roughly how many hours of recreational screen time per day?', kind: 'single', helper: 'Phones, social, streaming — outside work.', choices_json: JSON.stringify(['Under 1 hour', '1–3 hours', '3–5 hours', '5+ hours']), display_order: 100 },
-    { key: 'caffeine', label: 'How many caffeinated drinks do you have per day?', kind: 'single', helper: 'Coffee, tea, energy drinks — total.', choices_json: JSON.stringify(['None', '1', '2', '3', '4 or more']), display_order: 110 },
-    { key: 'exercise', label: 'How often do you move your body in a way that raises your heart rate?', kind: 'single', helper: 'Walking counts. The question is regularity.', choices_json: JSON.stringify(['Rarely', '1–2 times a week', '3–4 times a week', '5+ times a week']), display_order: 120 }
+    { key: 'chronotype', label: 'When do you feel most alert and productive?', kind: 'single', helper: 'Helps us suggest the right time for deep work.', choices_json: JSON.stringify(['Morning (Early bird)', 'Afternoon', 'Evening (Night owl)', 'Varies / In-between']), display_order: 90 },
+    { key: 'screen_time', label: 'Roughly how many hours of recreational screen time do you get per day?', kind: 'single', helper: 'Phones, social, streaming — outside work.', choices_json: JSON.stringify(['Under 1 hour', '1–3 hours', '3–5 hours', '5+ hours']), display_order: 100 },
+    { key: 'caffeine', label: 'How many caffeinated drinks do you consume per day?', kind: 'single', helper: 'Coffee, tea, energy drinks — total.', choices_json: JSON.stringify(['None', '1 drink', '2 drinks', '3 drinks', '4+ drinks']), display_order: 110 },
+    { key: 'exercise', label: 'How often do you engage in physical exercise?', kind: 'single', helper: 'Walking counts. Regularity is what matters.', choices_json: JSON.stringify(['Rarely / Never', '1–2 times a week', '3–4 times a week', '5+ times a week']), display_order: 120 }
   ];
 
   for (const q of seeds) {
@@ -386,7 +393,10 @@ async function seedProfileQuestions(dbConnection) {
         [q.key, q.label, q.kind, q.helper, q.choices_json, q.display_order]
       );
     } catch {
-      // Already seeded — ignore. The queue picker treats this as a no-op.
+      await dbConnection.run(
+        'UPDATE profile_questions SET label = ?, kind = ?, helper = ?, choices_json = ?, display_order = ? WHERE key = ?',
+        [q.label, q.kind, q.helper, q.choices_json, q.display_order, q.key]
+      );
     }
   }
 

@@ -1,9 +1,14 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import { useMentalState } from '../context/MentalStateContext';
-import mascotImg from '../assets/bondhu_mascot.png';
-import { X } from 'lucide-react';
+/**
+ * @deprecated
+ * MascotWidget floating pop-up has been replaced by the soulful Companion system:
+ * - <CompanionAvatar /> (reusable avatar with mood & motion)
+ * - <CompanionMessage /> (contextual inline card)
+ * - Companion presence in sidebar & mobile header
+ */
+export function MascotWidget() {
+  return null;
+}
+export default MascotWidget;
 
 const TIPS = [
   'Remember to drink a glass of water right now!',

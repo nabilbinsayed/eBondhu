@@ -6,8 +6,12 @@ import { trackEvent } from '../services/telemetry';
 import { usePostCoreAction } from '../hooks/usePostCoreAction';
 import { ProfilingPrompt } from '../components/ProfilingPrompt';
 import { EmaPrompt } from '../components/EmaPrompt';
+import { useCompanion } from '../context/CompanionContext';
+import { CompanionMessage } from '../components/CompanionMessage';
+import { getPageContext } from '../utils/companionDialogue';
 
 export function Journal() {
+  const companion = useCompanion();
   const { token } = useAuth();
   const [entries, setEntries] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
@@ -262,7 +266,29 @@ ${content || '_This entry is blank._'}
         </div>
       </div>
 
-      {/* Prompts Overlay banner */}
+      {/* Companion Message */}
+      <div style={{ marginBottom: '1.25rem' }}>
+        <CompanionMessage
+          text={getPageContext(
+            companion.name,
+            'journal',
+            companion.mood,
+            {
+              hasEntry: Array.isArray(entries) && entries.some(e => {
+                if (!e || !e.date) return false;
+                try {
+                  const d = new Date(e.date);
+                  return !isNaN(d.getTime()) && d.toDateString() === new Date().toDateString();
+                } catch {
+                  return false;
+                }
+              })
+            }
+          )}
+          type="nudge"
+          autoDismiss={0}
+        />
+      </div>
       {showPrompt && (
         <div className="glass-card" style={{ padding: '1rem 1.5rem', background: 'linear-gradient(135deg, rgba(13, 148, 136, 0.05) 0%, rgba(255, 255, 255, 0.05) 100%)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderLeft: '4px solid var(--primary-400)' }}>
           <div style={{ fontSize: '0.9rem', fontWeight: 500, color: 'var(--text-primary)' }}>

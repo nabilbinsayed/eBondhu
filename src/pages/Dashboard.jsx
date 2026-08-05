@@ -22,7 +22,9 @@ import {
   Meh,
   Laugh
 } from 'lucide-react';
-import mascotImg from '../assets/bondhu_mascot.png';
+import { useCompanion } from '../context/CompanionContext';
+import { CompanionAvatar } from '../components/CompanionAvatar';
+import { CompanionMessage } from '../components/CompanionMessage';
 import DailyCheckin from '../components/DailyCheckin';
 import WeeklySync from '../components/WeeklySync';
 
@@ -72,6 +74,8 @@ function formatToday() {
 export function Dashboard() {
   const { user, token } = useAuth();
   const mental = useMentalState();
+  const companion = useCompanion();
+  const [celebrating, setCelebrating] = useState(false);
   const [quote, setQuote] = useState(DAILY_QUOTES[0]);
   const [todayTasks, setTodayTasks] = useState([]);
   const [tasksError, setTasksError] = useState(false);
@@ -181,6 +185,12 @@ export function Dashboard() {
       calculateStreak(nextAssessments);
       mental.refresh();
 
+      // Trigger celebration if user logged 'Happy' or 'Thriving'
+      if (score >= 14) {
+        setCelebrating(true);
+        setTimeout(() => setCelebrating(false), 1000);
+      }
+
       if (isCrisisCategory(category) || score <= 4) {
         window.dispatchEvent(new CustomEvent('ebondhu-trigger-crisis', { detail: { source: 'assessment' } }));
         api.post('/api/crisis', { source: 'assessment', context: `score=${score} cat=${category}` }).catch(err => {
@@ -246,19 +256,29 @@ export function Dashboard() {
 
   return (
     <div className="fade-in-up dashboard">
-      {/* ── Hero greeting ─────────────────────────────────────── */}
+      {/* ── Hero greeting ────────────────────────────────────── */}
       <section className="dashboard-hero">
-        <div className="dashboard-hero-greeting">
-          <span className="dashboard-hero-date">
-            <Calendar size={13} />
-            <span>{formatToday()}</span>
-          </span>
-          <h1 className="dashboard-hero-title">
-            {formatGreeting(now.getHours())}, {user ? user.name : 'Friend'}
-          </h1>
-          <p className="dashboard-hero-subtitle">
-            Your companion is glad to see you. Let's take a moment to check in with yourself.
-          </p>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '1.1rem', flex: 1 }}>
+          {/* Companion hero avatar */}
+          <CompanionAvatar
+            size="hero"
+            mood={companion.mood}
+            animation={celebrating ? 'celebrate' : companion.idleAnim?.replace('companion-anim-', '') || 'breathe'}
+            glow={true}
+            style={{ '--companion-accent-color': companion.accentColor, flexShrink: 0, marginTop: '0.25rem' }}
+          />
+          <div className="dashboard-hero-greeting">
+            <span className="dashboard-hero-date">
+              <Calendar size={13} />
+              <span>{formatToday()}</span>
+            </span>
+            <h1 className="dashboard-hero-title">
+              {formatGreeting(now.getHours())}, {user ? user.name : 'Friend'}
+            </h1>
+            <p className="dashboard-hero-subtitle">
+              {companion.greeting}
+            </p>
+          </div>
         </div>
 
         <div className="dashboard-hero-actions">
@@ -421,15 +441,19 @@ export function Dashboard() {
 
         {/* Right Column */}
         <div className="dashboard-col">
-          {/* Bondhu's note (mental-state suggestion) */}
+          {/* Companion note card (mental-state suggestion with avatar) */}
           {mental.suggestion && (
             <article className="dashboard-card mental-state-card" data-trend={mental.trend}>
               <header className="dashboard-card-header">
-                <div className="dashboard-card-icon" data-tone="accent">
-                  <Sparkles size={16} />
-                </div>
+                <CompanionAvatar
+                  size="md"
+                  mood={companion.mood}
+                  animation={celebrating ? 'celebrate' : companion.idleAnim?.replace('companion-anim-', '') || 'breathe'}
+                  glow={false}
+                  style={{ '--companion-accent-color': companion.accentColor }}
+                />
                 <div>
-                  <h3 className="dashboard-card-title">Bondhu's note</h3>
+                  <h3 className="dashboard-card-title">{companion.name}&rsquo;s note</h3>
                   {mental.trend && (
                     <span className={`trend-pill trend-${mental.trend}`}>{mental.trend}</span>
                   )}

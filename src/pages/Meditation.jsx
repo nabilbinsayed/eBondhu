@@ -7,10 +7,14 @@ import { usePostCoreAction } from '../hooks/usePostCoreAction';
 import { ProfilingPrompt } from '../components/ProfilingPrompt';
 import { EmaPrompt } from '../components/EmaPrompt';
 import Toast from '../components/Toast';
+import { useCompanion } from '../context/CompanionContext';
+import { CompanionMessage } from '../components/CompanionMessage';
+import { getPageContext } from '../utils/companionDialogue';
 
 const BREATH_PHASE_SECONDS = 4;
 
 export function Meditation() {
+  const companion = useCompanion();
   const [selectedScriptId, setSelectedScriptId] = useState(MEDITATION_SCRIPTS[0].id);
   const [freeDuration, setFreeDuration] = useState(5); // 5, 10, 15 mins
   const [timeLeft, setTimeLeft] = useState(scriptTotalSeconds(MEDITATION_SCRIPTS[0]));
@@ -160,6 +164,20 @@ export function Meditation() {
           Choose a guided script and follow along. The breathing circle stays with you while phrases rotate on screen.
         </p>
       </div>
+
+      {/* Companion Message — hidden during active meditation */}
+      {!isActive && (
+        <CompanionMessage
+          text={getPageContext(
+            companion.name,
+            'meditation',
+            companion.mood,
+            { phase: timeLeft === 0 ? 'after' : 'before' }
+          )}
+          type="tip"
+          autoDismiss={0}
+        />
+      )}
 
       {/* Script selector */}
       <div className="glass-card" style={{ padding: '2rem 2.25rem' }}>

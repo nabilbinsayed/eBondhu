@@ -32,6 +32,9 @@ import { trackEvent } from '../services/telemetry';
 import { usePostCoreAction } from '../hooks/usePostCoreAction';
 import { ProfilingPrompt } from '../components/ProfilingPrompt';
 import { EmaPrompt } from '../components/EmaPrompt';
+import { useCompanion } from '../context/CompanionContext';
+import { CompanionMessage } from '../components/CompanionMessage';
+import { getPageContext } from '../utils/companionDialogue';
 
 // Sleek Custom Select Component for high-craft dropdown UI
 const CustomSelect = ({ value, onChange, options, placeholder }) => {
@@ -99,6 +102,7 @@ const CustomSelect = ({ value, onChange, options, placeholder }) => {
 };
 
 const Goals = () => {
+  const companion = useCompanion();
   const { token } = useAuth();
   const [goals, setGoals] = useState([]);
   const post = usePostCoreAction();
@@ -116,7 +120,7 @@ const Goals = () => {
   const [newDailyTask, setNewDailyTask] = useState('');
   const [selectedWeeklyGoalId, setSelectedWeeklyGoalId] = useState('');
   const [newDailyRemindAt, setNewDailyRemindAt] = useState('09:00');
-  const [newDailyPomodoroTarget, setNewDailyPomodoroTarget] = useState(1);
+  const [newDailyPomodoroTarget, setNewDailyPomodoroTarget] = useState(50);
 
   // Inline creation helper state for quick-adding inside a weekly target
   const [inlineTaskInput, setInlineTaskInput] = useState({});
@@ -257,7 +261,7 @@ const Goals = () => {
         type: 'daily',
         parent_id: weeklyGoalId,
         remind_at: '09:00',
-        pomodoro_sessions_target: 1
+        pomodoro_sessions_target: 50
       });
       setInlineTaskInput(prev => ({ ...prev, [weeklyGoalId]: '' }));
       setExpandedNodes(prev => ({ ...prev, [weeklyGoalId]: true }));
@@ -404,6 +408,23 @@ const Goals = () => {
             )}
           </div>
         </div>
+      </div>
+
+      {/* Companion Message */}
+      <div style={{ marginBottom: '1.25rem' }}>
+        <CompanionMessage
+          text={getPageContext(
+            companion.name,
+            'goals',
+            companion.mood,
+            {
+              allDone: goals.length > 0 && goals.every(g => g.completed === 1),
+              hasTasks: goals.some(g => g.type === 'daily' && g.completed === 0),
+            }
+          )}
+          type={goals.length > 0 && goals.every(g => g.completed === 1) ? 'celebration' : 'nudge'}
+          autoDismiss={0}
+        />
       </div>
 
       {/* ── Executive Metrics Summary Strip ── */}
@@ -606,11 +627,15 @@ const Goals = () => {
                                           </label>
 
                                           <div className="daily-task-badges-row">
-                                            {task.pomodoro_sessions_target > 0 && (
-                                              <span className="task-pomodoro-badge">
-                                                ⏱ {task.pomodoro_sessions_done || 0}/{task.pomodoro_sessions_target} sessions
-                                              </span>
-                                            )}
+                                            {task.pomodoro_sessions_target > 0 && (() => {
+                                              const rawTarget = task.pomodoro_sessions_target;
+                                              const targetMins = rawTarget < 10 ? rawTarget * 25 : rawTarget;
+                                              return (
+                                                <span className="task-pomodoro-badge">
+                                                  ⏱ {task.pomodoro_sessions_done || 0}/{targetMins} min
+                                                </span>
+                                              );
+                                            })()}
                                             
                                             {task.remind_at && (
                                               <span className="task-time-badge">
@@ -629,14 +654,15 @@ const Goals = () => {
                                               <span>Focus</span>
                                             </Link>
 
-                                            <div className="daily-task-input-group" title="Pomodoro Target Sessions">
+                                            <div className="daily-task-input-group" title="Target Focus Minutes (e.g. 50)">
                                               <span className="daily-task-input-icon">⏱</span>
                                               <input
                                                 type="number"
                                                 min="0"
-                                                max="10"
+                                                max="300"
+                                                step="5"
                                                 className="form-input daily-task-number-input"
-                                                value={task.pomodoro_sessions_target || 0}
+                                                value={task.pomodoro_sessions_target < 10 && task.pomodoro_sessions_target > 0 ? task.pomodoro_sessions_target * 25 : (task.pomodoro_sessions_target || 0)}
                                                 onChange={(e) => handlePomodoroTargetChange(task.id, e.target.value)}
                                               />
                                             </div>
@@ -725,9 +751,6 @@ const Goals = () => {
               <h2 className="section-heading-sm">Task Manager</h2>
               <p className="section-sub-text">Structured 3-step creation flow for Life Goals, Weekly Targets & Daily Tasks</p>
             </div>
-            <span className="pipeline-flow-hint">
-              Left to Right Workflow <ArrowRight size={14} />
-            </span>
           </div>
 
           <div className="goals-pipeline-container">

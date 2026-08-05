@@ -12,7 +12,7 @@ import { INTAKE_DOMAINS, INTAKE_SCALE } from '../utils/intakeQuestions';
 import { Target, CheckCircle2, ChevronRight, Sparkles, Calendar, User, Clock, Flame } from 'lucide-react';
 import mascotImg from '../assets/bondhu_mascot.png';
 
-const TOTAL_STEPS = 8;
+const TOTAL_STEPS = 9;
 
 export function Onboarding() {
   const { user, updateProfile } = useAuth();
@@ -20,8 +20,12 @@ export function Onboarding() {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
 
-  // States for Steps 1 & 2: Name, DOB, Gender
+  // States for Steps 1 & 2: Name, Companion Name
   const [name, setName] = useState(user ? user.name : '');
+  const [mascotName, setMascotName] = useState('Bondhu');
+  const [nameFocused, setNameFocused] = useState(false);
+
+  // Step 3: About You
   const [dob, setDob] = useState('');
   const [gender, setGender] = useState('Prefer not to say');
 
@@ -48,21 +52,27 @@ export function Onboarding() {
       updateProfile({ name: name.trim() });
       setStep(2);
     } else if (step === 2) {
+      // Persist companion name (non-blocking; default 'Bondhu' if left empty)
+      const finalName = mascotName.trim() || 'Bondhu';
+      setMascotName(finalName);
+      updateProfile({ mascot_name: finalName }).catch(() => {});
       setStep(3);
     } else if (step === 3) {
-      if (answers.includes(-1)) return;
       setStep(4);
     } else if (step === 4) {
+      if (answers.includes(-1)) return;
       setStep(5);
     } else if (step === 5) {
-      if (!lifeGoal.trim()) return;
       setStep(6);
     } else if (step === 6) {
-      if (!weeklyGoal.trim()) return;
+      if (!lifeGoal.trim()) return;
       setStep(7);
     } else if (step === 7) {
-      if (!dailyTask.trim()) return;
+      if (!weeklyGoal.trim()) return;
       setStep(8);
+    } else if (step === 8) {
+      if (!dailyTask.trim()) return;
+      setStep(9);
     }
   };
 
@@ -124,7 +134,7 @@ export function Onboarding() {
         console.warn('Intake profile save failed:', profileErr);
       }
 
-      // 4. Complete onboarding
+      // 4. Complete onboarding (mascot_name already saved in step 2)
       await updateProfile({ onboarding_complete: 1 });
       sessionStorage.setItem('justFinishedOnboarding', 'true');
 
@@ -185,8 +195,66 @@ export function Onboarding() {
           </div>
         )}
 
-        {/* STEP 2: About You (DOB + Gender) */}
+        {/* STEP 2: Name your companion */}
         {step === 2 && (
+          <div style={{ textAlign: 'center' }}>
+            <img
+              src={mascotImg}
+              alt="Your companion"
+              style={{
+                width: '100px',
+                height: '100px',
+                marginInline: 'auto',
+                marginBottom: '1.5rem',
+                animation: `float 3s ease-in-out infinite alternate${nameFocused ? ', companionHeadTilt 1s ease-in-out infinite alternate' : ''}`,
+                transition: 'transform 0.3s var(--ease-out)',
+                transform: nameFocused ? 'rotate(8deg)' : 'rotate(0deg)',
+              }}
+            />
+            <h2 style={{ fontSize: '1.8rem', fontWeight: 800, marginBottom: '0.5rem' }}>
+              Every friend needs a name
+            </h2>
+            <p style={{ color: 'var(--text-secondary)', maxWidth: '420px', marginInline: 'auto', marginBottom: '2rem', fontSize: '0.9rem', lineHeight: 1.6 }}>
+              This is your personal companion — they&apos;ll cheer you on, check in, and grow with
+              you. What would you like to call them?
+            </p>
+
+            <div
+              className="form-group"
+              style={{ maxWidth: '320px', marginInline: 'auto', textAlign: 'left', marginBottom: '2rem' }}
+            >
+              <label className="form-label" htmlFor="mascot-name-input">
+                Companion name
+              </label>
+              <input
+                type="text"
+                id="mascot-name-input"
+                className="form-input"
+                value={mascotName}
+                maxLength={40}
+                onChange={(e) => setMascotName(e.target.value)}
+                onFocus={() => setNameFocused(true)}
+                onBlur={() => setNameFocused(false)}
+                placeholder="e.g. Bondhu, Milo, Luna…"
+                style={{ textAlign: 'center', fontSize: '1.1rem', fontWeight: 600, letterSpacing: '0.01em' }}
+              />
+              <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: '0.4rem', display: 'block' }}>
+                Default is &quot;Bondhu&quot; (the Bangla word for friend). You can always change this later.
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <button className="btn btn-secondary" onClick={handlePrevStep}>Back</button>
+              <button className="btn btn-primary" style={{ gap: '0.5rem' }} onClick={handleNextStep}>
+                <span>Nice to meet you, {mascotName.trim() || 'Bondhu'}!</span>
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* STEP 3: About You (DOB + Gender) — was Step 2 */}
+        {step === 3 && (
           <div style={{ textAlign: 'center' }}>
             <div className="feature-icon-wrapper" style={{ backgroundColor: 'var(--primary-500)', marginInline: 'auto', marginBottom: '1.5rem', color: 'white' }}>
               <User size={24} />
@@ -237,8 +305,8 @@ export function Onboarding() {
           </div>
         )}
 
-        {/* STEP 3: Wellbeing Check-in */}
-        {step === 3 && (
+        {/* STEP 4: Wellbeing Check-in — was Step 3 */}
+        {step === 4 && (
           <div>
             <h2 style={{ fontSize: '1.6rem', fontWeight: 800, textAlign: 'center', marginBottom: '0.5rem' }}>
               Wellbeing Check-in
@@ -289,8 +357,8 @@ export function Onboarding() {
           </div>
         )}
 
-        {/* STEP 4: Initial Score Summary */}
-        {step === 4 && (
+        {/* STEP 5: Initial Score Summary — was Step 4 */}
+        {step === 5 && (
           <div style={{ textAlign: 'center' }}>
             <img 
               src={mascotImg} 
@@ -331,8 +399,8 @@ export function Onboarding() {
           </div>
         )}
 
-        {/* STEP 5: Set Your Life Goal */}
-        {step === 5 && (
+        {/* STEP 6: Set Your Life Goal — was Step 5 */}
+        {step === 6 && (
           <div style={{ textAlign: 'center' }}>
             <div className="feature-icon-wrapper" style={{ backgroundColor: 'var(--accent-400)', marginInline: 'auto', marginBottom: '1.5rem', color: 'white' }}>
               <Target size={24} />
@@ -372,8 +440,8 @@ export function Onboarding() {
           </div>
         )}
 
-        {/* STEP 6: Set a Weekly Goal */}
-        {step === 6 && (
+        {/* STEP 7: Set a Weekly Goal — was Step 6 */}
+        {step === 7 && (
           <div style={{ textAlign: 'center' }}>
             <div className="feature-icon-wrapper" style={{ backgroundColor: '#10b981', marginInline: 'auto', marginBottom: '1.5rem', color: 'white' }}>
               <Calendar size={24} />
@@ -413,8 +481,8 @@ export function Onboarding() {
           </div>
         )}
 
-        {/* STEP 7: Set a Daily Task + Pomodoro target */}
-        {step === 7 && (
+        {/* STEP 8: Set a Daily Task + Pomodoro target — was Step 7 */}
+        {step === 8 && (
           <div style={{ textAlign: 'center' }}>
             <div className="feature-icon-wrapper" style={{ backgroundColor: '#f59e0b', marginInline: 'auto', marginBottom: '1.5rem', color: 'white' }}>
               <Flame size={24} />
@@ -474,8 +542,8 @@ export function Onboarding() {
           </div>
         )}
 
-        {/* STEP 8: Broad intake — core wellbeing domains */}
-        {step === 8 && (
+        {/* STEP 9: Broad intake — core wellbeing domains — was Step 8 */}
+        {step === 9 && (
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
               <Sparkles size={20} color="var(--primary-500)" />

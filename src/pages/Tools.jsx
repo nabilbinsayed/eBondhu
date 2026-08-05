@@ -1,7 +1,11 @@
 import { Link } from 'react-router-dom';
 import { Timer, Wind, CircleDot, ArrowRight, Sparkles, HeartPulse, Brain, Zap, Headphones } from 'lucide-react';
+import { useCompanion } from '../context/CompanionContext';
+import { CompanionMessage } from '../components/CompanionMessage';
+import { getPageContext } from '../utils/companionDialogue';
 
 export function Tools() {
+  const companion = useCompanion();
   const tools = [
     {
       id: 'pomodoro',
@@ -71,7 +75,22 @@ export function Tools() {
         </div>
       </div>
 
-      {/* Tools Cards Grid */}
+      {/* Companion Message */}
+      <div style={{ marginBottom: '1.25rem' }}>
+        <CompanionMessage
+          text={getPageContext(
+            companion.name,
+            'tools',
+            companion.mood,
+            {
+              hasRecommendation: !!companion.recommendation,
+              recommendation: companion.recommendation?.copy,
+            }
+          )}
+          type="tip"
+          autoDismiss={0}
+        />
+      </div>
       <div 
         style={{ 
           display: 'grid', 

@@ -56,7 +56,8 @@ router.put('/api/goals/:id', authenticateToken, async (req, res) => {
     const newPomodoroTarget = pomodoro_sessions_target !== undefined ? Number(pomodoro_sessions_target) : (goal.pomodoro_sessions_target || 0);
     let newPomodoroDone = pomodoro_sessions_done !== undefined ? Number(pomodoro_sessions_done) : (goal.pomodoro_sessions_done || 0);
     if (increment_pomodoro_done) {
-      newPomodoroDone = (goal.pomodoro_sessions_done || 0) + (Number(increment_pomodoro_done) || 1);
+      const inc = Number(increment_pomodoro_done);
+      newPomodoroDone = (goal.pomodoro_sessions_done || 0) + (isNaN(inc) || inc <= 0 ? 1 : inc);
     }
 
     await db.run(

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Heart,
@@ -20,8 +20,27 @@ import {
   Clock
 } from 'lucide-react';
 import { getCategory } from '../utils/assessment';
+import { CompanionAvatar } from '../components/CompanionAvatar';
+
+const SPOTLIGHT_STATES = [
+  { id: 'happy', anim: 'bounce', quote: '"You\'re doing amazing! Let\'s celebrate this win together!"', label: 'Celebrating' },
+  { id: 'content', anim: 'breathe', quote: '"Peaceful and steady. A great day to build your habits."', label: 'Peaceful' },
+  { id: 'concerned', anim: 'think', quote: '"Heavy day? Take a breath. I\'m right here with you."', label: 'Empathetic' },
+  { id: 'sleepy', anim: 'sleep', quote: '"Getting late... time to wind down and rest for tomorrow."', label: 'Wind-Down' },
+];
 
 export function Landing() {
+  const [spotlightIdx, setSpotlightIdx] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSpotlightIdx(prev => (prev + 1) % SPOTLIGHT_STATES.length);
+    }, 3800);
+    return () => clearInterval(timer);
+  }, []);
+
+  const currentSpotlight = SPOTLIGHT_STATES[spotlightIdx];
+
   const [assessmentIndex, setAssessmentIndex] = useState(0);
   const [assessmentScore, setAssessmentScore] = useState(0);
   const [assessmentComplete, setAssessmentComplete] = useState(false);
@@ -98,14 +117,9 @@ export function Landing() {
       {/* Hero Section */}
       <section className="landing-hero container">
         <div className="fade-in-up landing-hero-inner">
-          <div className="hero-eyebrow">
-            <Sparkles size={14} />
-            <span>Your digital companion for everyday wellbeing</span>
-          </div>
-
           <h1 className="landing-hero-title">
             A calmer mind, <br />
-            <span className="gradient-text">built one day at a time.</span>
+            built one day at a time.
           </h1>
 
           <p className="landing-hero-subtitle">
@@ -270,42 +284,108 @@ export function Landing() {
                 </div>
               </div>
             ) : (
-              <div className="assessment-stage assessment-result">
-                <div className="result-badge">
-                  <Clock size={14} />
-                  <span>Completed in under a minute</span>
-                </div>
-                <h3 className="result-title">
-                  Your snapshot: <span className={`result-category-badge status-${getAssessmentCategory(assessmentScore).statusKey}`}>{getAssessmentCategory(assessmentScore).cat}</span>
-                </h3>
-                <p className="result-desc">
-                  {getAssessmentCategory(assessmentScore).desc}
-                </p>
-                <div className="result-score">
-                  <span className="result-score-value">{assessmentScore}</span>
-                  <span className="result-score-max">/ 20</span>
-                  <span className="result-score-divider" aria-hidden="true" />
-                  <span className="result-score-label">Total wellbeing score</span>
-                </div>
-                <div className="result-actions">
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => {
-                      setAssessmentIndex(0);
-                      setAssessmentScore(0);
-                      setAssessmentComplete(false);
-                    }}
-                  >
-                    Retake demo
-                  </button>
-                  <Link to="/login" className="btn btn-primary">
-                    <span>Save my profile</span>
-                    <ArrowRight size={16} />
-                  </Link>
-                </div>
-              </div>
+              (() => {
+                const cat = getAssessmentCategory(assessmentScore);
+                const moodMap = {
+                  'Thriving': 'happy',
+                  'Doing Well': 'content',
+                  'Managing': 'neutral',
+                  'Needs Attention': 'concerned',
+                  'Critical': 'worried'
+                };
+                const cMood = moodMap[cat.cat] || 'neutral';
+                const cAnim = cMood === 'happy' ? 'celebrate' : cMood === 'concerned' || cMood === 'worried' ? 'think' : 'breathe';
+                return (
+                  <div className="assessment-stage assessment-result" style={{ textAlign: 'center' }}>
+                    <CompanionAvatar
+                      size="lg"
+                      mood={cMood}
+                      animation={cAnim}
+                      glow={true}
+                      style={{ marginInline: 'auto', marginBottom: '1rem' }}
+                    />
+                    <div className="result-badge" style={{ marginInline: 'auto' }}>
+                      <Clock size={14} />
+                      <span>Completed in under a minute</span>
+                    </div>
+                    <h3 className="result-title">
+                      Your snapshot: <span className={`result-category-badge status-${cat.statusKey}`}>{cat.cat}</span>
+                    </h3>
+                    <p className="result-desc">
+                      {cat.desc}
+                    </p>
+                    <div className="result-score">
+                      <span className="result-score-value">{assessmentScore}</span>
+                      <span className="result-score-max">/ 20</span>
+                      <span className="result-score-divider" aria-hidden="true" />
+                      <span className="result-score-label">Total wellbeing score</span>
+                    </div>
+                    <div className="result-actions" style={{ justifyContent: 'center' }}>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => {
+                          setAssessmentIndex(0);
+                          setAssessmentScore(0);
+                          setAssessmentComplete(false);
+                        }}
+                      >
+                        Retake demo
+                      </button>
+                      <Link to="/login" className="btn btn-primary">
+                        <span>Save my profile</span>
+                        <ArrowRight size={16} />
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })()
             )}
+          </div>
+        </div>
+      </section>
+
+      {/* Companion Automated Spotlight Showcase */}
+      <section className="container landing-section">
+        <div className="companion-spotlight">
+          <div className="companion-spotlight-grid">
+            <div className="companion-spotlight-left">
+              <CompanionAvatar
+                size="hero"
+                mood={currentSpotlight.id}
+                animation={currentSpotlight.anim}
+                glow={true}
+              />
+              <div className="companion-spotlight-bubble">
+                <p>{currentSpotlight.quote}</p>
+              </div>
+            </div>
+            <div className="companion-spotlight-right">
+              <h2 className="section-title" style={{ fontSize: '1.9rem', marginBottom: '0.75rem', fontWeight: 700 }}>
+                Meet eBondhu, your 24/7 companion
+              </h2>
+              <p style={{ color: 'var(--text-secondary)', lineHeight: 1.65, fontSize: '0.95rem', marginBottom: '0.5rem' }}>
+                A personal companion who receives a custom name during onboarding, dynamically adapts to your mood check-ins, cheers your streak, and stays alongside you across every page.
+              </p>
+
+              {/* Automated state progress bar */}
+              <div className="companion-state-bar">
+                {SPOTLIGHT_STATES.map((st, i) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    className={`companion-state-step ${spotlightIdx === i ? 'is-active' : ''}`}
+                    onClick={() => setSpotlightIdx(i)}
+                    title={`Click to preview ${st.label} state`}
+                  >
+                    <div className="companion-state-track">
+                      <div className="companion-state-fill" />
+                    </div>
+                    <span className="companion-state-label">{st.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </section>

@@ -1536,7 +1536,7 @@
   height: 68px;
   object-fit: contain;
   flex-shrink: 0;
-  filter: drop-shadow(0 4px 10px rgba(13, 148, 136, 0.15));
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.08));
   animation: float 4s ease-in-out infinite alternate;
 }
 

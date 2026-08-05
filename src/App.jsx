@@ -2,6 +2,7 @@ import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { MentalStateProvider } from './context/MentalStateContext';
+import { CompanionProvider } from './context/CompanionContext';
 import { AuthGuard, OnboardingGuard } from './components/AuthGuard';
 import { AppLayout } from './components/AppLayout';
 import { AppSessionTelemetry } from './components/AppSessionTelemetry';
@@ -26,6 +27,7 @@ export function App() {
     <ThemeProvider>
       <AuthProvider>
         <MentalStateProvider>
+        <CompanionProvider>
           <AppSessionTelemetry />
           <HashRouter>
           <Routes>
@@ -77,6 +79,7 @@ export function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           </HashRouter>
+        </CompanionProvider>
         </MentalStateProvider>
       </AuthProvider>
     </ThemeProvider>

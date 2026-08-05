@@ -2,6 +2,9 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { api } from '../services/api';
 import { Play, Pause, RotateCcw, Award, Clock, Wind, ArrowLeft, Sparkles, CheckCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useCompanion } from '../context/CompanionContext';
+import { CompanionMessage } from '../components/CompanionMessage';
+import { getPageContext } from '../utils/companionDialogue';
 
 const PATTERNS = {
   '4-7-8': {
@@ -34,6 +37,7 @@ const PATTERNS = {
 };
 
 export function Breathing() {
+  const companion = useCompanion();
   const [patternKey, setPatternKey] = useState('4-7-8');
   const [active, setActive] = useState(false);
   const [phaseIdx, setPhaseIdx] = useState(0);
@@ -145,6 +149,22 @@ export function Breathing() {
           </p>
         </div>
       </div>
+
+      {/* Companion Message — hidden during active breathing */}
+      {!active && (
+        <div style={{ marginBlock: '1rem' }}>
+          <CompanionMessage
+            text={getPageContext(
+              companion.name,
+              'breathing',
+              companion.mood,
+              {}
+            )}
+            type="tip"
+            autoDismiss={0}
+          />
+        </div>
+      )}
 
       {/* Pattern Selector Pills */}
       <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBlock: '1.25rem' }}>

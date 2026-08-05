@@ -7,8 +7,12 @@ import { ProfilingPrompt } from '../components/ProfilingPrompt';
 import { EmaPrompt } from '../components/EmaPrompt';
 import Toast from '../components/Toast';
 import { api } from '../services/api';
+import { useCompanion } from '../context/CompanionContext';
+import { CompanionMessage } from '../components/CompanionMessage';
+import { getPageContext } from '../utils/companionDialogue';
 
 export function Pomodoro() {
+  const companion = useCompanion();
   const [searchParams] = useSearchParams();
   const urlGoalId = searchParams.get('goalId');
 
@@ -125,12 +129,12 @@ export function Pomodoro() {
 
       trackEvent('pomodoro_complete', { duration_min: currentWorkTime, minutes: currentWorkTime, mode: 'work', goal_id: selectedGoalId || null });
 
-      // Increment target in goal tree if goal selected
+      // Increment target in goal tree if goal selected (by actual minutes completed)
       if (selectedGoalId) {
-        api.put(`/api/goals/${selectedGoalId}`, { increment_pomodoro_done: 1 }).then(() => {
+        api.put(`/api/goals/${selectedGoalId}`, { increment_pomodoro_done: currentWorkTime }).then(() => {
           setDailyTasks(prev => prev.map(t => t.id === selectedGoalId ? {
             ...t,
-            pomodoro_sessions_done: (t.pomodoro_sessions_done || 0) + 1
+            pomodoro_sessions_done: (t.pomodoro_sessions_done || 0) + currentWorkTime
           } : t));
         }).catch(err => console.warn('Pomodoro increment failed:', err));
       }
@@ -213,6 +217,22 @@ export function Pomodoro() {
         </div>
       </div>
 
+      {/* Companion Message — hidden during active work focus to avoid distraction */}
+      {!(isActive && mode === 'work') && (
+        <div style={{ marginBottom: '1.25rem' }}>
+          <CompanionMessage
+            text={getPageContext(
+              companion.name,
+              'pomodoro',
+              companion.mood,
+              { phase: mode === 'work' ? 'ready' : 'break' }
+            )}
+            type={mode === 'work' ? 'tip' : 'celebration'}
+            autoDismiss={0}
+          />
+        </div>
+      )}
+
       {/* Focus Mode Goal Selector Bar */}
       {dailyTasks.length > 0 && (
         <div className="glass-card" style={{ padding: '0.85rem 1.25rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', background: 'var(--bg-surface)' }}>
@@ -233,14 +253,20 @@ export function Pomodoro() {
             </select>
           </div>
 
-          {selectedGoal && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', fontWeight: 600, color: 'var(--primary-600)', background: 'var(--primary-100)', padding: '0.35rem 0.85rem', borderRadius: 'var(--radius-full)' }}>
-              <CheckCircle2 size={16} />
-              <span>
-                {selectedGoal.pomodoro_sessions_done || 0} / {selectedGoal.pomodoro_sessions_target || 1} sessions completed
-              </span>
-            </div>
-          )}
+          {selectedGoal && (() => {
+            const done = selectedGoal.pomodoro_sessions_done || 0;
+            const rawTarget = selectedGoal.pomodoro_sessions_target || 0;
+            const target = rawTarget > 0 && rawTarget < 10 ? rawTarget * 25 : (rawTarget || 50);
+            const isDone = done >= target && target > 0;
+            return (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', fontWeight: 600, color: isDone ? 'var(--primary-600)' : 'var(--text-secondary)', background: isDone ? 'var(--primary-100)' : 'var(--glass-light)', padding: '0.35rem 0.85rem', borderRadius: 'var(--radius-full)' }}>
+                <CheckCircle2 size={16} />
+                <span>
+                  {done} / {target} min focus completed
+                </span>
+              </div>
+            );
+          })()}
         </div>
       )}
 

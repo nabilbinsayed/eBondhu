@@ -2,9 +2,10 @@ import { useContext, useState, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ThemeContext } from '../context/ThemeContext';
-import { MascotWidget } from './MascotWidget';
+import { CompanionAvatar } from './CompanionAvatar';
 import { CrisisModal } from './CrisisModal';
 import { StartupQuote } from './StartupQuote';
+import { useCompanion } from '../context/CompanionContext';
 import { api } from '../services/api';
 import {
   LayoutDashboard,
@@ -23,6 +24,7 @@ export function AppLayout() {
   const { user, token, logout } = useAuth();
   const { theme, toggleTheme } = useContext(ThemeContext);
   const navigate = useNavigate();
+  const companion = useCompanion();
 
   const [hasJournalToday, setHasJournalToday] = useState(true);
   const [showBanner, setShowBanner] = useState(false);
@@ -143,6 +145,25 @@ export function AppLayout() {
           </button>
         </div>
 
+        {/* Companion sidebar presence */}
+        {user && (
+          <Link
+            to="/dashboard"
+            className="sidebar-companion"
+            aria-label={`Go to dashboard — ${companion?.name ?? 'Bondhu'} is here`}
+            title={companion?.name ?? 'Bondhu'}
+            style={companion?.accentColor ? { '--companion-accent-color': companion.accentColor } : undefined}
+          >
+            <CompanionAvatar
+              size="sm"
+              mood={companion?.mood ?? 'neutral'}
+              animation={companion?.idleAnim?.replace('companion-anim-', '') || 'idle'}
+              glow={true}
+            />
+            <span className="sidebar-companion__name">{companion?.name ?? 'Bondhu'}</span>
+          </Link>
+        )}
+
         {user && (
           <div className="sidebar-profile">
             <img
@@ -160,8 +181,27 @@ export function AppLayout() {
 
       {/* 2. Mobile Top Header */}
       <header className="mobile-header">
-        <div className="sidebar-logo">
-          <span className="gradient-text">eBondhu</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          {/* Companion icon — small, links to dashboard */}
+          {user && (
+            <button
+              type="button"
+              className="mobile-companion-btn"
+              onClick={() => navigate('/dashboard')}
+              aria-label={`${companion?.name ?? 'Bondhu'} — tap to go to dashboard`}
+              style={companion?.accentColor ? { '--companion-accent-color': companion.accentColor } : undefined}
+            >
+              <CompanionAvatar
+                size="sm"
+                mood={companion?.mood ?? 'neutral'}
+                animation="idle"
+                glow={true}
+              />
+            </button>
+          )}
+          <div className="sidebar-logo">
+            <span className="gradient-text">eBondhu</span>
+          </div>
         </div>
 
         <div className="mobile-header-actions">
@@ -252,9 +292,8 @@ export function AppLayout() {
         <Outlet />
       </main>
 
-      {/* 5. Mascot, Crisis overlay, and once-per-day startup quote */}
+      {/* 5. Crisis overlay and once-per-day startup quote — MascotWidget removed */}
       <StartupQuote />
-      <MascotWidget />
       <CrisisModal />
     </div>
   );

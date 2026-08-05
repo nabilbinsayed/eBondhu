@@ -1050,88 +1050,265 @@ textarea.form-input,
   min-width: 120px;
 }
 
-/* ── Floating mascot ──────────────────────────────────────── */
-.mascot-widget-container {
-  position: fixed;
-  right: 1.25rem;
-  bottom: 1.25rem;
-  z-index: var(--z-mascot);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.5rem;
-  pointer-events: none;
-}
-
-.mascot-widget-container > * {
-  pointer-events: auto;
-}
-
-.mascot-speech-bubble {
-  max-width: 240px;
-  padding: 0.75rem 0.9rem;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: var(--text-primary);
-  background: var(--bg-elevated);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg) var(--radius-lg) 4px var(--radius-lg);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-  cursor: pointer;
-  animation: fadeInUp 0.3s var(--ease-out);
-}
-
-.mascot-img-wrapper {
-  width: 72px;
-  height: 72px;
+/* ── Companion avatar ─────────────────────────────────────── */
+.companion-avatar {
+  --companion-size: 56px;
+  width:  var(--companion-size);
+  height: var(--companion-size);
   border-radius: 50%;
-  background: var(--glass-medium);
-  border: 1px solid var(--glass-border);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  transition: transform var(--transition-fast), box-shadow var(--transition-base);
   overflow: hidden;
+  flex-shrink: 0;
+  position: relative;
 }
 
-.mascot-img-wrapper:hover {
-  transform: translateY(-3px) scale(1.04);
-  box-shadow: 0 14px 32px rgba(13, 148, 136, 0.25);
+.companion-avatar--sm   { --companion-size: 36px; }
+.companion-avatar--md   { --companion-size: 56px; }
+.companion-avatar--lg   { --companion-size: 72px; }
+.companion-avatar--hero { --companion-size: 96px; }
+
+/* Remove default button chrome when used as interactive element */
+.companion-avatar--interactive {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
 }
 
-.mascot-img {
-  width: 58px;
-  height: 58px;
+.companion-img {
+  width:  90%;
+  height: 90%;
   object-fit: contain;
+  display: block;
+  /* Default transition for mood transform changes */
+  transition: transform var(--transition-base), filter var(--transition-base);
+  will-change: transform;
 }
 
-@media (max-width: 768px) {
-  .mascot-widget-container {
-    right: 0.75rem;
-    bottom: calc(var(--mobile-nav-height) + 0.65rem);
-    /* Ensure the bubble never causes horizontal overflow */
-    max-width: calc(100vw - 1.5rem);
-  }
+/* ── Mood transforms ─────────────────────────────────────── */
+.companion-mood--happy    .companion-img { transform: rotate(-3deg) scale(1.04); filter: brightness(1.06) saturate(1.12); }
+.companion-mood--content  .companion-img { transform: rotate(0deg)  scale(1.01); filter: brightness(1.02); }
+.companion-mood--neutral  .companion-img { transform: rotate(0deg)  scale(1.00); }
+.companion-mood--concerned .companion-img { transform: rotate(3deg) translateY(2px) scale(0.98); filter: brightness(0.95) saturate(0.88); }
+.companion-mood--worried  .companion-img { transform: rotate(5deg) translateY(3px) scale(0.96); filter: brightness(0.90) saturate(0.82) hue-rotate(-5deg); }
 
-  .mascot-img-wrapper {
-    width: 58px;
-    height: 58px;
-  }
-
-  .mascot-img {
-    width: 46px;
-    height: 46px;
-  }
-
-  .mascot-speech-bubble {
-    /* On narrow screens, limit to avoid overflowing left edge */
-    max-width: min(200px, calc(100vw - 5rem));
-    font-size: 0.75rem;
-    word-break: break-word;
+/* ── Hover & press (only on interactive, only on pointer devices) ── */
+@media (hover: hover) and (pointer: fine) {
+  .companion-avatar--interactive:hover .companion-img {
+    transform: translateY(-2px) scale(1.05) !important;
+    filter: brightness(1.05);
   }
 }
+
+.companion-avatar--interactive:active .companion-img {
+  transform: scale(0.95) !important;
+  transition: transform 100ms ease-out;
+}
+
+/* ── Companion avatar ring ────────────────────────────────── */
+.companion-glow {
+  box-shadow: 0 0 0 2px var(--companion-accent-color, rgba(13, 148, 136, 0.25)),
+              0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+/* ── Idle animations ─────────────────────────────────────── */
+
+/* Gentle float breathing (default) */
+@keyframes companion-breathe-kf {
+  0%, 100% { transform: translateY(0px) scale(1.00); }
+  50%       { transform: translateY(-3px) scale(1.01); }
+}
+.companion-anim-breathe {
+  animation: companion-breathe-kf 3.5s ease-in-out infinite;
+}
+
+/* Happy bounce */
+@keyframes companion-bounce-kf {
+  0%, 100% { transform: translateY(0px) rotate(-3deg) scale(1.04); }
+  30%       { transform: translateY(-5px) rotate(-3deg) scale(1.06); }
+  60%       { transform: translateY(-2px) rotate(-3deg) scale(1.04); }
+}
+.companion-anim-bounce {
+  animation: companion-bounce-kf 2.4s ease-in-out infinite;
+}
+
+/* Celebration — single burst then settles */
+@keyframes companion-celebrate-kf {
+  0%   { transform: translateY(0) rotate(0)      scale(1.00); }
+  20%  { transform: translateY(-10px) rotate(-5deg) scale(1.1); }
+  40%  { transform: translateY(-6px)  rotate(5deg)  scale(1.08); }
+  60%  { transform: translateY(-3px)  rotate(-2deg) scale(1.04); }
+  80%  { transform: translateY(-1px)  rotate(1deg)  scale(1.01); }
+  100% { transform: translateY(0)  rotate(0)      scale(1.00); }
+}
+.companion-anim-celebrate {
+  animation: companion-celebrate-kf 0.8s var(--ease-spring) both;
+}
+
+/* Wave — friendly head tilt */
+@keyframes companion-wave-kf {
+  0%, 100% { transform: rotate(0deg); }
+  20%       { transform: rotate(-8deg) scale(1.02); }
+  50%       { transform: rotate(6deg); }
+  80%       { transform: rotate(-4deg); }
+}
+.companion-anim-wave {
+  animation: companion-wave-kf 1.2s var(--ease-out) both;
+}
+
+/* Thinking — slow deliberate tilt */
+@keyframes companion-think-kf {
+  0%, 100% { transform: rotate(0deg); }
+  40%       { transform: rotate(8deg) translateY(2px); }
+  70%       { transform: rotate(6deg) translateY(2px); }
+}
+.companion-anim-think {
+  animation: companion-think-kf 3s ease-in-out infinite;
+}
+
+/* Sleepy — very slow breathing + slight droop */
+@keyframes companion-sleep-kf {
+  0%, 100% { transform: rotate(3deg) scale(0.98) translateY(1px); filter: brightness(0.92) saturate(0.8); }
+  50%       { transform: rotate(4deg) scale(1.00) translateY(0px); filter: brightness(0.94) saturate(0.85); }
+}
+.companion-anim-sleep {
+  animation: companion-sleep-kf 5s ease-in-out infinite;
+}
+
+/* ── Reduced motion: replace all movement with fade ──────── */
+@media (prefers-reduced-motion: reduce) {
+  .companion-anim-breathe,
+  .companion-anim-bounce,
+  .companion-anim-celebrate,
+  .companion-anim-wave,
+  .companion-anim-think,
+  .companion-anim-sleep {
+    animation: none;
+  }
+  .companion-glow { animation: none; }
+  .companion-img  { transition: opacity 200ms ease; }
+}
+
+/* ── Companion message card ───────────────────────────────── */
+.companion-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  position: relative;
+  overflow: hidden;
+  /* Left accent bar */
+  border-left: 3px solid var(--companion-type-accent, var(--primary-400));
+}
+
+/* type-specific accent colours */
+.companion-message--greeting    { --companion-type-accent: var(--primary-400); }
+.companion-message--tip         { --companion-type-accent: var(--primary-300); }
+.companion-message--nudge       { --companion-type-accent: var(--accent-400); }
+.companion-message--celebration { --companion-type-accent: #a3e635; }
+
+.companion-message__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.companion-message__text {
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+}
+
+.companion-message__action {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--primary-400);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+  align-self: flex-start;
+}
+.companion-message__action:hover { color: var(--primary-300); }
+
+.companion-message__dismiss {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: color var(--transition-fast);
+  align-self: flex-start;
+  margin-top: 1px;
+}
+.companion-message__dismiss:hover { color: var(--text-primary); }
+
+/* ── Message enter / exit animations ─────────────────────── */
+@keyframes msgSlideIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes msgFadeOut {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+.companion-message--enter { animation: msgSlideIn 250ms var(--ease-out) both; }
+.companion-message--exit  { animation: msgFadeOut 200ms ease forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .companion-message--enter,
+  .companion-message--exit { animation: none; }
+}
+
+/* ── Sidebar companion presence ───────────────────────────── */
+.sidebar-companion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.75rem 0.5rem;
+  border-top: 1px solid var(--glass-border);
+  cursor: pointer;
+  text-decoration: none;
+  transition: opacity var(--transition-fast);
+}
+.sidebar-companion:hover { opacity: 0.85; }
+
+.sidebar-companion__name {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+/* ── Mobile header companion icon ────────────────────────── */
+.mobile-companion-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: transform var(--transition-fast);
+}
+.mobile-companion-btn:hover { transform: scale(1.08); }
+.mobile-companion-btn:active { transform: scale(0.94); }
+
 
 /* ── Muted text helper (Insights etc.) ────────────────────── */
 .muted {
@@ -1229,8 +1406,8 @@ textarea.form-input,
 .goal-header:focus-visible,
 .weekly-goal-header:focus-visible,
 .journal-list-item:focus-visible,
-.mascot-speech-bubble:focus-visible,
-.mascot-img-wrapper:focus-visible,
+.companion-avatar--interactive:focus-visible,
+.companion-message__dismiss:focus-visible,
 .assessment-option:focus-visible,
 .mood-tile:focus-visible,
 .range-toggle__btn:focus-visible,
