@@ -21,7 +21,8 @@ const { computeDailyRecord, rollupAllUsers, scheduleNightly } = dailyRollup;
 const crypto = require('crypto');
 const { authenticateToken, requireAdmin } = require('../middleware/auth');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'ebondhu-secret-key-for-university-project';
+const IS_PROD = process.env.NODE_ENV === 'production';
+const JWT_SECRET = process.env.JWT_SECRET || (!IS_PROD ? 'ebondhu-secret-key-for-university-project' : null);
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 // ponytail: pbkdf2 with 1000 iterations via stdlib crypto. Upgrade to scrypt/argon2 if targeted by high-volume auth attacks.
@@ -164,6 +165,10 @@ router.post('/api/auth/google', async (req, res) => {
 
 // Developer/Guest Login Endpoint
 router.post('/api/auth/developer', async (req, res) => {
+  if (IS_PROD && !process.env.ALLOW_DEV_LOGIN) {
+    return res.status(403).json({ error: 'Developer login is disabled in production' });
+  }
+
   const { name, email } = req.body;
   if (!name || !email) {
     return res.status(400).json({ error: 'Name and email are required for developer sign-in' });

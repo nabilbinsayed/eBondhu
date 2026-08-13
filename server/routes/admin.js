@@ -2,11 +2,11 @@ const express = require('express');
 const router = express.Router();
 const { getDatabaseConnection } = require('../db');
 const { rollupAllUsers } = require('../jobs/dailyRollup');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, requireAdmin } = require('../middleware/auth');
 
 // One-shot roll-up trigger (manual). Useful for the demo admin and for
 // backfilling a few days of missed runs.
-router.post('/api/admin/rollup', authenticateToken, async (req, res) => {
+router.post('/api/admin/rollup', authenticateToken, requireAdmin, async (req, res) => {
   try {
     const db = await getDatabaseConnection();
     const forDate = req.body && req.body.forDate ? new Date(req.body.forDate) : new Date(Date.now() - 24 * 60 * 60 * 1000);

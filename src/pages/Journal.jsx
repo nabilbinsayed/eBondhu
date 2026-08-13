@@ -425,7 +425,7 @@ ${content || '_This entry is blank._'}
                     className={`journal-list-item ${selectedId === entry.id ? 'active' : ''}`}
                     onClick={() => handleSelectEntry(entry)}
                     aria-current={selectedId === entry.id ? 'true' : undefined}
-                    style={{ width: '100%', textStyle: 'inherit', textAlign: 'left', background: 'none', border: 'none' }}
+                    style={{ width: '100%', textAlign: 'left', background: 'none', border: 'none' }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -443,7 +443,7 @@ ${content || '_This entry is blank._'}
                       </div>
                     </div>
 
-                    <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.5rem', whiteSpace: 'nowrap', overflow: 'hidden', textBounding: 'ellipsis', textOverflow: 'ellipsis' }}>
+                    <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.5rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {entry.content ? entry.content.substring(0, 40) + '...' : (hasGratitude ? 'Gratitude note logged' : 'Empty entry...')}
                     </p>
                   </button>

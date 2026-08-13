@@ -29,6 +29,9 @@ async function request(method, path, body, options = {}) {
 
   if (res.status === 401 || res.status === 403) {
     clearToken();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('ebondhu-auth-unauthorized', { detail: { status: res.status } }));
+    }
     const err = new Error('Authentication required');
     err.status = res.status;
     throw err;

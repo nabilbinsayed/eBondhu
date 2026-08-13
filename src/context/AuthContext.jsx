@@ -39,6 +39,16 @@ export function AuthProvider({ children }) {
     loadProfile();
   }, [token, setTheme]);
 
+  // Listen for unauthorized 401/403 events from api.js to sync state
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setToken(null);
+      setUser(null);
+    };
+    window.addEventListener('ebondhu-auth-unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('ebondhu-auth-unauthorized', handleUnauthorized);
+  }, []);
+
   // Standard Email/Password Login
   const login = async (email, password) => {
     setLoading(true);

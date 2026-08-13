@@ -58,7 +58,7 @@ router.post('/api/events', authenticateToken, async (req, res) => {
 });
 
 // Admin: per-event-type counts for the last N days.
-router.get('/api/events/stats', authenticateToken, async (req, res) => {
+router.get('/api/events/stats', authenticateToken, requireAdmin, async (req, res) => {
   try {
     const since = Math.max(1, Math.min(365, parseInt(req.query.days, 10) || 30));
     const db = await getDatabaseConnection();

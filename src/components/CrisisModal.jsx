@@ -32,6 +32,14 @@ export function CrisisModal() {
 
   useEffect(() => {
     if (!isOpen) loggedRef.current = false;
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
   }, [isOpen]);
 
   useEffect(() => {

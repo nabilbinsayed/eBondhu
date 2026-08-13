@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useMentalState } from '../context/MentalStateContext';
 import { api } from '../services/api';
@@ -72,6 +73,7 @@ function formatToday() {
 }
 
 export function Dashboard() {
+  const navigate = useNavigate();
   const { user, token } = useAuth();
   const mental = useMentalState();
   const companion = useCompanion();
@@ -245,7 +247,7 @@ export function Dashboard() {
     return last7Days;
   }, [assessments]);
 
-  const tasksCompletedToday = useMemo(() => {
+  const checkinsCompletedToday = useMemo(() => {
     const todayStr = new Date().toDateString();
     return assessments.filter(a => new Date(a.date).toDateString() === todayStr).length;
   }, [assessments]);
@@ -328,7 +330,7 @@ export function Dashboard() {
             <CheckSquare size={18} />
           </div>
           <div className="metric-card-body">
-            <span className="metric-card-value">{tasksCompletedToday}</span>
+            <span className="metric-card-value">{checkinsCompletedToday}</span>
             <span className="metric-card-label">Check-ins today</span>
           </div>
         </div>
@@ -527,7 +529,7 @@ export function Dashboard() {
                 <button
                   type="button"
                   className="task-empty-link"
-                  onClick={() => (window.location.hash = '#/goals')}
+                  onClick={() => navigate('/goals')}
                 >
                   <PlusCircle size={14} />
                   <span>Add a goal</span>
@@ -543,10 +545,7 @@ export function Dashboard() {
         <div 
           className="modal-overlay" 
           onClick={() => setQuickMoodOpen(false)}
-          role="button"
-          tabIndex={-1}
-          aria-label="Close mood check-in"
-          onKeyDown={(e) => e.key === 'Escape' && setQuickMoodOpen(false)}
+          aria-hidden="true"
         >
           <div
             className="glass-card modal-card"

@@ -38,6 +38,7 @@ async function loadTodayCheckins(db, userId) {
 router.get('/api/insights/summary', authenticateToken, async (req, res) => {
   try {
     const db = await getDatabaseConnection();
+    const cutoff90Days = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
     const [assessments, goals, journals, gratitude, profile, checkins30, todayCheckins, journalEntries, events, dailyRecords] = await Promise.all([
       db.all('SELECT * FROM assessments WHERE user_id = ? ORDER BY date ASC', [req.user.id]),
       db.all('SELECT * FROM goals WHERE user_id = ?', [req.user.id]),
@@ -50,7 +51,7 @@ router.get('/api/insights/summary', authenticateToken, async (req, res) => {
       ),
       loadTodayCheckins(db, req.user.id),
       db.all('SELECT * FROM journal_entries WHERE user_id = ?', [req.user.id]).catch(() => []),
-      db.all('SELECT * FROM events WHERE user_id = ? AND event_type IN ("meditation_complete", "pomodoro_complete", "focus_minutes_logged", "soundscapes_complete")', [req.user.id]).catch(() => []),
+      db.all('SELECT * FROM events WHERE user_id = ? AND (server_ts >= ? OR client_ts >= ?) AND event_type IN ("meditation_complete", "pomodoro_complete", "focus_minutes_logged", "soundscapes_complete")', [req.user.id, cutoff90Days, cutoff90Days]).catch(() => []),
       db.all('SELECT * FROM daily_unified_record WHERE user_id = ? ORDER BY date ASC', [req.user.id]).catch(() => [])
     ]);
 
@@ -334,7 +335,7 @@ router.post('/api/crisis', authenticateToken, async (req, res) => {
 });
 
 // Demo-only admin view: returns the 50 most recent crisis events across all users.
-router.get('/api/admin/crises', authenticateToken, async (req, res) => {
+router.get('/api/admin/crises', authenticateToken, requireAdmin, async (req, res) => {
   try {
     const db = await getDatabaseConnection();
     const rows = await db.all(
@@ -415,7 +416,7 @@ router.get('/api/insights/export', authenticateToken, async (req, res) => {
 });
 
 // Admin: most recent wellness states across all users.
-router.get('/api/admin/wellness-states', authenticateToken, async (_req, res) => {
+router.get('/api/admin/wellness-states', authenticateToken, requireAdmin, async (_req, res) => {
   try {
     const db = await getDatabaseConnection();
     const rows = await db.all(
