@@ -32,8 +32,7 @@ Combining **adaptive micro-checkins**, **clinical psychometric stress tracking (
 
 For complete, in-depth documentation covering system design, relational database schemas, adaptive intake algorithms, state inference mechanics, and REST API contracts, consult:
 
-👉 **[SYSTEM_OVERVIEW.md](SYSTEM_OVERVIEW.md)** — Complete Technical Architecture & Specification  
-👉 **[plans/README.md](plans/README.md)** — Implementation Audit & Refactoring Plans (Plans 001–025)
+👉 **[SYSTEM_OVERVIEW.md](SYSTEM_OVERVIEW.md)** — Complete Technical Architecture & Specification Guide
 
 ---
 
@@ -107,9 +106,6 @@ eBondhu/
 ├── SYSTEM_OVERVIEW.md          # Full technical architecture & algorithms specification
 ├── index.html                  # Vite SPA entry point
 ├── package.json                # Client dependencies & scripts
-├── plans/                      # Self-contained refactoring plans (001–025)
-│   ├── README.md               # Master execution index & status table
-│   └── 018-025-*.md            # Production hardening & security plans
 ├── public/                     # Static assets & icons
 ├── src/                        # React Frontend Source
 │   ├── components/             # UI components (Mascot, DailyCheckin, CrisisModal)
