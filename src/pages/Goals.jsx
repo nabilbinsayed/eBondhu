@@ -435,7 +435,7 @@ const Goals = () => {
           </div>
           <div className="goals-metric-content">
             <span className="goals-metric-value">{lifeGoals.length}</span>
-            <span className="goals-metric-label">Life Goals</span>
+            <span className="goals-metric-label">Long Term Goals</span>
           </div>
         </div>
 
@@ -477,7 +477,7 @@ const Goals = () => {
         <div className="section-header-row">
           <div>
             <h2 className="section-heading-sm">Your Goal Hierarchy</h2>
-            <p className="section-sub-text">Interactive breakdown of your life goals and daily checklists</p>
+            <p className="section-sub-text">Interactive breakdown of your long term goals and daily checklists</p>
           </div>
           {lifeGoals.length > 0 && (
             <span className="goals-count-badge">
@@ -525,7 +525,7 @@ const Goals = () => {
                       </span>
                       <span className="goal-type-badge goal-type-badge--life">
                         <Crosshair size={13} />
-                        <span>Life Goal</span>
+                        <span>Long Term Goal</span>
                       </span>
                       <h3 className="life-goal-title">{lg.title}</h3>
                     </div>
@@ -546,7 +546,7 @@ const Goals = () => {
                         type="button"
                         className="goal-delete-btn" 
                         onClick={(e) => handleDeleteGoal(lg.id, e)}
-                        aria-label={`Delete life goal: ${lg.title}`}
+                        aria-label={`Delete long term goal: ${lg.title}`}
                         title="Delete Goal"
                       >
                         <Trash2 size={14} />
@@ -721,7 +721,7 @@ const Goals = () => {
                         })
                       ) : (
                         <div className="weekly-empty-state">
-                          <p>No weekly targets defined for this life goal. Use the Task Manager below or builder to create one!</p>
+                          <p>No weekly targets defined for this long term goal. Use the Task Manager below or builder to create one!</p>
                         </div>
                       )}
                     </div>
@@ -737,7 +737,7 @@ const Goals = () => {
             </div>
             <h3>Your goal hierarchy is currently empty</h3>
             <p>
-              Build your first Life Goal using the Task Manager below to start structuring your ambitions into weekly targets and daily focus tasks.
+              Build your first Long Term Goal using the Task Manager below to start structuring your ambitions into weekly targets and daily focus tasks.
             </p>
           </div>
         )}
@@ -749,7 +749,7 @@ const Goals = () => {
           <div className="section-header-row">
             <div>
               <h2 className="section-heading-sm">Task Manager</h2>
-              <p className="section-sub-text">Structured 3-step creation flow for Life Goals, Weekly Targets & Daily Tasks</p>
+              <p className="section-sub-text">Structured 3-step creation flow for Long Term Goals, Weekly Targets & Daily Tasks</p>
             </div>
           </div>
 
@@ -759,7 +759,7 @@ const Goals = () => {
               <div className="pipeline-step-header">
                 <div className="pipeline-step-badge">01</div>
                 <div>
-                  <h3 className="pipeline-step-title">Create Life Goal</h3>
+                  <h3 className="pipeline-step-title">Create Long Term Goal</h3>
                   <span className="pipeline-step-desc">Long-term vision & purpose</span>
                 </div>
               </div>
@@ -809,7 +809,7 @@ const Goals = () => {
 
                 <button type="submit" className="btn pipeline-submit-btn" disabled={!newLifeGoal.trim()}>
                   <Plus size={16} />
-                  <span>Create Life Goal</span>
+                  <span>Create Long Term Goal</span>
                 </button>
               </form>
             </div>
@@ -835,11 +835,11 @@ const Goals = () => {
 
               <form onSubmit={handleAddWeeklyGoal} className="pipeline-step-form">
                 <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="pipeline-form-label">Parent Life Goal</label>
+                  <label className="pipeline-form-label">Parent Long Term Goal</label>
                   <CustomSelect
                     value={selectedLifeGoalId}
                     onChange={(val) => setSelectedLifeGoalId(val)}
-                    placeholder="Select Parent Life Goal"
+                    placeholder="Select Parent Long Term Goal"
                     options={lifeGoals.map(lg => ({ value: lg.id, label: lg.title }))}
                   />
                 </div>

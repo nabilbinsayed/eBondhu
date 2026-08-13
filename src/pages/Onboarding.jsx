@@ -399,19 +399,19 @@ export function Onboarding() {
           </div>
         )}
 
-        {/* STEP 6: Set Your Life Goal — was Step 5 */}
+        {/* STEP 6: Set Your Long Term Goal — was Step 5 */}
         {step === 6 && (
           <div style={{ textAlign: 'center' }}>
             <div className="feature-icon-wrapper" style={{ backgroundColor: 'var(--accent-400)', marginInline: 'auto', marginBottom: '1.5rem', color: 'white' }}>
               <Target size={24} />
             </div>
-            <h2 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '0.5rem' }}>Set Your Life Goal</h2>
+            <h2 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '0.5rem' }}>Set Your Long Term Goal</h2>
             <p style={{ color: 'var(--text-secondary)', maxWidth: '480px', marginInline: 'auto', marginBottom: '2rem', fontSize: '0.9rem' }}>
               eBondhu connects daily actions to your overarching aspirations. We've pre-filled an exemplary goal below—click continue to accept it or edit it in place.
             </p>
 
             <div className="form-group" style={{ maxWidth: '440px', marginInline: 'auto', textAlign: 'left', marginBottom: '2.5rem' }}>
-              <label className="form-label" htmlFor="life-goal-input">Your Life Goal</label>
+              <label className="form-label" htmlFor="life-goal-input">Your Long Term Goal</label>
               <input 
                 type="text" 
                 id="life-goal-input" 
@@ -448,7 +448,7 @@ export function Onboarding() {
             </div>
             <h2 style={{ fontSize: '1.6rem', fontWeight: 800, marginBottom: '0.5rem' }}>Set a Weekly Goal</h2>
             <p style={{ color: 'var(--text-secondary)', maxWidth: '480px', marginInline: 'auto', marginBottom: '2rem', fontSize: '0.9rem' }}>
-              Weekly goals bridge long-term ambitions and daily work. What milestone will you aim for this week under your life goal?
+              Weekly goals bridge long-term ambitions and daily work. What milestone will you aim for this week under your long-term goal?
             </p>
 
             <div className="form-group" style={{ maxWidth: '440px', marginInline: 'auto', textAlign: 'left', marginBottom: '2.5rem' }}>

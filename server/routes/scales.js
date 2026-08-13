@@ -5,6 +5,7 @@ const adapter = require('../db/adapter');
 const telemetry = require('../lib/telemetry');
 const dailyRollup = require('../jobs/dailyRollup');
 const scales = require('../scales');
+const profilingQueue = require('../lib/profilingQueue');
 const { recordEvent } = telemetry;
 const { computeDailyRecord } = dailyRollup;
 const { authenticateToken } = require('../middleware/auth');

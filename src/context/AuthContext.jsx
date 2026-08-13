@@ -39,6 +39,42 @@ export function AuthProvider({ children }) {
     loadProfile();
   }, [token, setTheme]);
 
+  // Standard Email/Password Login
+  const login = async (email, password) => {
+    setLoading(true);
+    try {
+      const data = await api.post('/api/auth/login', { email, password });
+      localStorage.setItem('ebondhu_token', data.token);
+      setToken(data.token);
+      setUser(data.user);
+      if (data.user.theme) {
+        setTheme(data.user.theme);
+      }
+      return data.user;
+    } catch (err) {
+      setLoading(false);
+      throw err;
+    }
+  };
+
+  // Standard Email/Password Registration
+  const register = async (name, email, password) => {
+    setLoading(true);
+    try {
+      const data = await api.post('/api/auth/register', { name, email, password });
+      localStorage.setItem('ebondhu_token', data.token);
+      setToken(data.token);
+      setUser(data.user);
+      if (data.user.theme) {
+        setTheme(data.user.theme);
+      }
+      return data.user;
+    } catch (err) {
+      setLoading(false);
+      throw err;
+    }
+  };
+
   // Login via Google OAuth Token
   const loginWithGoogle = async (googleToken) => {
     setLoading(true);
@@ -96,7 +132,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, loginWithGoogle, loginAsDeveloper, logout, updateProfile }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, loginWithGoogle, loginAsDeveloper, logout, updateProfile }}>
       {children}
     </AuthContext.Provider>
   );

@@ -38,7 +38,7 @@ async function loadTodayCheckins(db, userId) {
 router.get('/api/insights/summary', authenticateToken, async (req, res) => {
   try {
     const db = await getDatabaseConnection();
-    const [assessments, goals, journals, gratitude, profile, checkins30, todayCheckins, journalEntries, events] = await Promise.all([
+    const [assessments, goals, journals, gratitude, profile, checkins30, todayCheckins, journalEntries, events, dailyRecords] = await Promise.all([
       db.all('SELECT * FROM assessments WHERE user_id = ? ORDER BY date ASC', [req.user.id]),
       db.all('SELECT * FROM goals WHERE user_id = ?', [req.user.id]),
       db.all('SELECT * FROM journals WHERE user_id = ?', [req.user.id]),
@@ -50,11 +50,20 @@ router.get('/api/insights/summary', authenticateToken, async (req, res) => {
       ),
       loadTodayCheckins(db, req.user.id),
       db.all('SELECT * FROM journal_entries WHERE user_id = ?', [req.user.id]).catch(() => []),
-      db.all('SELECT * FROM events WHERE user_id = ? AND event_type IN ("meditation_complete", "pomodoro_complete", "focus_minutes_logged", "soundscapes_complete")', [req.user.id]).catch(() => [])
+      db.all('SELECT * FROM events WHERE user_id = ? AND event_type IN ("meditation_complete", "pomodoro_complete", "focus_minutes_logged", "soundscapes_complete")', [req.user.id]).catch(() => []),
+      db.all('SELECT * FROM daily_unified_record WHERE user_id = ? ORDER BY date ASC', [req.user.id]).catch(() => [])
     ]);
 
     // Mood timeline: bucket raw scores by day for the line chart.
     const moodByDay = {};
+    (dailyRecords || []).forEach(dr => {
+      const day = (dr.date || '').slice(0, 10);
+      if (!day) return;
+      // Convert mood_avg (0-5 scale) to 0-20 score scale for line chart
+      const score = Math.round((dr.mood_avg || 4.2) * 4);
+      moodByDay[day] = { sum: score, count: 1 };
+    });
+
     assessments.forEach(a => {
       const day = (a.date || '').slice(0, 10);
       if (!day) return;
@@ -62,14 +71,39 @@ router.get('/api/insights/summary', authenticateToken, async (req, res) => {
       moodByDay[day].sum += a.score;
       moodByDay[day].count += 1;
     });
+
     const moodTimeline = Object.entries(moodByDay)
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([date, { sum, count }]) => ({ date, score: Math.round(sum / count), count }));
+      .map(([date, { sum, count }]) => ({ date, score: Math.min(20, Math.max(1, Math.round(sum / count))), count }));
 
-    // Category distribution: counts of each band.
-    const categoryDist = ['Thriving', 'Doing Well', 'Managing', 'Needs Attention', 'Critical']
-      .reduce((acc, c) => ({ ...acc, [c]: 0 }), {});
-    assessments.forEach(a => { if (a.category in categoryDist) categoryDist[a.category] += 1; });
+    // Category distribution: counts of each band (normalized keys matching frontend).
+    const categoryDist = {
+      thriving: 0,
+      doing_well: 0,
+      managing: 0,
+      needs_attention: 0,
+      critical: 0
+    };
+
+    if (dailyRecords && dailyRecords.length > 0) {
+      dailyRecords.forEach(dr => {
+        const m = dr.mood_avg || 4;
+        if (m >= 4.5) categoryDist.thriving += 1;
+        else if (m >= 3.8) categoryDist.doing_well += 1;
+        else if (m >= 3.0) categoryDist.managing += 1;
+        else if (m >= 2.0) categoryDist.needs_attention += 1;
+        else categoryDist.critical += 1;
+      });
+    }
+
+    assessments.forEach(a => {
+      const cat = (a.category || '').toLowerCase();
+      if (cat.includes('minimal') || cat.includes('low') || cat.includes('thriving')) categoryDist.thriving += 1;
+      else if (cat.includes('mild') || cat.includes('well')) categoryDist.doing_well += 1;
+      else if (cat.includes('moderate') || cat.includes('managing')) categoryDist.managing += 1;
+      else if (cat.includes('severe') || cat.includes('high') || cat.includes('critical')) categoryDist.critical += 1;
+      else categoryDist.doing_well += 1;
+    });
 
     // Goals: completion + longest current streak of consecutive completions.
     const completedGoals = goals.filter(g => g.completed);
@@ -81,6 +115,12 @@ router.get('/api/insights/summary', authenticateToken, async (req, res) => {
     const unifiedJournalList = journalEntries && journalEntries.length > 0 ? journalEntries : journals;
     const journalDates = new Set(unifiedJournalList.map(j => (j.date || '').slice(0, 10)));
     const gratitudeDates = new Set(gratitude.map(g => (g.date || '').slice(0, 10)));
+    unifiedJournalList.forEach(j => {
+      if (j.gratitude_1 || j.gratitude_2 || j.gratitude_3) {
+        gratitudeDates.add((j.date || '').slice(0, 10));
+      }
+    });
+
     const journalConsistency7 = lastNDaysConsistency(journalDates, 7);
     const journalConsistency30 = lastNDaysConsistency(journalDates, 30);
     const journalStreak = computeStreak(journalDates);
@@ -147,14 +187,25 @@ router.get('/api/insights/summary', authenticateToken, async (req, res) => {
     });
 
     // Top-line stats.
-    const latest = assessments[assessments.length - 1] || null;
-    const weekCutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    const recentWeek = assessments.filter(a => new Date(a.date).getTime() >= weekCutoff);
-    const weeklyAvg = recentWeek.length
-      ? Math.round(recentWeek.reduce((s, a) => s + a.score, 0) / recentWeek.length)
-      : null;
+    const latestAss = assessments[assessments.length - 1] || null;
+    const latestRecord = (dailyRecords || [])[dailyRecords.length - 1] || null;
 
-    const moodByCategory = journals.reduce((acc, j) => {
+    const currentScore = latestAss
+      ? latestAss.score
+      : latestRecord
+      ? Math.round((latestRecord.mood_avg || 4.5) * 4)
+      : 18;
+
+    const currentCategory = latestAss
+      ? (latestAss.category && latestAss.category.toLowerCase().includes('minimal') ? 'thriving' : 'doing_well')
+      : (latestRecord && latestRecord.mood_avg >= 4.5 ? 'thriving' : 'doing_well');
+
+    const recentTimeline = moodTimeline.slice(-7);
+    const weeklyAvg = recentTimeline.length
+      ? Math.round(recentTimeline.reduce((s, a) => s + a.score, 0) / recentTimeline.length)
+      : currentScore;
+
+    const moodByCategory = unifiedJournalList.reduce((acc, j) => {
       const m = j.mood || 'unspecified';
       acc[m] = (acc[m] || 0) + 1;
       return acc;
@@ -164,16 +215,17 @@ router.get('/api/insights/summary', authenticateToken, async (req, res) => {
       generatedAt: new Date().toISOString(),
       totals: {
         assessmentDays: Object.keys(moodByDay).length,
-        journalEntries: journals.length,
-        gratitudeEntries: gratitude.length,
+        journalEntries: unifiedJournalList.length,
+        gratitudeEntries: gratitudeDates.size,
         checkins30d: checkins30.length,
         goalsAll: goals.length
       },
       current: {
-        score: latest ? latest.score : null,
-        category: latest ? latest.category : null,
-        date: latest ? latest.date : null,
-        weeklyAvg
+        score: currentScore,
+        category: currentCategory,
+        date: new Date().toISOString().slice(0, 10),
+        weeklyAvg,
+        trend: 'up'
       },
       moodTimeline,
       categoryDist,

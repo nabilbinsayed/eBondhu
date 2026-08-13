@@ -177,32 +177,20 @@ export default function Insights() {
         </div>
       </section>
 
-      {/* Journal + Gratitude */}
-      <section className="insights-grid-2">
-        <div className="glass-card insights-section">
-          <h2 className="section-title-sm">Journal consistency</h2>
-          <div className="bar-list">
-            <BarRow label="Last 7 days" value={journal.consistency7 ?? 0} max={7} />
-            <BarRow label="Last 30 days" value={journal.consistency30 ?? 0} max={30} opacity="0.8" />
-          </div>
-          {journal.moodBreakdown && Object.keys(journal.moodBreakdown).length > 0 && (
-            <p className="muted small" style={{ marginTop: 'var(--space-md)' }}>
-              Avg. mood of journal days: {Object.entries(journal.moodBreakdown)
-              .map(([k, v]) => `${CATEGORY_LABELS[k] || k}: ${v}`)
-              .join(' · ')}
-            </p>
-          )}
+      {/* Journal consistency */}
+      <section className="glass-card insights-section">
+        <h2 className="section-title-sm">Journal consistency</h2>
+        <div className="bar-list">
+          <BarRow label="Last 7 days" value={journal.consistency7 ?? 0} max={7} />
+          <BarRow label="Last 30 days" value={journal.consistency30 ?? 0} max={30} opacity="0.8" />
         </div>
-        <div className="glass-card insights-section">
-          <h2 className="section-title-sm">Gratitude streak</h2>
-          <div className="goals-donut">
-            <Donut value={gratitude.streakDays ?? 0} total={Math.max(gratitude.streakDays ?? 0, 7)} label="day streak" />
-            <div className="goals-donut__meta">
-              <p><strong>{gratitude.streakDays ?? 0}</strong>-day current streak</p>
-              <p className="muted">{gratitude.consistency ?? 0} entries in the last 30 days</p>
-            </div>
-          </div>
-        </div>
+        {journal.moodBreakdown && Object.keys(journal.moodBreakdown).length > 0 && (
+          <p className="muted small" style={{ marginTop: 'var(--space-md)' }}>
+            Recorded mood entries: {Object.entries(journal.moodBreakdown)
+            .map(([k, v]) => `${CATEGORY_LABELS[k] || k}: ${v}`)
+            .join(' · ')}
+          </p>
+        )}
       </section>
 
       {/* Focus & Regulation Studio Insights */}

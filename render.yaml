@@ -17,4 +17,8 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: GOOGLE_CLIENT_ID
+        value: 550782817617-ca9crlog9achqbivdcfnjt5gdl7dgh8k.apps.googleusercontent.com
+      - key: VITE_GOOGLE_CLIENT_ID
+        value: 550782817617-ca9crlog9achqbivdcfnjt5gdl7dgh8k.apps.googleusercontent.com
+      - key: GOOGLE_CLIENT_SECRET
         sync: false

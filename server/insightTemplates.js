@@ -25,11 +25,13 @@ function pct(n) {
 function trendDelta(history, days = 14) {
   if (!Array.isArray(history) || history.length < 2) return 0;
   const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
-  const recent = history.filter(h => new Date(h.date).getTime() >= cutoff);
+  const recent = history
+    .filter(h => new Date(h.date).getTime() >= cutoff)
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   if (recent.length < 2) return 0;
   const half = Math.floor(recent.length / 2);
-  const newer = recent.slice(0, half);
-  const older = recent.slice(half);
+  const older = recent.slice(0, half);
+  const newer = recent.slice(half);
   const avg = (arr) => arr.reduce((s, x) => s + (x.score || 0), 0) / arr.length;
   return avg(newer) - avg(older);
 }

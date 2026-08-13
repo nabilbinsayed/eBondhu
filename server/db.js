@@ -357,6 +357,13 @@ async function initTables(dbConnection) {
     // Column already exists; ignore.
   }
 
+  // Add password_hash to the users table for standard email/password authentication.
+  try {
+    await dbConnection.run(`ALTER TABLE users ADD COLUMN password_hash TEXT`);
+  } catch {
+    // Column already exists; ignore.
+  }
+
   // Seed the progressive profiling queue. `key` is a stable id used by the
   // queue picker; `choices_json` lists options for `single` kind questions.
   await seedProfileQuestions(dbConnection);

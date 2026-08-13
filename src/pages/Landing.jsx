@@ -67,7 +67,7 @@ export function Landing() {
 
   const features = [
     { icon: <Smile size={22} />, title: 'Daily Check-Ins', desc: 'Quick emotional temperature checks that reveal mood patterns over time.', tag: 'Mood' },
-    { icon: <Compass size={22} />, title: 'Goals Tracker', desc: 'Translate life goals into manageable weekly and daily checklists.', tag: 'Focus' },
+    { icon: <Compass size={22} />, title: 'Goals Tracker', desc: 'Translate long-term goals into manageable weekly and daily checklists.', tag: 'Focus' },
     { icon: <BookOpen size={22} />, title: 'Daily Journal', desc: 'A secure digital diary to capture reflections, thoughts, and memories.', tag: 'Reflect' },
     { icon: <Heart size={22} />, title: 'Gratitude Board', desc: 'List three things you are grateful for each day to build positivity.', tag: 'Positivity' },
     { icon: <Timer size={22} />, title: 'Pomodoro Focus', desc: 'Dedicated work timers with ambient sounds to keep you productive.', tag: 'Productivity' },
