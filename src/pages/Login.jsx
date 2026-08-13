@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { GoogleLogin } from '@react-oauth/google';
-import { User, Mail, Lock, LogIn, UserPlus, ShieldCheck, ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { User, Mail, Lock, LogIn, UserPlus, Eye, EyeOff } from 'lucide-react';
 import mascotImg from '../assets/bondhu_mascot.png';
 
 export function Login() {
-  const { login, register, loginWithGoogle, loginAsDeveloper } = useAuth();
+  const { login, register, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -16,16 +16,9 @@ export function Login() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-
-  // Developer & Google states
-  const [devName, setDevName] = useState('');
-  const [devEmail, setDevEmail] = useState('');
-  const [googleEmail, setGoogleEmail] = useState('friend@gmail.com');
-  const [showSimulatedGoogle, setShowSimulatedGoogle] = useState(false);
-  const [showDevForm, setShowDevForm] = useState(false);
-
-  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
@@ -39,6 +32,10 @@ export function Login() {
     }
     if (password.length < 6) {
       setError('Password must be at least 6 characters long.');
+      return;
+    }
+    if (isSignUp && password !== confirmPassword) {
+      setError('Passwords do not match. Please verify your password.');
       return;
     }
 
@@ -62,7 +59,7 @@ export function Login() {
 
   const handleGoogleSuccess = async (credentialResponse) => {
     if (!credentialResponse.credential) {
-      setError('Failed to receive Google ID token.');
+      setError('Failed to receive Google authentication credential.');
       return;
     }
     setLoading(true);
@@ -82,48 +79,6 @@ export function Login() {
 
   const handleGoogleError = () => {
     setError('Google Sign-In was cancelled or failed.');
-  };
-
-  const handleDeveloperLogin = async (e) => {
-    e.preventDefault();
-    if (!devName || !devEmail) {
-      setError('Please fill in both Name and Email fields for developer login.');
-      return;
-    }
-    setLoading(true);
-    setError('');
-    try {
-      const user = await loginAsDeveloper(devName, devEmail);
-      if (user.onboarding_complete === 1) {
-        navigate('/dashboard');
-      } else {
-        navigate('/onboarding');
-      }
-    } catch (err) {
-      setError(err.message || 'Developer login failed.');
-      setLoading(false);
-    }
-  };
-
-  const handleGoogleSimulate = async () => {
-    if (!googleEmail || !googleEmail.includes('@')) {
-      setError('Please provide a valid Gmail/Google email.');
-      return;
-    }
-    setLoading(true);
-    setError('');
-    try {
-      const token = `simulated-google-${googleEmail}`;
-      const user = await loginWithGoogle(token);
-      if (user.onboarding_complete === 1) {
-        navigate('/dashboard');
-      } else {
-        navigate('/onboarding');
-      }
-    } catch (err) {
-      setError(err.message || 'Google Auth simulation failed.');
-      setLoading(false);
-    }
   };
 
   return (
@@ -187,7 +142,7 @@ export function Login() {
             </div>
           </div>
 
-          <div className="form-group" style={{ marginBottom: '1.25rem' }}>
+          <div className="form-group">
             <label className="form-label" htmlFor="auth-password-input">Password</label>
             <div className="login-field-icon-wrapper" style={{ position: 'relative' }}>
               <Lock size={16} className="login-field-icon" />
@@ -228,10 +183,53 @@ export function Login() {
             </div>
           </div>
 
+          {isSignUp && (
+            <div className="form-group">
+              <label className="form-label" htmlFor="auth-confirm-password-input">Confirm Password</label>
+              <div className="login-field-icon-wrapper" style={{ position: 'relative' }}>
+                <Lock size={16} className="login-field-icon" />
+                <input 
+                  type={showConfirmPassword ? 'text' : 'password'} 
+                  id="auth-confirm-password-input" 
+                  className="form-input login-field-with-icon" 
+                  placeholder="••••••••" 
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  disabled={loading}
+                  required
+                  minLength={6}
+                  style={{ paddingRight: '2.5rem' }}
+                />
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  tabIndex={-1}
+                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  style={{
+                    position: 'absolute',
+                    right: '0.75rem',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--text-muted, #94a3b8)',
+                    cursor: 'pointer',
+                    padding: '0.25rem',
+                    display: 'flex',
+                    alignItems: 'center'
+                  }}
+                >
+                  {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+          )}
+
           <button 
             type="submit" 
             className="btn btn-primary" 
-            style={{ width: '100%', justifyContent: 'center' }}
+            style={{ width: '100%', justifyContent: 'center', marginTop: '0.5rem' }}
             disabled={loading}
           >
             {isSignUp ? <UserPlus size={18} /> : <LogIn size={18} />}
@@ -245,6 +243,8 @@ export function Login() {
             onClick={() => {
               setIsSignUp(!isSignUp);
               setError('');
+              setPassword('');
+              setConfirmPassword('');
             }}
           >
             {isSignUp ? 'Already have an account? Sign In' : "Don't have an account? Sign Up"}
@@ -258,8 +258,8 @@ export function Login() {
           <hr className="login-divider-line" />
         </div>
 
+        {/* Official Google OAuth Sign-In */}
         <div className="login-buttons">
-          {/* Official Google OAuth Sign-In */}
           <div className="google-auth-wrapper" style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
             <GoogleLogin
               onSuccess={handleGoogleSuccess}
@@ -270,115 +270,10 @@ export function Login() {
               width="300"
             />
           </div>
-
-          {/* Developer Bypass & Simulation Toggle */}
-          {!showDevForm && !showSimulatedGoogle ? (
-            <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="login-back-btn"
-                onClick={() => setShowSimulatedGoogle(true)}
-              >
-                <span>Offline Google Test</span>
-              </button>
-              <span style={{ color: 'var(--text-muted, #94a3b8)' }}>•</span>
-              <button
-                type="button"
-                className="login-back-btn"
-                onClick={() => setShowDevForm(true)}
-              >
-                <ShieldCheck size={14} />
-                <span>Developer Bypass</span>
-              </button>
-            </div>
-          ) : showSimulatedGoogle ? (
-            <div className="login-google-expanded">
-              <span className="form-label">Simulated Google Account Email</span>
-              <div className="login-google-input-row">
-                <input 
-                  type="email" 
-                  className="form-input" 
-                  value={googleEmail}
-                  onChange={(e) => setGoogleEmail(e.target.value)}
-                  placeholder="friend@gmail.com"
-                  style={{ flex: 1 }}
-                />
-                <button 
-                  className="btn btn-primary btn-sm" 
-                  onClick={handleGoogleSimulate}
-                  disabled={loading}
-                >
-                  Confirm
-                </button>
-              </div>
-              <button 
-                type="button"
-                onClick={() => setShowSimulatedGoogle(false)}
-                className="login-back-btn"
-              >
-                <ArrowLeft size={14} />
-                <span>Back</span>
-              </button>
-            </div>
-          ) : (
-            <form onSubmit={handleDeveloperLogin} className="dev-login-form login-dev-form">
-              <div className="form-group">
-                <label className="form-label" htmlFor="dev-name-input">Developer Name</label>
-                <div className="login-field-icon-wrapper">
-                  <User size={16} className="login-field-icon" />
-                  <input 
-                    type="text" 
-                    id="dev-name-input" 
-                    className="form-input login-field-with-icon" 
-                    placeholder="Enter name" 
-                    value={devName}
-                    onChange={(e) => setDevName(e.target.value)}
-                    disabled={loading}
-                  />
-                </div>
-              </div>
-
-              <div className="form-group" style={{ marginBottom: '1rem' }}>
-                <label className="form-label" htmlFor="dev-email-input">Developer Email</label>
-                <div className="login-field-icon-wrapper">
-                  <Mail size={16} className="login-field-icon" />
-                  <input 
-                    type="email" 
-                    id="dev-email-input" 
-                    className="form-input login-field-with-icon" 
-                    placeholder="name@domain.com" 
-                    value={devEmail}
-                    onChange={(e) => setDevEmail(e.target.value)}
-                    disabled={loading}
-                  />
-                </div>
-              </div>
-
-              <button 
-                type="submit" 
-                className="btn btn-secondary" 
-                style={{ width: '100%', justifyContent: 'center' }}
-                disabled={loading}
-              >
-                <ShieldCheck size={18} />
-                <span>Developer Login</span>
-              </button>
-
-              <button 
-                type="button"
-                onClick={() => setShowDevForm(false)}
-                className="login-back-btn"
-                style={{ alignSelf: 'center', marginTop: '0.5rem' }}
-              >
-                <ArrowLeft size={14} />
-                <span>Back</span>
-              </button>
-            </form>
-          )}
         </div>
 
         <p className="login-footnote">
-          By logging in, your data will be securely isolated in your local SQLite database folder.
+          Your personal mental health and wellbeing data is end-to-end protected and private.
         </p>
       </div>
     </div>
