@@ -1,0 +1,299 @@
+//! eBondhu native shell.
+//!
+//! The web app does everything with data; this side only adds what a browser
+//! can't do:
+//!   * p2p sync over iroh (same Wi-Fi via mDNS, or the internet with hole
+//!     punching and an encrypted relay fallback)
+//!   * real files and folders (backups, sync folder)
+//!   * HTTP without CORS (WebDAV)
+//!
+//! Sync protocol: one bidirectional stream per connection. The dialer sends
+//! its bundle and finishes, then reads the other side's bundle. The acceptor
+//! reads first, replies with its own, and hands the received bytes to the web
+//! app. Bundles are already end-to-end encrypted by the web app with the
+//! group key, so this layer never sees plaintext and never needs to know who
+//! is "allowed": a bundle that doesn't decrypt is simply ignored.
+
+use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Duration};
+
+use iroh::{
+    endpoint::{presets, Connection},
+    protocol::{AcceptError, ProtocolHandler, Router},
+    Endpoint, PublicKey, SecretKey,
+};
+use iroh_mdns_address_lookup::MdnsAddressLookup;
+use serde::Serialize;
+use tauri::{Emitter, Manager, State};
+use tauri_plugin_dialog::DialogExt;
+use tokio::sync::{Mutex, RwLock};
+
+const ALPN: &[u8] = b"ebondhu/sync/1";
+const MAX_BUNDLE: usize = 64 * 1024 * 1024;
+
+#[derive(Default)]
+struct P2p {
+    router: Mutex<Option<Router>>,
+    outbox: Arc<RwLock<Vec<u8>>>,
+}
+
+type OnReceive = Arc<dyn Fn(Vec<u8>) + Send + Sync>;
+
+#[derive(Clone)]
+struct SyncProto {
+    outbox: Arc<RwLock<Vec<u8>>>,
+    on_receive: OnReceive,
+}
+
+impl std::fmt::Debug for SyncProto {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("SyncProto")
+    }
+}
+
+impl ProtocolHandler for SyncProto {
+    async fn accept(&self, conn: Connection) -> Result<(), AcceptError> {
+        let (mut send, mut recv) = conn.accept_bi().await?;
+        let theirs = recv
+            .read_to_end(MAX_BUNDLE)
+            .await
+            .map_err(AcceptError::from_err)?;
+        let mine = self.outbox.read().await.clone();
+        send.write_all(&mine).await.map_err(AcceptError::from_err)?;
+        send.finish()?;
+        if !theirs.is_empty() {
+            (self.on_receive)(theirs);
+        }
+        conn.closed().await;
+        Ok(())
+    }
+}
+
+fn err<E: std::fmt::Display>(e: E) -> String {
+    e.to_string()
+}
+
+/// The node key is this device's p2p identity. Kept in the app data folder so
+/// paired devices can find us again after a restart.
+fn load_secret(app: &tauri::AppHandle) -> Result<SecretKey, String> {
+    let dir = app.path().app_data_dir().map_err(err)?;
+    std::fs::create_dir_all(&dir).map_err(err)?;
+    let path = dir.join("node.key");
+    if let Ok(bytes) = std::fs::read(&path) {
+        if let Ok(arr) = <[u8; 32]>::try_from(bytes.as_slice()) {
+            return Ok(SecretKey::from_bytes(&arr));
+        }
+    }
+    let key = SecretKey::generate();
+    std::fs::write(&path, key.to_bytes()).map_err(err)?;
+    Ok(key)
+}
+
+#[tauri::command]
+async fn p2p_start(app: tauri::AppHandle, state: State<'_, P2p>) -> Result<String, String> {
+    let mut guard = state.router.lock().await;
+    if let Some(r) = guard.as_ref() {
+        return Ok(r.endpoint().id().to_string());
+    }
+    let secret = load_secret(&app)?;
+    let endpoint = Endpoint::builder(presets::N0)
+        .secret_key(secret)
+        .address_lookup(MdnsAddressLookup::builder())
+        .alpns(vec![ALPN.to_vec()])
+        .bind()
+        .await
+        .map_err(err)?;
+    let id = endpoint.id().to_string();
+    let emitter = app.clone();
+    let proto = SyncProto {
+        outbox: state.outbox.clone(),
+        on_receive: Arc::new(move |bytes| {
+            let _ = emitter.emit("p2p-received", bytes);
+        }),
+    };
+    let router = Router::builder(endpoint).accept(ALPN, proto).spawn();
+    *guard = Some(router);
+    Ok(id)
+}
+
+#[tauri::command]
+async fn p2p_set_outbox(data: Vec<u8>, state: State<'_, P2p>) -> Result<(), String> {
+    *state.outbox.write().await = data;
+    Ok(())
+}
+
+#[tauri::command]
+async fn p2p_sync(node_id: String, state: State<'_, P2p>) -> Result<Vec<u8>, String> {
+    let endpoint = {
+        let guard = state.router.lock().await;
+        guard.as_ref().ok_or("p2p not started")?.endpoint().clone()
+    };
+    let peer: PublicKey = node_id.parse().map_err(err)?;
+    let mine = state.outbox.read().await.clone();
+    dial(&endpoint, peer, mine).await
+}
+
+/// Send our bundle to a peer and get theirs back.
+async fn dial(
+    endpoint: &Endpoint,
+    peer: impl Into<iroh::EndpointAddr>,
+    mine: Vec<u8>,
+) -> Result<Vec<u8>, String> {
+    let work = async {
+        let conn = endpoint.connect(peer, ALPN).await.map_err(err)?;
+        let (mut send, mut recv) = conn.open_bi().await.map_err(err)?;
+        send.write_all(&mine).await.map_err(err)?;
+        send.finish().map_err(err)?;
+        let theirs = recv.read_to_end(MAX_BUNDLE).await.map_err(err)?;
+        conn.close(0u32.into(), b"done");
+        Ok::<_, String>(theirs)
+    };
+    tokio::time::timeout(Duration::from_secs(20), work)
+        .await
+        .map_err(|_| "timed out".to_string())?
+}
+
+// ── Files ──────────────────────────────────────────────────────
+
+fn into_path(p: Option<tauri_plugin_dialog::FilePath>) -> Option<String> {
+    p.and_then(|f| f.into_path().ok()).map(|p| p.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+async fn pick_save_path(app: tauri::AppHandle, name: String) -> Option<String> {
+    into_path(app.dialog().file().set_file_name(name).blocking_save_file())
+}
+
+#[tauri::command]
+async fn pick_open_path(app: tauri::AppHandle) -> Option<String> {
+    into_path(app.dialog().file().blocking_pick_file())
+}
+
+#[tauri::command]
+async fn pick_folder(app: tauri::AppHandle) -> Option<String> {
+    #[cfg(desktop)]
+    return into_path(app.dialog().file().blocking_pick_folder());
+    // Android/iOS have no folder picker in the dialog plugin
+    #[cfg(mobile)]
+    {
+        let _ = app;
+        None
+    }
+}
+
+#[tauri::command]
+async fn write_file(path: String, data: Vec<u8>) -> Result<(), String> {
+    let p = PathBuf::from(&path);
+    // write to a temp file first so a crash never leaves half a backup
+    let tmp = p.with_extension("part");
+    std::fs::write(&tmp, data).map_err(err)?;
+    std::fs::rename(&tmp, &p).map_err(err)
+}
+
+#[tauri::command]
+async fn read_file(path: String) -> Result<Vec<u8>, String> {
+    std::fs::read(path).map_err(err)
+}
+
+#[tauri::command]
+async fn list_dir(path: String) -> Result<Vec<String>, String> {
+    let mut out = vec![];
+    for e in std::fs::read_dir(path).map_err(err)? {
+        let e = e.map_err(err)?;
+        if e.file_type().map(|t| t.is_file()).unwrap_or(false) {
+            out.push(e.file_name().to_string_lossy().into_owned());
+        }
+    }
+    Ok(out)
+}
+
+#[tauri::command]
+async fn delete_file(path: String) -> Result<(), String> {
+    std::fs::remove_file(path).map_err(err)
+}
+
+// ── HTTP (WebDAV) ──────────────────────────────────────────────
+
+#[derive(Serialize)]
+struct HttpResponse {
+    status: u16,
+    body: Vec<u8>,
+}
+
+#[tauri::command]
+async fn http_request(
+    url: String,
+    method: String,
+    headers: HashMap<String, String>,
+    body: Option<Vec<u8>>,
+) -> Result<HttpResponse, String> {
+    if !(url.starts_with("https://") || url.starts_with("http://")) {
+        return Err("only http(s) URLs".into());
+    }
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(30))
+        .build()
+        .map_err(err)?;
+    let method = reqwest::Method::from_bytes(method.as_bytes()).map_err(err)?;
+    let mut req = client.request(method, &url);
+    for (k, v) in headers {
+        req = req.header(k, v);
+    }
+    if let Some(b) = body {
+        req = req.body(b);
+    }
+    let res = req.send().await.map_err(err)?;
+    let status = res.status().as_u16();
+    let body = res.bytes().await.map_err(err)?.to_vec();
+    Ok(HttpResponse { status, body })
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .manage(P2p::default())
+        .invoke_handler(tauri::generate_handler![
+            p2p_start,
+            p2p_set_outbox,
+            p2p_sync,
+            pick_save_path,
+            pick_open_path,
+            pick_folder,
+            write_file,
+            read_file,
+            list_dir,
+            delete_file,
+            http_request,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running eBondhu");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn two_devices_swap_bundles() {
+        let got = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let got2 = got.clone();
+
+        let a = Endpoint::builder(presets::Minimal).alpns(vec![ALPN.to_vec()]).bind().await.unwrap();
+        let outbox = Arc::new(RwLock::new(b"bundle from A".to_vec()));
+        let router = Router::builder(a)
+            .accept(ALPN, SyncProto {
+                outbox,
+                on_receive: Arc::new(move |b| *got2.lock().unwrap() = b),
+            })
+            .spawn();
+        let addr = router.endpoint().addr();
+
+        let b = Endpoint::builder(presets::Minimal).bind().await.unwrap();
+        let reply = dial(&b, addr, b"bundle from B".to_vec()).await.unwrap();
+
+        assert_eq!(reply, b"bundle from A");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert_eq!(&*got.lock().unwrap(), b"bundle from B");
+        router.shutdown().await.unwrap();
+    }
+}

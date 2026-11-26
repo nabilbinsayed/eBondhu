@@ -1,0 +1,29 @@
+[package]
+name = "ebondhu"
+version = "0.2.0"
+description = "A private ledger for your study and your days"
+edition = "2021"
+
+[lib]
+name = "ebondhu_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["sync", "time", "macros", "rt-multi-thread"] }
+anyhow = "1"
+iroh = "1.5"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+iroh-mdns-address-lookup = "0.6"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

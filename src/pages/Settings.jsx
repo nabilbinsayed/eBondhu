@@ -1,0 +1,273 @@
+import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
+import { Copy, Laptop, RefreshCw, Smartphone, X } from 'lucide-react';
+import { usePrefs } from '../lib/prefs.jsx';
+import { wipeAll, getMeta, setMeta } from '../lib/db.js';
+import { isApp, saveFile, openFile, pickFolder } from '../lib/platform.js';
+import { makeBackup, restoreBackup, needsPassphrase, makeExport } from '../lib/backup.js';
+import * as sync from '../lib/sync.js';
+import { PageHeader, Seg, Sheet, Field, useToast, useRows } from '../components/ui.jsx';
+import { HelpLine } from './Journal.jsx';
+import { ProgramSheet, scaleOptions } from '../components/study.jsx';
+import { save } from '../lib/db.js';
+import { PROFILE_ID, findProgram } from '../lib/program.js';
+
+function Row({ title, desc, children }) {
+  return (
+    <div className="set-row">
+      <div className="grow"><div className="t">{title}</div>{desc && <div className="d">{desc}</div>}</div>
+      {children && <div className="row wrap" style={{ justifyContent: 'flex-end' }}>{children}</div>}
+    </div>
+  );
+}
+
+function AddDevice({ onClose }) {
+  const { t } = usePrefs();
+  const toast = useToast();
+  const [code, setCode] = useState('');
+  const [qr, setQr] = useState('');
+  useEffect(() => {
+    sync.pairCode().then(async (c) => {
+      setCode(c);
+      setQr(await QRCode.toDataURL(c, { margin: 0, width: 400, errorCorrectionLevel: 'M', color: { dark: '#1f1d1a', light: '#ffffff' } }));
+    });
+  }, []);
+  return (
+    <Sheet title={t('Add a device')} onClose={onClose} footer={<button className="btn primary" onClick={onClose}>{t('Done')}</button>}>
+      <p className="small sub">{t('Install eBondhu on the other device. On its first screen choose “I already use eBondhu on another device” (or Settings, Devices, Connect) and scan or paste this code.')}</p>
+      <div className="row" style={{ justifyContent: 'center' }}>{qr ? <img className="qr" src={qr} alt={t('Pairing code')} /> : <div className="qr" />}</div>
+      <div className="code-box">{code}</div>
+      <button className="btn" onClick={async () => { await navigator.clipboard.writeText(code); toast(t('Copied')); }}><Copy size={16} strokeWidth={1.5} />{t('Copy code')}</button>
+      <p className="xs muted">{t('This code contains your sync key. Only share it with your own devices.')}</p>
+    </Sheet>
+  );
+}
+
+function JoinDevice({ onClose }) {
+  const { t } = usePrefs();
+  const toast = useToast();
+  const [code, setCode] = useState('');
+  const [err, setErr] = useState('');
+  const go = async () => {
+    try { await sync.acceptPairCode(code); toast(t('Connected')); onClose(); }
+    catch (e) { setErr(e.message === 'same-device' ? t('That code is from this device.') : t('That code didn’t work. Copy it again from the other device.')); }
+  };
+  return (
+    <Sheet title={t('Connect to a device')} onClose={onClose} footer={<>
+      <button className="btn" onClick={onClose}>{t('Cancel')}</button>
+      <button className="btn primary" disabled={!code.trim()} onClick={go}>{t('Connect')}</button>
+    </>}>
+      <p className="small sub">{t('On the other device, open Settings, then Devices, then Add a device. Paste the code it shows here.')}</p>
+      <textarea className="textarea" style={{ minHeight: 96, fontFamily: 'ui-monospace, monospace', fontSize: 13 }} value={code} onChange={(e) => setCode(e.target.value)} placeholder="ebondhu:pair:…" />
+      {err && <p className="small" style={{ color: 'var(--negative)' }}>{err}</p>}
+      <p className="xs muted">{t('Data from both devices is combined. Nothing is deleted.')}</p>
+    </Sheet>
+  );
+}
+
+function WebDav({ onClose }) {
+  const { t } = usePrefs();
+  const cur = sync.getConfig().webdav || {};
+  const [f, setF] = useState({ url: '', user: '', pass: '', ...cur });
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+  return (
+    <Sheet title={t('WebDAV')} onClose={onClose} footer={<>
+      {cur.url && <button className="btn ghost danger left" onClick={() => { sync.updateConfig({ webdav: null }); onClose(); }}>{t('Turn off')}</button>}
+      <button className="btn" onClick={onClose}>{t('Cancel')}</button>
+      <button className="btn primary" disabled={!f.url.trim()} onClick={() => { sync.updateConfig({ webdav: { url: f.url.trim(), user: f.user, pass: f.pass } }); sync.syncNow(); onClose(); }}>{t('Save')}</button>
+    </>}>
+      <p className="small sub">{t('Works with Nextcloud, ownCloud, Koofr and most storage that speaks WebDAV. Each device leaves an encrypted file there; the server can’t read it.')}</p>
+      <Field label={t('Server address')}><input className="input" value={f.url} onChange={set('url')} placeholder="https://cloud.example.com/remote.php/dav/files/you" /></Field>
+      <div className="grid cols-2">
+        <Field label={t('Username')}><input className="input" value={f.user} onChange={set('user')} autoComplete="username" /></Field>
+        <Field label={t('App password')}><input className="input" type="password" value={f.pass} onChange={set('pass')} autoComplete="current-password" /></Field>
+      </div>
+      {!isApp && <p className="xs muted">{t('In the browser this only works if the server allows it (CORS). The desktop and phone apps have no such limit.')}</p>}
+    </Sheet>
+  );
+}
+
+function BackupSheet({ onClose }) {
+  const { t } = usePrefs();
+  const toast = useToast();
+  const [pass, setPass] = useState('');
+  const go = async () => {
+    const { name, bytes } = await makeBackup(pass || null);
+    if (await saveFile(name, bytes)) { toast(t('Backup saved')); onClose(); }
+  };
+  return (
+    <Sheet title={t('Back up everything')} onClose={onClose} footer={<>
+      <button className="btn" onClick={onClose}>{t('Cancel')}</button>
+      <button className="btn primary" onClick={go}>{t('Save backup')}</button>
+    </>}>
+      <p className="small sub">{t('One file with all your data. Keep it somewhere safe, like a USB drive or your cloud storage.')}</p>
+      <Field label={t('Passphrase')} hint={t('Optional. Without it the file is readable JSON. With it, nobody can open it without the passphrase, and neither can you if you forget it.')}>
+        <input className="input" type="password" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" />
+      </Field>
+    </Sheet>
+  );
+}
+
+export default function Settings() {
+  const { t, n, lang, setLang, theme, setTheme, date } = usePrefs();
+  const toast = useToast();
+  const [st, setSt] = useState(null);
+  const [sheet, setSheet] = useState(null);
+  const [autoDir, setAutoDir] = useState(null);
+  const [confirmWipe, setConfirmWipe] = useState(false);
+
+  const profiles = useRows('profile');
+  const profile = profiles?.find((p) => p.id === PROFILE_ID) || null;
+  const program = findProgram(profile);
+  useEffect(() => sync.subscribe(setSt), []);
+  useEffect(() => { getMeta('autoBackupDir').then(setAutoDir); }, []);
+  useEffect(() => {
+    if (location.hash.includes('devices')) document.getElementById('devices')?.scrollIntoView();
+  }, []);
+  if (!st) return <div className="page narrow" />;
+
+  const cfg = st.cfg;
+  const time = (ms) => (ms ? `${date(new Date(ms), { day: 'numeric', month: 'short' })}, ${new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-GB', { hour: 'numeric', minute: '2-digit' }).format(ms)}` : t('never'));
+
+  const restore = async () => {
+    const bytes = await openFile('.json,.ebp,.ebn');
+    if (!bytes) return;
+    try {
+      if (bytes[0] === 0x45 && bytes[2] === 0x4e) { // EBN1: a sync file
+        const c = await sync.receive(bytes, 'file');
+        toast(c === null ? t('This sync file is from a device that isn’t connected to this one.') : t('{n} changes merged', { n: c }));
+        return;
+      }
+      const pass = needsPassphrase(bytes) ? window.prompt(t('Passphrase')) : null;
+      const c = await restoreBackup(bytes, pass);
+      toast(t('{n} changes merged', { n: c }));
+    } catch {
+      toast(t('Couldn’t read that file'));
+    }
+  };
+
+  return (
+    <div className="page narrow">
+      <PageHeader title={t('Settings')} />
+      <div className="stack-lg">
+        <section>
+          <h3 className="section-title">{t('General')}</h3>
+          <div className="card flush">
+            <Row title={t('Language')}><Seg value={lang} onChange={setLang} options={[{ value: 'bn', label: 'বাংলা' }, { value: 'en', label: 'English' }]} /></Row>
+            <Row title={t('Theme')}><Seg value={theme} onChange={setTheme} options={[{ value: 'system', label: t('System') }, { value: 'light', label: t('Light') }, { value: 'dark', label: t('Dark') }]} /></Row>
+          </div>
+        </section>
+
+        <section>
+          <h3 className="section-title">{t('Study')}</h3>
+          <div className="card flush">
+            <Row title={t('Degree')} desc={program ? `${program.short || program.name} · ${program.terms.find((x) => x.key === profile.currentTerm)?.label || ''}` : t('Not set. Pick a program to fill in courses, credits and syllabus topics.')}>
+              <button className="btn" onClick={() => setSheet('program')}>{program ? t('Change') : t('Set up')}</button>
+            </Row>
+            <Row title={t('Grading')} desc={t('Used for letter grades, GPA and CGPA')}>
+              <select className="select" style={{ width: 'auto' }} value={profile?.scale || 'bd-ugc'} onChange={(e) => save('profile', { ...(profile || {}), id: PROFILE_ID, scale: e.target.value })}>
+                {scaleOptions(t).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </Row>
+          </div>
+        </section>
+
+        <section id="devices">
+          <h3 className="section-title">{t('Devices')}</h3>
+          <div className="card flush">
+            <Row title={t('This device')} desc={t('Name shown on your other devices')}>
+              <input className="input" style={{ width: 200 }} defaultValue={sync.deviceName()} onBlur={(e) => sync.updateConfig({ deviceName: e.target.value.trim() || null })} />
+            </Row>
+            {cfg.devices?.map((d) => (
+              <div key={d.deviceId} className="set-row">
+                <span className="tool-ico" style={{ width: 32, height: 32 }}>{/Android|iPhone|phone/i.test(d.name) ? <Smartphone size={16} strokeWidth={1.5} /> : <Laptop size={16} strokeWidth={1.5} />}</span>
+                <div className="grow">
+                  <div className="t">{d.name}</div>
+                  <div className="d">{d.lastSync ? t('Last synced {time}', { time: time(d.lastSync) }) : t('Not synced yet')}</div>
+                </div>
+                <button className="btn ghost sm icon" title={t('Forget')} aria-label={t('Forget')} onClick={() => sync.forgetDevice(d.deviceId)}><X size={16} strokeWidth={1.5} /></button>
+              </div>
+            ))}
+            <Row title={t('Sync')} desc={st.error ? `${t('Last problem')}: ${st.error}` : t('Last synced {time}', { time: time(st.lastSync) })}>
+              <button className="btn" onClick={() => sync.syncNow()} disabled={st.state === 'syncing' || !cfg.groupKey}>
+                <RefreshCw size={16} strokeWidth={1.5} style={st.state === 'syncing' ? { animation: 'spin 1s linear infinite' } : undefined} />{t('Sync now')}
+              </button>
+            </Row>
+            <div className="set-row" style={{ justifyContent: 'flex-start' }}>
+              <button className="btn primary" onClick={() => setSheet('add')}>{t('Add a device')}</button>
+              <button className="btn" onClick={() => setSheet('join')}>{t('Connect to a device')}</button>
+            </div>
+          </div>
+          <p className="xs muted" style={{ marginTop: 8 }}>
+            {isApp
+              ? t('Connected devices sync directly whenever both are open, on the same Wi-Fi or over the internet. Everything is encrypted end to end.')
+              : t('In the browser, devices sync through WebDAV or sync files. Install the app for direct device-to-device sync.')}
+          </p>
+        </section>
+
+        <section>
+          <h3 className="section-title">{t('Other ways to sync')}</h3>
+          <div className="card flush">
+            <Row title={t('WebDAV')} desc={cfg.webdav?.url ? cfg.webdav.url : t('Sync through your own cloud storage, even when devices aren’t online together')}>
+              <button className="btn" onClick={() => setSheet('dav')}>{cfg.webdav?.url ? t('Change') : t('Set up')}</button>
+            </Row>
+            {isApp && (
+              <Row title={t('Sync folder')} desc={cfg.folder || t('Use any folder, for example one synced by Syncthing or Dropbox')}>
+                {cfg.folder && <button className="btn ghost" onClick={() => sync.updateConfig({ folder: null })}>{t('Turn off')}</button>}
+                <button className="btn" onClick={async () => { const p = await pickFolder(); if (p) { sync.updateConfig({ folder: p }); sync.syncNow(); } }}>{t('Choose folder')}</button>
+              </Row>
+            )}
+            <Row title={t('Sync file')} desc={t('Carry your changes by hand: save a file here, open it on the other device')}>
+              <button className="btn" disabled={!cfg.groupKey} onClick={async () => { const { name, bytes } = await sync.exportSyncFile(); saveFile(name, bytes); }}>{t('Save')}</button>
+              <button className="btn" onClick={restore}>{t('Open')}</button>
+            </Row>
+          </div>
+        </section>
+
+        <section>
+          <h3 className="section-title">{t('Backup and export')}</h3>
+          <div className="card flush">
+            <Row title={t('Backup')} desc={t('Everything in one file you can restore on any device')}>
+              <button className="btn" onClick={() => setSheet('backup')}>{t('Back up')}</button>
+              <button className="btn" onClick={restore}>{t('Restore')}</button>
+            </Row>
+            {isApp && (
+              <Row title={t('Automatic backup')} desc={autoDir ? t('Daily to {dir}, keeps the last {n}', { dir: autoDir, n: 10 }) : t('Off')}>
+                {autoDir && <button className="btn ghost" onClick={async () => { await setMeta('autoBackupDir', null); setAutoDir(null); }}>{t('Turn off')}</button>}
+                <button className="btn" onClick={async () => { const p = await pickFolder(); if (p) { await setMeta('autoBackupDir', p); setAutoDir(p); } }}>{t('Choose folder')}</button>
+              </Row>
+            )}
+            <Row title={t('Export')} desc={t('A zip with JSON, spreadsheets (CSV) and your journal as Markdown. Yours to keep, readable without eBondhu.')}>
+              <button className="btn" onClick={async () => { const { name, bytes } = await makeExport(); saveFile(name, bytes, 'application/zip'); }}>{t('Export')}</button>
+            </Row>
+          </div>
+        </section>
+
+        <section>
+          <h3 className="section-title">{t('Help')}</h3>
+          <HelpLine />
+        </section>
+
+        <section>
+          <h3 className="section-title">{t('About')}</h3>
+          <div className="card flush">
+            <Row title="eBondhu" desc={t('Free. No account, no ads, no tracking. Your data never leaves your devices unless you sync it.')} />
+            <Row title={t('Erase this device')} desc={t('Deletes all eBondhu data on this device only. Other devices keep theirs.')}>
+              {confirmWipe
+                ? <><button className="btn" onClick={() => setConfirmWipe(false)}>{t('Cancel')}</button>
+                    <button className="btn danger" onClick={async () => { await wipeAll(); sync.leaveGroup(); try { localStorage.removeItem('eb.welcomed'); } catch { /* ignore */ } location.reload(); }}>{t('Erase everything')}</button></>
+                : <button className="btn danger" onClick={() => setConfirmWipe(true)}>{t('Erase')}</button>}
+            </Row>
+          </div>
+          <p className="xs muted num" style={{ marginTop: 8 }}>{t('Version {v}', { v: '0.2.0' })}{st.nodeId ? ` · ${st.nodeId.slice(0, 8)}` : ''} · {n(cfg.devices?.length || 0)} {t('connected devices')}</p>
+        </section>
+      </div>
+
+      {sheet === 'add' && <AddDevice onClose={() => setSheet(null)} />}
+      {sheet === 'join' && <JoinDevice onClose={() => setSheet(null)} />}
+      {sheet === 'dav' && <WebDav onClose={() => setSheet(null)} />}
+      {sheet === 'backup' && <BackupSheet onClose={() => setSheet(null)} />}
+      {sheet === 'program' && <ProgramSheet profile={profile} program={program} onClose={() => setSheet(null)} />}
+    </div>
+  );
+}
