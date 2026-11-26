@@ -564,3 +564,36 @@ a.setup-li { transition: background-color 140ms var(--ease); }
 a.setup-li:hover { background: var(--raised); }
 .setup-li .check { pointer-events: none; }
 .setup-li .li-title { white-space: normal; }
+
+/* ── Calendar ─────────────────────────────────────────────────── */
+:root {
+  --cal-1: #1f6b4f;
+  --cal-2: #3b6aa8;
+  --cal-3: #a5640f;
+  --cal-4: #8a4f86;
+  --cal-5: #5f6b73;
+}
+:root[data-theme="dark"] {
+  --cal-1: #6dbb95;
+  --cal-2: #7fa6dd;
+  --cal-3: #d9a04a;
+  --cal-4: #c48cc0;
+  --cal-5: #9aa5ad;
+}
+.cal-1 { --cal: var(--cal-1); }
+.cal-2 { --cal: var(--cal-2); }
+.cal-3 { --cal: var(--cal-3); }
+.cal-4 { --cal: var(--cal-4); }
+.cal-5 { --cal: var(--cal-5); }
+.cal-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--cal); flex: none; }
+.ev { gap: 12px; }
+.ev-time { width: 64px; flex: none; display: flex; flex-direction: column; font-size: 13px; line-height: 18px; }
+.ev-time .muted { font-size: 12px; }
+.ev-bar { width: 3px; align-self: stretch; border-radius: 2px; background: var(--cal); flex: none; }
+.ev.past { opacity: 0.55; }
+.ev-done { width: 32px; height: 32px; display: grid; place-items: center; color: var(--positive); flex: none; }
+.howto { border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 8px; }
+.howto ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+@media (max-width: 560px) {
+  #calendars .set-row { flex-direction: row; align-items: center; flex-wrap: wrap; }
+}

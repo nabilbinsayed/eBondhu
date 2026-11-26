@@ -9,8 +9,9 @@ import { gpaOf, gpOf, byTerm, scaleOf, neededFor } from '../lib/grades.js';
 import { PROFILE_ID, findProgram, currentCourses, nextTerm, coverage, cycleTopic, topicId, topicMap } from '../lib/program.js';
 import { PageHeader, Sheet, Field, Check, Empty, Stat, Seg, Bar, useRows, useToast } from '../components/ui.jsx';
 import { ProgramSheet, ElectiveSheet, SubjectSheet, markGrade } from '../components/study.jsx';
+import { WeekView } from '../components/schedule.jsx';
 
-const TABS = ['deadlines', 'courses', 'syllabus', 'marks', 'results'];
+const TABS = ['deadlines', 'week', 'courses', 'syllabus', 'marks', 'results'];
 
 function TaskSheet({ task, subjects, onClose }) {
   const { t } = usePrefs();
@@ -150,8 +151,8 @@ export default function Study() {
   const syllabusPct = covs.length ? covs.reduce((a, c) => a + c.pct, 0) / covs.length : null;
   const avgPct = avg(marks.map((m) => (m.score / m.outOf) * 100));
 
-  const addLabel = { deadlines: t('New deadline'), courses: t('New course'), syllabus: t('New course'), marks: t('New mark'), results: t('New course') }[tab];
-  const add = () => setSheet({ type: tab === 'deadlines' || tab === 'marks' ? tab : 'courses', item: {} });
+  const addLabel = { deadlines: t('New deadline'), week: t('New deadline'), courses: t('New course'), syllabus: t('New course'), marks: t('New mark'), results: t('New course') }[tab];
+  const add = () => setSheet({ type: tab === 'week' ? 'deadlines' : tab === 'deadlines' || tab === 'marks' ? tab : 'courses', item: {} });
 
   const taskRow = (x) => {
     const d = x.due ? diffDays(x.due, today()) : null;
@@ -218,7 +219,7 @@ export default function Study() {
       </div>
 
       <div className="tabs" role="tablist">
-        {[['deadlines', t('Deadlines')], ['courses', t('Courses')], ['syllabus', t('Syllabus')], ['marks', t('Marks')], ['results', t('Results')]].map(([k, l]) => (
+        {[['deadlines', t('Deadlines')], ['week', t('Schedule')], ['courses', t('Courses')], ['syllabus', t('Syllabus')], ['marks', t('Marks')], ['results', t('Results')]].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
@@ -244,6 +245,8 @@ export default function Study() {
           )}
         </div>
       )}
+
+      {tab === 'week' && <WeekView subjects={subjects} tasks={tasks} />}
 
       {tab === 'courses' && (
         <div className="stack">

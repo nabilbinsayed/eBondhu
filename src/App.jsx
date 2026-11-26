@@ -6,6 +6,7 @@ import { ToastProvider } from './components/ui.jsx';
 import { Shell } from './components/Shell.jsx';
 import { startSync } from './lib/sync.js';
 import { autoBackupIfDue } from './lib/backup.js';
+import { startCalendars } from './lib/calendar.js';
 import Today from './pages/Today.jsx';
 import Welcome from './pages/Welcome.jsx';
 
@@ -27,6 +28,7 @@ export default function App() {
   const [welcomed, setWelcomed] = useState(() => !isFirstRun());
   useEffect(() => {
     startSync();
+    startCalendars();
     autoBackupIfDue().catch(() => {});
   }, []);
 

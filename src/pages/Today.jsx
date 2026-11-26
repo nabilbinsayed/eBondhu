@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Play, Plus, Pause, Check as CheckIcon, ArrowRight } from 'lucide-react';
 import { usePrefs } from '../lib/prefs.jsx';
@@ -12,6 +12,7 @@ import { Ledger } from '../components/charts.jsx';
 import { Bondhu, bondhuFor } from '../components/Bondhu.jsx';
 import { coverage, topicMap, PROFILE_ID } from '../lib/program.js';
 import { isPaired } from '../lib/sync.js';
+import { useSchedule, eventsOn, EventRow } from '../components/schedule.jsx';
 
 function CheckIn({ day, checkin }) {
   const { t } = usePrefs();
@@ -31,10 +32,42 @@ function CheckIn({ day, checkin }) {
   );
 }
 
+function useNow(every = 60000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), every); return () => clearInterval(id); }, [every]);
+  return now;
+}
+
+function Schedule({ day, isToday, list, events, tasks, subjects }) {
+  const { t } = usePrefs();
+  const now = useNow();
+  if (!list.length) return null;
+  const items = eventsOn(events, day);
+  const left = isToday ? items.filter((o) => o.allDay || o.end > now).length : items.length;
+  return (
+    <section className="card flush">
+      <div className="card-h" style={{ padding: '20px 20px 0', marginBottom: 8 }}>
+        <h2>{t('Schedule')}</h2>
+        <Link className="btn ghost sm" to="/study?tab=week">{t('Week')}</Link>
+      </div>
+      {!items.length
+        ? <p className="small muted" style={{ padding: '4px 20px 20px' }}>{isToday ? t('Nothing on your calendar today') : t('Nothing on your calendar this day')}</p>
+        : (
+          <>
+            <div className="list">
+              {items.map((o) => <EventRow key={o.id} o={o} day={day} subjects={subjects} tasks={tasks} now={isToday ? now : null} />)}
+            </div>
+            {isToday && !left && <p className="xs muted" style={{ padding: '0 20px 16px' }}>{t('That’s everything for today')}</p>}
+          </>
+        )}
+    </section>
+  );
+}
+
 const SETUP_KEY = 'eb.setupHidden';
 
 /** First-week checklist that points at each part of the app. Ticks itself off from real data. */
-function GettingStarted({ trackers, entries, checkins, sessions, tasks, subjects, goals, profile }) {
+function GettingStarted({ trackers, entries, checkins, sessions, tasks, subjects, goals, profile, calendars }) {
   const { t } = usePrefs();
   const [hidden, setHidden] = useState(() => { try { return !!localStorage.getItem(SETUP_KEY); } catch { return false; } });
   if (hidden || !goals) return null;
@@ -44,6 +77,7 @@ function GettingStarted({ trackers, entries, checkins, sessions, tasks, subjects
     { key: 'checkin', done: checkins.length > 0, title: t('Do a check-in'), d: t('Mood, energy and sleep, further down this page'), to: null },
     student && { key: 'courses', done: subjects.length > 0, title: t('Add your courses'), d: t('Set up your degree, or add courses one by one'), to: '/study?tab=courses' },
     student && { key: 'deadline', done: tasks.length > 0, title: t('Add your next deadline'), d: t('Exams and assignments show up here before they’re due'), to: '/study?tab=deadlines' },
+    { key: 'calendar', done: calendars > 0, title: t('Bring in your calendar'), d: student ? t('Your class routine and events from Google Calendar') : t('Your events from Google Calendar'), to: '/settings#calendars' },
     { key: 'focus', done: sessions.length > 0, title: t('Finish one focus session'), d: t('The minutes go into your Study tracker'), to: '/tools/focus' },
     { key: 'goal', done: goals.length > 0, title: t('Set a goal'), d: t('Like 40 hours of study this month'), to: '/goals' },
     { key: 'device', done: isPaired(), title: t('Connect your other device'), d: t('Your laptop and phone stay in sync, no account'), to: '/settings#devices' },
@@ -96,6 +130,7 @@ export default function Today() {
   const topicRows = useRows('topics');
   const goals = useRows('goals');
   const profiles = useRows('profile');
+  const schedule = useSchedule(day, day);
 
   const emap = useMemo(() => entryMap(entries || []), [entries]);
   const scores = useMemo(() => (trackers && entries && checkins && sessions && journal
@@ -132,10 +167,11 @@ export default function Today() {
         {!isToday && <button className="btn" onClick={() => setDay(today())}>{t('Today')}</button>}
       </PageHeader>
 
-      {isToday && <GettingStarted {...{ trackers, entries, checkins, sessions, tasks, subjects, goals, profile: profiles?.find((p) => p.id === PROFILE_ID) }} />}
+      {isToday && <GettingStarted {...{ trackers, entries, checkins, sessions, tasks, subjects, goals, profile: profiles?.find((p) => p.id === PROFILE_ID), calendars: schedule.list.length }} />}
 
       <div className="grid split">
         <div className="stack">
+          <Schedule day={day} isToday={isToday} list={schedule.list} events={schedule.events} tasks={tasks} subjects={subjects} />
           <section className="card flush">
             <div className="card-h" style={{ padding: '20px 20px 0', marginBottom: 8 }}>
               <h2>{t('Trackers')}</h2>

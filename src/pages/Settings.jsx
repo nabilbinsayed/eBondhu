@@ -11,6 +11,8 @@ import { HelpLine } from './Journal.jsx';
 import { ProgramSheet, scaleOptions } from '../components/study.jsx';
 import { save } from '../lib/db.js';
 import { PROFILE_ID, findProgram } from '../lib/program.js';
+import { calendarList, useCalendarData, refreshCalendars, removeCalendar, eventCount, calendarErrorText } from '../lib/calendar.js';
+import { CalendarSheet } from '../components/schedule.jsx';
 
 function Row({ title, desc, children }) {
   return (
@@ -119,10 +121,13 @@ export default function Settings() {
   const profiles = useRows('profile');
   const profile = profiles?.find((p) => p.id === PROFILE_ID) || null;
   const program = findProgram(profile);
+  const calendars = calendarList(profiles);
+  const cal = useCalendarData();
   useEffect(() => sync.subscribe(setSt), []);
   useEffect(() => { getMeta('autoBackupDir').then(setAutoDir); }, []);
   useEffect(() => {
-    if (location.hash.includes('devices')) document.getElementById('devices')?.scrollIntoView();
+    const anchor = location.hash.split('#')[2];
+    if (anchor) setTimeout(() => document.getElementById(anchor)?.scrollIntoView(), 50);
   }, []);
   if (!st) return <div className="page narrow" />;
 
@@ -170,6 +175,38 @@ export default function Settings() {
               </select>
             </Row>
           </div>
+        </section>
+
+        <section id="calendars">
+          <h3 className="section-title">{t('Calendars')}</h3>
+          <div className="card flush">
+            {calendars.map((c) => {
+              const d = cal.data.get(c.id);
+              const desc = !c.url ? t('From a file · {n} events', { n: eventCount(c, cal.data) })
+                : d?.error && !d.fetched ? calendarErrorText(t, d.error)
+                : d?.fetched ? [t('Updated {time}', { time: time(d.fetched) }), d.error ? t('last update failed') : null].filter(Boolean).join(' · ')
+                : t('Not fetched yet');
+              return (
+                <div key={c.id} className="set-row">
+                  <span className={`cal-dot ${c.color}`} aria-hidden />
+                  <div className="grow" style={{ minWidth: 0 }}>
+                    <div className="t">{c.name}</div>
+                    <div className="d">{desc}</div>
+                  </div>
+                  <button className="btn ghost sm icon" title={t('Remove')} aria-label={t('Remove {name}', { name: c.name })} onClick={() => removeCalendar(c.id)}><X size={16} strokeWidth={1.5} /></button>
+                </div>
+              );
+            })}
+            <div className="set-row" style={{ justifyContent: 'flex-start' }}>
+              <button className={`btn${calendars.length ? '' : ' primary'}`} onClick={() => setSheet('calendar')}>{t('Add a calendar')}</button>
+              {calendars.some((c) => c.url) && (
+                <button className="btn" onClick={() => refreshCalendars({ force: true })} disabled={cal.refreshing}>
+                  <RefreshCw size={16} strokeWidth={1.5} style={cal.refreshing ? { animation: 'spin 1s linear infinite' } : undefined} />{t('Update now')}
+                </button>
+              )}
+            </div>
+          </div>
+          <p className="xs muted" style={{ marginTop: 8 }}>{t('Google Calendar, Outlook or Apple Calendar, read-only. Events show on Today and in Study, and you can turn any of them into a deadline.')}</p>
         </section>
 
         <section id="devices">
@@ -267,6 +304,7 @@ export default function Settings() {
       {sheet === 'join' && <JoinDevice onClose={() => setSheet(null)} />}
       {sheet === 'dav' && <WebDav onClose={() => setSheet(null)} />}
       {sheet === 'backup' && <BackupSheet onClose={() => setSheet(null)} />}
+      {sheet === 'calendar' && <CalendarSheet onClose={() => setSheet(null)} />}
       {sheet === 'program' && <ProgramSheet profile={profile} program={program} onClose={() => setSheet(null)} />}
     </div>
   );
