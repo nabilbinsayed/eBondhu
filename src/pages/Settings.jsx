@@ -111,7 +111,7 @@ function BackupSheet({ onClose }) {
 }
 
 export default function Settings() {
-  const { t, n, lang, setLang, theme, setTheme, date } = usePrefs();
+  const { t, n, lang, setLang, theme, setTheme, date, clock } = usePrefs();
   const toast = useToast();
   const [st, setSt] = useState(null);
   const [sheet, setSheet] = useState(null);
@@ -132,7 +132,7 @@ export default function Settings() {
   if (!st) return <div className="page narrow" />;
 
   const cfg = st.cfg;
-  const time = (ms) => (ms ? `${date(new Date(ms), { day: 'numeric', month: 'short' })}, ${new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-GB', { hour: 'numeric', minute: '2-digit' }).format(ms)}` : t('never'));
+  const time = (ms) => (ms ? `${date(new Date(ms), { day: 'numeric', month: 'short' })}, ${clock(ms)}` : t('never'));
 
   const restore = async () => {
     const bytes = await openFile('.json,.ebp,.ebn');

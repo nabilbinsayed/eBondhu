@@ -50,8 +50,16 @@ export function PrefsProvider({ children }) {
       if (!h) return t('{m} min', { m: r });
       return r ? t('{h} h {m} min', { h, m: r }) : t('{h} h', { h });
     };
+    // Clock time. Bangla reads the way people say it: সকাল ৮:০০, বিকেল ৩:৩০.
+    const enClock = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: '2-digit' });
+    const clock = (ms) => {
+      if (lang !== 'bn') return enClock.format(ms);
+      const d = new Date(ms); const h = d.getHours();
+      const part = h < 4 ? 'রাত' : h < 6 ? 'ভোর' : h < 12 ? 'সকাল' : h < 15 ? 'দুপুর' : h < 18 ? 'বিকেল' : h < 20 ? 'সন্ধ্যা' : 'রাত';
+      return `${part} ${nf.format(h % 12 || 12)}:${new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 }).format(d.getMinutes())}`;
+    };
     const credits = (x) => t(Number(x) === 1 ? '{n} credit' : '{n} credits', { n: Number(x) || 0 });
-    return { lang, setLang, theme, setTheme, resolved, t, n, n2, date, mins, locale, credits };
+    return { lang, setLang, theme, setTheme, resolved, t, n, n2, date, mins, clock, locale, credits };
   }, [lang, theme, resolved, setLang, setTheme]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

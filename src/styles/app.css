@@ -587,7 +587,7 @@ a.setup-li:hover { background: var(--raised); }
 .cal-5 { --cal: var(--cal-5); }
 .cal-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--cal); flex: none; }
 .ev { gap: 12px; }
-.ev-time { width: 64px; flex: none; display: flex; flex-direction: column; font-size: 13px; line-height: 18px; }
+.ev-time { width: 72px; flex: none; display: flex; flex-direction: column; font-size: 13px; line-height: 18px; }
 .ev-time .muted { font-size: 12px; }
 .ev-bar { width: 3px; align-self: stretch; border-radius: 2px; background: var(--cal); flex: none; }
 .ev.past { opacity: 0.55; }

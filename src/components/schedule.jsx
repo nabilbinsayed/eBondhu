@@ -26,19 +26,12 @@ export function useSchedule(from, to) {
 
 export const eventsOn = (events, key) => events.filter((o) => onDay(o, key));
 
-export function useClock() {
-  const { locale } = usePrefs();
-  return useMemo(() => {
-    const f = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
-    return (ms) => f.format(ms);
-  }, [locale]);
-}
 
 /** One event: time, title, place and course, with a one-tap "add as deadline". */
 export function EventRow({ o, day, subjects, tasks, now }) {
   const { t } = usePrefs();
   const toast = useToast();
-  const clock = useClock();
+  const { clock } = usePrefs();
   const course = courseFor(o, subjects);
   const added = tasks?.some((x) => !x.deleted && x.calKey === o.id);
   const past = !o.allDay && now && o.end <= now;

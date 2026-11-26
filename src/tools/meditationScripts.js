@@ -42,7 +42,7 @@ export const MEDITATION_SCRIPTS = [
       { text: 'May I be safe. May I be healthy. May I be at peace.', seconds: 60 },
       { text: 'Now picture someone you love easily.', seconds: 45 },
       { text: 'May you be safe. May you be healthy. May you be at peace.', seconds: 60 },
-      { text: 'Picture someone you find neutral — a neighbor or barista.', seconds: 45 },
+      { text: 'Picture someone you find neutral, like a neighbor or shopkeeper.', seconds: 45 },
       { text: 'May you be safe. May you be healthy. May you be at peace.', seconds: 60 },
       { text: 'Finally, hold all beings in your awareness.', seconds: 45 }
     ]
@@ -51,7 +51,7 @@ export const MEDITATION_SCRIPTS = [
     id: 'breath-focus-10',
     title: '10-Minute Breath Focus',
     durationLabel: '10 min',
-    description: 'A longer sit. Simply return to the breath whenever the mind wanders — that is the practice.',
+    description: 'A longer sit. Simply return to the breath whenever the mind wanders. That is the practice.',
     phrases: [
       { text: 'Arrive in your body. Notice where you are right now.', seconds: 60 },
       { text: 'Let the breath find its own natural rhythm.', seconds: 120 },

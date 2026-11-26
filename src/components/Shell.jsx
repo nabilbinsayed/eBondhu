@@ -36,14 +36,14 @@ function useNav() {
 }
 
 function SyncChip() {
-  const { t } = usePrefs();
+  const { t, clock } = usePrefs();
   const [st, setSt] = useState(null);
   useEffect(() => subscribe(setSt), []);
   if (!st) return null;
   const paired = st.cfg.devices?.length || st.cfg.webdav?.url || st.cfg.folder;
   const label = !paired ? t('This device only')
     : st.state === 'syncing' ? t('Syncing')
-    : st.lastSync ? t('Synced {time}', { time: new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(st.lastSync) })
+    : st.lastSync ? t('Synced {time}', { time: clock(st.lastSync) })
     : t('Waiting for devices');
   return (
     <NavLink to="/settings#devices" className="sync-chip" style={{ textDecoration: 'none' }}>
