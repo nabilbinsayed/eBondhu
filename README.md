@@ -45,7 +45,28 @@ npm run tauri dev
 npm run tauri build
 ```
 
-Android: install the Android SDK and NDK, then `npm run tauri android init` and `npm run tauri android build`.
+Android: install the Android SDK and NDK, then `npm run apk` (builds an arm64
+APK signed with your local debug key and installs it on a plugged-in phone).
+
+## Releases
+
+Pushing a version tag builds every app and attaches it to a GitHub release
+(`.github/workflows/release.yml`):
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+The tag has to match `version` in `src-tauri/tauri.conf.json`. Files get fixed
+names (`eBondhu-windows-x64-setup.exe`, `eBondhu-macos.dmg`,
+`eBondhu-linux-x86_64.AppImage`, `.deb`, `.rpm`, `eBondhu-android.apk`), and the
+landing page links to `releases/latest/download/<name>`.
+
+Desktop builds are not code-signed yet. The APK is signed with the release key
+in the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` repository secrets. Keep that
+keystore safe: Android only installs updates signed with the same key.
 
 ## Website
 

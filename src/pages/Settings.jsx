@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import { Copy, Laptop, RefreshCw, Smartphone, X } from 'lucide-react';
 import { usePrefs } from '../lib/prefs.jsx';
 import { wipeAll, getMeta, setMeta } from '../lib/db.js';
-import { isApp, saveFile, openFile, pickFolder } from '../lib/platform.js';
+import { isApp, hasFolders, saveFile, openFile, pickFolder } from '../lib/platform.js';
 import { makeBackup, restoreBackup, needsPassphrase, makeExport } from '../lib/backup.js';
 import * as sync from '../lib/sync.js';
 import { PageHeader, Seg, Sheet, Field, useToast, useRows } from '../components/ui.jsx';
@@ -248,7 +248,7 @@ export default function Settings() {
             <Row title={t('WebDAV')} desc={cfg.webdav?.url ? cfg.webdav.url : t('Sync through your own cloud storage, even when devices aren’t online together')}>
               <button className="btn" onClick={() => setSheet('dav')}>{cfg.webdav?.url ? t('Change') : t('Set up')}</button>
             </Row>
-            {isApp && (
+            {hasFolders && (
               <Row title={t('Sync folder')} desc={cfg.folder || t('Use any folder, for example one synced by Syncthing or Dropbox')}>
                 {cfg.folder && <button className="btn ghost" onClick={() => sync.updateConfig({ folder: null })}>{t('Turn off')}</button>}
                 <button className="btn" onClick={async () => { const p = await pickFolder(); if (p) { sync.updateConfig({ folder: p }); sync.syncNow(); } }}>{t('Choose folder')}</button>
@@ -268,7 +268,7 @@ export default function Settings() {
               <button className="btn" onClick={() => setSheet('backup')}>{t('Back up')}</button>
               <button className="btn" onClick={restore}>{t('Restore')}</button>
             </Row>
-            {isApp && (
+            {hasFolders && (
               <Row title={t('Automatic backup')} desc={autoDir ? t('Daily to {dir}, keeps the last {n}', { dir: autoDir, n: 10 }) : t('Off')}>
                 {autoDir && <button className="btn ghost" onClick={async () => { await setMeta('autoBackupDir', null); setAutoDir(null); }}>{t('Turn off')}</button>}
                 <button className="btn" onClick={async () => { const p = await pickFolder(); if (p) { await setMeta('autoBackupDir', p); setAutoDir(p); } }}>{t('Choose folder')}</button>

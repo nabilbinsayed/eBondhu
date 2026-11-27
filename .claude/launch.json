@@ -23,6 +23,18 @@
         "dist-web"
       ],
       "port": 4321
+    },
+    {
+      "name": "site-src",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4322",
+        "-d",
+        "site"
+      ],
+      "port": 4322
     }
   ]
 }

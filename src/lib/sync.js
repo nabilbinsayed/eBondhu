@@ -6,7 +6,7 @@
 
 import { snapshot, mergeSnapshot, onLocalChange, deviceId } from './db.js';
 import { seal, open, newGroupKey, b64url, fromB64url } from './crypto.js';
-import { isApp, invoke, listen, folder, httpFetch } from './platform.js';
+import { isApp, hasFolders, invoke, listen, folder, httpFetch } from './platform.js';
 import { strToU8, strFromU8 } from 'fflate';
 
 const LS = 'eb.sync';
@@ -153,7 +153,7 @@ async function syncWebDAV(bytes) {
 }
 
 async function syncFolder(bytes) {
-  if (!isApp || !cfg.folder || !cfg.groupKey) return 0;
+  if (!hasFolders || !cfg.folder || !cfg.groupKey) return 0;
   await folder.write(cfg.folder, `${deviceId()}.ebn`, bytes);
   let n = 0;
   for (const name of await folder.list(cfg.folder)) {

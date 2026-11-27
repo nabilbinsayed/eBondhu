@@ -14,7 +14,7 @@
 //! group key, so this layer never sees plaintext and never needs to know who
 //! is "allowed": a bundle that doesn't decrypt is simply ignored.
 
-use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Duration};
+use std::{collections::HashMap, io::Write, path::PathBuf, str::FromStr, sync::Arc, time::Duration};
 
 use iroh::{
     endpoint::{presets, Connection},
@@ -25,6 +25,7 @@ use iroh_mdns_address_lookup::MdnsAddressLookup;
 use serde::Serialize;
 use tauri::{Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_fs::{FilePath, FsExt, OpenOptions};
 use tokio::sync::{Mutex, RwLock};
 
 const ALPN: &[u8] = b"ebondhu/sync/1";
@@ -154,24 +155,52 @@ async fn dial(
 
 // ── Files ──────────────────────────────────────────────────────
 
-fn into_path(p: Option<tauri_plugin_dialog::FilePath>) -> Option<String> {
-    p.and_then(|f| f.into_path().ok()).map(|p| p.to_string_lossy().into_owned())
+// Picked files are passed to the web side as strings. On desktop that is a
+// plain path; on Android it is a content:// URI, which only the fs plugin can
+// open, so picked files go through `save_picked` / `read_picked`.
+fn picked(p: Option<FilePath>) -> Option<String> {
+    p.map(|f| f.to_string())
 }
 
 #[tauri::command]
 async fn pick_save_path(app: tauri::AppHandle, name: String) -> Option<String> {
-    into_path(app.dialog().file().set_file_name(name).blocking_save_file())
+    picked(app.dialog().file().set_file_name(name).blocking_save_file())
 }
 
 #[tauri::command]
 async fn pick_open_path(app: tauri::AppHandle) -> Option<String> {
-    into_path(app.dialog().file().blocking_pick_file())
+    picked(app.dialog().file().blocking_pick_file())
+}
+
+#[tauri::command]
+async fn save_picked(app: tauri::AppHandle, path: String, data: Vec<u8>) -> Result<(), String> {
+    match FilePath::from_str(&path).map_err(err)? {
+        FilePath::Path(p) => write_atomic(&p, &data),
+        url => {
+            let mut opts = OpenOptions::new();
+            opts.write(true).create(true).truncate(true);
+            let mut f = app.fs().open(url, opts).map_err(err)?;
+            f.write_all(&data).map_err(err)?;
+            f.sync_all().map_err(err)
+        }
+    }
+}
+
+#[tauri::command]
+async fn read_picked(app: tauri::AppHandle, path: String) -> Result<Vec<u8>, String> {
+    let p = FilePath::from_str(&path).map_err(err)?;
+    app.fs().read(p).map_err(err)
 }
 
 #[tauri::command]
 async fn pick_folder(app: tauri::AppHandle) -> Option<String> {
     #[cfg(desktop)]
-    return into_path(app.dialog().file().blocking_pick_folder());
+    return app
+        .dialog()
+        .file()
+        .blocking_pick_folder()
+        .and_then(|f| f.into_path().ok())
+        .map(|p| p.to_string_lossy().into_owned());
     // Android/iOS have no folder picker in the dialog plugin
     #[cfg(mobile)]
     {
@@ -182,11 +211,14 @@ async fn pick_folder(app: tauri::AppHandle) -> Option<String> {
 
 #[tauri::command]
 async fn write_file(path: String, data: Vec<u8>) -> Result<(), String> {
-    let p = PathBuf::from(&path);
-    // write to a temp file first so a crash never leaves half a backup
+    write_atomic(&PathBuf::from(&path), &data)
+}
+
+// write to a temp file first so a crash never leaves half a backup
+fn write_atomic(p: &std::path::Path, data: &[u8]) -> Result<(), String> {
     let tmp = p.with_extension("part");
     std::fs::write(&tmp, data).map_err(err)?;
-    std::fs::rename(&tmp, &p).map_err(err)
+    std::fs::rename(&tmp, p).map_err(err)
 }
 
 #[tauri::command]
@@ -251,6 +283,7 @@ async fn http_request(
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
         .manage(P2p::default())
         .invoke_handler(tauri::generate_handler![
             p2p_start,
@@ -259,6 +292,8 @@ pub fn run() {
             pick_save_path,
             pick_open_path,
             pick_folder,
+            save_picked,
+            read_picked,
             write_file,
             read_file,
             list_dir,

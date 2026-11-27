@@ -1,0 +1,179 @@
+# Builds the desktop apps and the Android APK and attaches them to a GitHub
+# release. Run it by pushing a version tag that matches tauri.conf.json:
+#
+#   git tag v0.2.0 && git push origin v0.2.0
+#
+# Each file is uploaded under a fixed name (eBondhu-windows-x64-setup.exe and
+# so on), so https://github.com/<owner>/<repo>/releases/latest/download/<name>
+# always points at the newest release. The landing page links to those URLs.
+#
+# Desktop builds are unsigned for now (macOS is ad-hoc signed so it runs on
+# Apple Silicon). The APK is signed with the release key in these secrets:
+#   ANDROID_KEYSTORE_BASE64   base64 of the .jks file
+#   ANDROID_KEYSTORE_PASSWORD
+#   ANDROID_KEY_ALIAS
+#   ANDROID_KEY_PASSWORD      (often the same as the keystore password)
+name: Release apps
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build (e.g. v0.2.0)
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Tag must match the app version
+        run: |
+          v=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          [ "$TAG" = "v$v" ] || { echo "::error::Tag $TAG does not match tauri.conf.json version $v"; exit 1; }
+      - name: Create draft release
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --draft --title "eBondhu ${TAG#v}" --generate-notes
+
+  desktop:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            name: linux
+          - os: windows-latest
+            name: windows
+          - os: macos-latest
+            name: macos
+            args: --target universal-apple-darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Linux build dependencies
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.name == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+      - run: npm run tauri build -- ${{ matrix.args }}
+
+      - name: Collect files under stable names
+        shell: bash
+        run: |
+          mkdir out
+          b=src-tauri/target/release/bundle
+          case "${{ matrix.name }}" in
+            linux)
+              cp $b/appimage/*.AppImage out/eBondhu-linux-x86_64.AppImage
+              cp $b/deb/*.deb          out/eBondhu-linux-amd64.deb
+              cp $b/rpm/*.rpm          out/eBondhu-linux-x86_64.rpm ;;
+            windows)
+              cp $b/nsis/*-setup.exe   out/eBondhu-windows-x64-setup.exe
+              cp $b/msi/*.msi          out/eBondhu-windows-x64.msi ;;
+            macos)
+              b=src-tauri/target/universal-apple-darwin/release/bundle
+              cp $b/dmg/*.dmg          out/eBondhu-macos.dmg ;;
+          esac
+          ls -l out
+
+      - name: Upload to the release
+        shell: bash
+        run: gh release upload "$TAG" out/* --clobber
+
+  android:
+    needs: release
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install the NDK
+        run: |
+          sdkmanager --install "ndk;27.2.12479018" "build-tools;35.0.0" "platforms;android-35"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+      - run: npm run tauri android build -- --apk --target aarch64 armv7
+
+      - name: Sign the APK
+        run: |
+          [ "$HAS_KEY" = "true" ] || { echo "::error::ANDROID_KEYSTORE_BASE64 is not set, so the APK can't be signed."; exit 1; }
+          BT=$ANDROID_HOME/build-tools/35.0.0
+          OUT=src-tauri/gen/android/app/build/outputs/apk/universal/release
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+          "$BT/zipalign" -f -p 4 "$OUT/app-universal-release-unsigned.apk" "$RUNNER_TEMP/aligned.apk"
+          mkdir out
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" \
+            --ks-pass env:KS_PASS --key-pass env:KEY_PASS --ks-key-alias "${{ secrets.ANDROID_KEY_ALIAS }}" \
+            --out out/eBondhu-android.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify out/eBondhu-android.apk
+          rm -f "$RUNNER_TEMP/release.jks"
+          ls -l out
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+      - name: Upload to the release
+        run: gh release upload "$TAG" out/eBondhu-android.apk --clobber
+
+  publish:
+    needs: [desktop, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the release
+        run: gh release edit "$TAG" --draft=false --latest

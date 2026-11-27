@@ -2,7 +2,7 @@ import { zipSync, strToU8, strFromU8 } from 'fflate';
 import { snapshot, mergeSnapshot, getMeta, setMeta } from './db.js';
 import { sealWithPassphrase, isPassphraseFile, openWithPassphrase } from './crypto.js';
 import { today } from './dates.js';
-import { isApp, folder } from './platform.js';
+import { hasFolders, folder } from './platform.js';
 
 // ── Full backup ─────────────────────────────────────────────────
 
@@ -74,7 +74,7 @@ export async function makeExport() {
 const KEEP = 10;
 
 export async function autoBackupIfDue() {
-  if (!isApp) return false;
+  if (!hasFolders) return false;
   const dir = await getMeta('autoBackupDir');
   if (!dir) return false;
   const last = await getMeta('autoBackupLast');

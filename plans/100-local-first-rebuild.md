@@ -109,11 +109,12 @@ iOS later (needs a Mac and a paid developer account).
 
 - **QR scanning**: devices show a QR code, but the app can't scan one yet.
   Pairing works by copying the code. Add `tauri-plugin-barcode-scanner` on Android.
-- **Android files**: the file picker on Android returns `content://` URIs,
-  which the current `read_file`/`write_file` commands can't open. Backups,
-  restore and the sync folder need `tauri-plugin-fs` there. P2p sync and
-  WebDAV don't depend on this.
-- **Android build**: not built yet (needs the Android SDK/NDK).
+- **Android folders**: backup and restore go through the system file picker
+  (`content://` URIs, opened with `tauri-plugin-fs`). The dialog plugin has no
+  folder picker on Android, so the sync folder and automatic backups are
+  desktop only (`hasFolders` in `src/lib/platform.js`).
+- **Code signing**: desktop builds are unsigned (macOS ad-hoc). Add an Apple
+  Developer ID and a Windows certificate to drop the first-launch warnings.
 - **Key rotation**: forgetting a device stops syncing with it, but it still
   knows the group key. Rotate the key when a device is removed.
 - **Reminders**: no notifications yet ("did you log today?").

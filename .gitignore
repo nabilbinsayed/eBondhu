@@ -27,3 +27,6 @@ dist-web
 *.env
 src-tauri/target
 src-tauri/gen/schemas
+
+# third-party agent skills (reinstall from skills-lock.json)
+.agents/

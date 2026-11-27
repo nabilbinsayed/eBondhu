@@ -2,6 +2,9 @@
 
 export const isApp = typeof window !== 'undefined' && !!window.__TAURI_INTERNALS__;
 
+/** Desktop app only: Android has no folder picker, so no sync folder or automatic backups there. */
+export const hasFolders = isApp && !/Android|iPhone|iPad/i.test(navigator.userAgent);
+
 let core = null;
 async function tauri() {
   if (!core) core = await import('@tauri-apps/api/core');
@@ -23,7 +26,7 @@ export async function saveFile(name, bytes, mime = 'application/octet-stream') {
   if (isApp) {
     const path = await invoke('pick_save_path', { name });
     if (!path) return false;
-    await invoke('write_file', { path, data: Array.from(bytes) });
+    await invoke('save_picked', { path, data: Array.from(bytes) });
     return true;
   }
   const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
@@ -39,7 +42,7 @@ export async function openFile(accept = '') {
   if (isApp) {
     const path = await invoke('pick_open_path');
     if (!path) return null;
-    return new Uint8Array(await invoke('read_file', { path }));
+    return new Uint8Array(await invoke('read_picked', { path }));
   }
   return new Promise((resolve) => {
     const input = document.createElement('input');
@@ -53,7 +56,7 @@ export async function openFile(accept = '') {
 }
 
 export async function pickFolder() {
-  if (!isApp) return null;
+  if (!hasFolders) return null;
   return invoke('pick_folder');
 }
 
