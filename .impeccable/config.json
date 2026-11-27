@@ -1,0 +1,23 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "createdAt": "2026-11-27T20:57:50.858Z",
+        "reason": "project design system: plans/100-local-first-rebuild.md specifies Instrument Sans, same as the app"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "site/index.html"
+        ],
+        "createdAt": "2026-11-27T20:57:50.888Z",
+        "reason": "literal motion: the dot travels along the sync wire between laptop and phone to show data moving; not a liveness indicator"
+      }
+    ]
+  }
+}

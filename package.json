@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:web": "rm -rf dist-web && vite build --base=/app/ --outDir dist-web/app && cp -R site/. dist-web/",
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "node --test src/lib/*.test.js",

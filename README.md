@@ -47,6 +47,20 @@ npm run tauri build
 
 Android: install the Android SDK and NDK, then `npm run tauri android init` and `npm run tauri android build`.
 
+## Website
+
+`site/` is the landing page: plain HTML, CSS and JS with bundled fonts. No build step.
+`npm run build:web` puts it together with the web app into `dist-web/`:
+
+```
+dist-web/       landing page (site/)
+dist-web/app/   the web app, built with base /app/
+```
+
+That folder works on any static host. For Cloudflare Pages, set the build command
+to `npm run build:web` and the output directory to `dist-web`. `site/_headers` and
+`site/_redirects` also work on Netlify.
+
 ## Project layout
 
 ```
@@ -55,4 +69,5 @@ src/pages/        Today, Trackers, Study, Goals, Journal, Progress, Settings
 src/tools/        focus timer, breathing, sounds, meditation
 src/components/   shared UI and charts
 src-tauri/        native shell: p2p sync, files, WebDAV without CORS
+site/             landing page
 ```
