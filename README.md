@@ -57,9 +57,11 @@ dist-web/       landing page (site/)
 dist-web/app/   the web app, built with base /app/
 ```
 
-That folder works on any static host. For Cloudflare Pages, set the build command
-to `npm run build:web` and the output directory to `dist-web`. `site/_headers` and
-`site/_redirects` also work on Netlify.
+That folder works on any static host. It is live at https://ebondhu.pages.dev
+(Cloudflare Pages). Every push to `main` runs `.github/workflows/deploy.yml`,
+which builds `dist-web/` and deploys it. The workflow needs two repository
+secrets: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (an API token with
+the Account › Cloudflare Pages › Edit permission).
 
 ## Project layout
 
