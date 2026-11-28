@@ -94,3 +94,9 @@ src/components/   shared UI and charts
 src-tauri/        native shell: p2p sync, files, WebDAV without CORS
 site/             landing page
 ```
+
+## License
+
+eBondhu is free software under the [GNU General Public License v3.0 or later](LICENSE).
+You may use, study, change and share it. If you distribute a version you
+changed, it has to stay under the same license, with its source available.

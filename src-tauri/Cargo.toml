@@ -3,6 +3,7 @@ name = "ebondhu"
 version = "0.2.0"
 description = "A private ledger for your study and your days"
 edition = "2021"
+license = "GPL-3.0-or-later"
 
 [lib]
 name = "ebondhu_lib"

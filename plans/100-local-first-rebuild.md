@@ -118,4 +118,3 @@ iOS later (needs a Mac and a paid developer account).
 - **Key rotation**: forgetting a device stops syncing with it, but it still
   knows the group key. Rotate the key when a device is removed.
 - **Reminders**: no notifications yet ("did you log today?").
-- **License**: pick one (e.g. GPL-3.0 or MIT) before publishing the code.
