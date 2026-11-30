@@ -3,16 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>eBondhu · পড়াশোনা আর দিনের খাতা</title>
-  <meta name="description" content="eBondhu: ছাত্রছাত্রীদের জন্য ফ্রি, প্রাইভেট অ্যাপ। অভ্যাস, ডেডলাইন, নম্বর, সিজিপিএ আর ডায়েরি এক খাতায় লিখে রাখুন। A free, private ledger for your study and your days.">
+  <title>eBondhu · পড়াশোনা আর অভ্যাসে নিয়মিত থাকার বন্ধু</title>
+  <meta name="description" content="eBondhu: ছাত্রছাত্রীদের জন্য ফ্রি, প্রাইভেট অ্যাপ। বন্ধু আপনার সাথে দিনের পরিকল্পনা করে, অভ্যাস, ডেডলাইন আর সিজিপিএর হিসাব রাখে, কোনো কাজ পিছিয়ে পড়লে সোজাসুজি জানিয়ে দেয়। A free, private companion that keeps you on track with study and habits.">
   <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#151514" media="(prefers-color-scheme: dark)">
   <meta property="og:title" content="eBondhu">
-  <meta property="og:description" content="A free, private ledger for your study and your days. Bangla first, English too.">
+  <meta property="og:description" content="A free, private companion that keeps you on track with study and habits. Bangla first, English too.">
   <meta property="og:type" content="website">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preload" href="/fonts/noto-serif-bengali-bengali-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/hind-siliguri-bengali-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/img/bondhu-wave.webp" as="image">
   <link rel="stylesheet" href="/style.css">
   <script>
     try {
@@ -28,13 +29,21 @@
 <body>
   <a class="skip" href="#main" data-en="Skip to content">মূল লেখায় যান</a>
 
+  <!-- Bondhu's head, the small-size logo. Reused by the header and footer. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="bondhu-head" viewBox="5 4 146 146">
+      <circle cx="38" cy="54" r="20" fill="#5fae98" stroke="#2f6f5f" stroke-width="5"/><circle cx="122" cy="54" r="20" fill="#5fae98" stroke="#2f6f5f" stroke-width="5"/><circle cx="36" cy="55" r="10" fill="#3f8f88"/><circle cx="124" cy="55" r="10" fill="#3f8f88"/><path d="M80 34C114 34 138 58 138 92C138 124 112 146 80 146C48 146 22 124 22 92C22 58 46 34 80 34Z" fill="#8dccb1" stroke="#2f6f5f" stroke-width="5"/><path d="M60 36C60 30 61 25 63 20" stroke="#7fb069" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M61 28C54 20 45 21 42 24C46 32 55 32 61 28Z" fill="#7fb069"/><path d="M62 23C63 14 70 9 76 9C76 17 70 22 62 23Z" fill="#7fb069"/><path d="M86 40C88 27 104 20 119 25C126 29 127 37 123 42C109 45 96 45 86 40Z" fill="#b4bc80" stroke="#7d8a4a" stroke-width="3" stroke-linejoin="round"/><path d="M90 39L121 29M99 40L100 30M107 40L110 26M115 39L118 30" stroke="#7d8a4a" stroke-width="2" stroke-linecap="round" fill="none"/><ellipse cx="54" cy="52" rx="9" ry="4.5" fill="#fff" fill-opacity=".55" transform="rotate(-22 54 52)"/><path d="M52 73Q59 69 66 72M94 72Q101 69 108 73" stroke="#2f6f5f" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="60" cy="90" r="10" fill="#4a3033"/><circle cx="100" cy="90" r="10" fill="#4a3033"/><circle cx="63.5" cy="86.5" r="3.5" fill="#fff"/><circle cx="103.5" cy="86.5" r="3.5" fill="#fff"/><path d="M69 106Q80 115 91 106" stroke="#4a3033" stroke-width="4" stroke-linecap="round" fill="none"/><ellipse cx="45" cy="106" rx="9" ry="5.5" fill="#e29f82"/><ellipse cx="115" cy="106" rx="9" ry="5.5" fill="#e29f82"/>
+    </symbol>
+  </svg>
+
   <header class="top">
     <div class="wrap top-row">
       <a class="brand" href="/" aria-label="eBondhu">
-        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="2.5" width="18" height="19" rx="4" fill="var(--accent)"/><path d="M8 2.5v19" stroke="var(--margin)" stroke-width="1.5"/><path d="M10.5 8.5h7M10.5 12h7M10.5 15.5h4.5" stroke="var(--on-accent)" stroke-width="1.5" stroke-linecap="round" opacity=".9"/></svg>
+        <svg class="brand-mark" aria-hidden="true"><use href="#bondhu-head"/></svg>
         <span>eBondhu</span>
       </a>
       <nav class="top-nav" aria-label="Sections">
+        <a href="#day" data-en="Meet Bondhu">বন্ধুর সাথে পরিচয়</a>
         <a href="#inside" data-en="What’s inside">ভেতরে কী আছে</a>
         <a href="#privacy" data-en="Privacy">প্রাইভেসি</a>
         <a href="#get" data-en="Download">ডাউনলোড</a>
@@ -52,16 +61,16 @@
 
   <main id="main">
 
-    <!-- Hero: a ruled khata page -->
-    <section class="hero ruled">
+    <!-- Hero: Bondhu says hello. The line follows the visitor's own clock (main.js). -->
+    <section class="hero">
       <div class="wrap hero-grid">
         <div class="hero-copy">
           <p class="kicker" data-en="Free and private · made for students in Bangladesh">ফ্রি ও প্রাইভেট · বাংলাদেশের ছাত্রছাত্রীদের জন্য</p>
-          <h1 class="display" data-en="One ledger for your study and your days">পড়াশোনা আর প্রতিদিনের হিসাব রাখুন এক খাতায়</h1>
-          <p class="lede" data-en="Log your habits, deadlines, marks and journal in one place, and see how far you came each week. Your data is saved on your own devices.">অভ্যাস, ডেডলাইন, নম্বর আর ডায়েরি একসাথে লিখে রাখুন। সপ্তাহ শেষে দেখে নিন, কতটা এগোলেন। আপনার সব ডেটা নিজের ডিভাইসেই সুরক্ষিত।</p>
+          <h1 class="display" data-en="A friend who keeps you on track">যে বন্ধু আপনাকে পড়াশোনা আর অভ্যাসে নিয়মিত রাখে</h1>
+          <p class="lede" data-en="Bondhu plans the day with you, counts every habit and deadline, and tells you plainly when something is slipping. On a hard day it eases off, then helps you get back on track. Everything you write is saved on your own devices.">বন্ধু আপনার সাথে দিনের পরিকল্পনা করে, প্রতিটি অভ্যাস আর ডেডলাইনের হিসাব রাখে, কোনো কাজ পিছিয়ে পড়লে সোজাসুজি জানিয়ে দেয়। কঠিন দিনে একটু ছাড় দেয়, তারপর আবার নিয়মে ফিরতে সাহায্য করে। আপনি যা লিখবেন, সব নিজের ডিভাইসেই সুরক্ষিত।</p>
           <div class="cta-row">
             <a class="btn" href="/app/">
-              <span data-en="Open in your browser">ব্রাউজারে খুলুন</span>
+              <span data-en="Plan today with Bondhu">বন্ধুর সাথে আজকের পরিকল্পনা করুন</span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </a>
             <a class="btn btn-ghost" href="#get" data-en="Get the app">ডাউনলোড করুন</a>
@@ -73,213 +82,139 @@
           </ul>
         </div>
 
-        <!-- A Today page, drawn in HTML so it follows theme and language -->
-        <figure class="today" aria-label="eBondhu Today page">
-          <div class="today-head">
-            <div>
-              <p class="today-date" data-en="Saturday, 28 November">শনিবার, ২৮ নভেম্বর</p>
-              <p class="today-title" data-en="Today">আজ</p>
-            </div>
-            <img src="/img/bondhu-content.webp" width="72" height="72" alt="" class="today-bondhu">
+        <figure class="meet" aria-label="Bondhu, the eBondhu companion">
+          <div class="meet-stage">
+            <img src="/img/bondhu-wave.webp" width="640" height="640" alt="" class="meet-bondhu" id="hero-bondhu">
           </div>
-          <p class="today-say" data-en="3 of 5 done. Keep the pace.">৫টির মধ্যে ৩টি হয়েছে। এভাবেই চালিয়ে যান।</p>
-
-          <div class="checkin">
-            <div class="ci">
-              <span class="ci-label" data-en="Mood">মন</span>
-              <span class="pips" aria-label="4 / 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>
-            </div>
-            <div class="ci">
-              <span class="ci-label" data-en="Energy">এনার্জি</span>
-              <span class="pips" aria-label="3 / 5"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span>
-            </div>
-            <div class="ci">
-              <span class="ci-label" data-en="Sleep">ঘুম</span>
-              <span class="ci-val num" data-en="7.5 h">৭.৫ ঘণ্টা</span>
-            </div>
-          </div>
-
-          <ul class="trk">
-            <li>
-              <span class="trk-name" data-en="Study">পড়াশোনা</span>
-              <span class="bar"><span style="--v:.75"></span></span>
-              <span class="trk-val num" data-en="90 / 120 min">৯০ / ১২০ মিনিট</span>
-            </li>
-            <li class="done">
-              <span class="trk-name" data-en="Reading">বই পড়া</span>
-              <span class="bar"><span style="--v:1"></span></span>
-              <span class="trk-val num" data-en="20 pages">২০ পৃষ্ঠা</span>
-            </li>
-            <li class="done">
-              <span class="trk-name" data-en="Exercise">ব্যায়াম</span>
-              <span class="bar"><span style="--v:1"></span></span>
-              <span class="trk-val" aria-label="done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
-            </li>
-            <li>
-              <span class="trk-name" data-en="Water">পানি</span>
-              <span class="bar"><span style="--v:.625"></span></span>
-              <span class="trk-val num" data-en="5 / 8 glasses">৫ / ৮ গ্লাস</span>
-            </li>
-          </ul>
-
-          <div class="due">
-            <span class="due-tag">CSE 211</span>
-            <span class="due-name" data-en="Algorithms lab report">অ্যালগরিদম ল্যাব রিপোর্ট</span>
-            <span class="due-when" data-en="2 days left">আর ২ দিন</span>
-          </div>
+          <blockquote class="bubble meet-say" id="hero-say" data-en="Hi, I’m Bondhu. Shall we plan today together?">হ্যালো, আমি বন্ধু। চলুন, আজকের দিনটা একসাথে গুছিয়ে নিই।</blockquote>
         </figure>
       </div>
     </section>
 
-    <!-- Contents: a khata index page -->
-    <section class="section" id="inside">
+    <!-- A day with Bondhu: real moods and real lines from the app -->
+    <section class="section" id="day">
       <div class="wrap">
-        <header class="sec-head margin-rule">
-          <p class="eyebrow" data-en="Contents">সূচিপত্র</p>
-          <h2 class="display" data-en="Everything in one exercise book">এক খাতায় যা যা পাবেন</h2>
+        <header class="sec-head">
+          <p class="eyebrow" data-en="A day with Bondhu">বন্ধুর সাথে একটা দিন</p>
+          <h2 class="display" data-en="Bondhu keeps count all day and says it straight">সারাদিন হিসাব রাখে বন্ধু, কথা বলে সোজাসুজি</h2>
+          <p class="body" data-en="What Bondhu says depends on the hour, your morning check-in and how much is actually done. Encouragement when you’re on pace, a nudge when you fall behind, rest when it’s late.">ঘড়ির সময়, সকালের চেক-ইন আর আসলে কতটা কাজ হলো, সেটা দেখে বন্ধু কথা বলে। ঠিকমতো এগোলে উৎসাহ দেয়, পিছিয়ে পড়লে মনে করিয়ে দেয়, রাত বেশি হলে ঘুমাতে বলে।</p>
         </header>
 
-        <ol class="index">
-          <li>
-            <span class="ix-no num" data-en="1">১</span>
-            <div class="ix-body">
-              <h3 data-en="Today">আজ</h3>
-              <p data-en="A ten-second check-in for mood, energy and sleep, with today’s trackers and the deadlines coming up.">মন, এনার্জি আর ঘুমের জন্য ১০ সেকেন্ডের চেক-ইন। সাথে আজকের ট্র্যাকার আর সামনের ডেডলাইনও দেখে নিন।</p>
-            </div>
+        <ol class="day">
+          <li class="moment">
+            <span class="moment-when" data-en="8:00 am">সকাল ৮:০০</span>
+            <img src="/img/bondhu-wave.webp" width="640" height="640" alt="" loading="lazy">
+            <p class="bubble" data-en="Good morning. 5 things on today’s list.">শুভ সকাল। আজকের তালিকায় ৫টি কাজ আছে।</p>
           </li>
-          <li>
-            <span class="ix-no num" data-en="2">২</span>
-            <div class="ix-body">
-              <h3 data-en="Trackers">ট্র্যাকার</h3>
-              <p data-en="Track anything you want to do regularly: yes or no, a number, a count, minutes or a 1–5 rating. Set targets and schedules, and keep your streaks.">নিয়মিত যা করতে চান, তার ট্র্যাকার নিজেই বানান: হ্যাঁ/না, সংখ্যা, গণনা, মিনিট বা ১–৫ রেটিং। টার্গেট আর শিডিউল ঠিক করুন, স্ট্রিক ধরে রাখুন।</p>
-            </div>
+          <li class="moment">
+            <span class="moment-when" data-en="4:00 pm">বিকেল ৪:০০</span>
+            <img src="/img/bondhu-content.webp" width="400" height="400" alt="" loading="lazy">
+            <p class="bubble" data-en="3 of 5 done. Keep the pace.">৫টির মধ্যে ৩টি হয়েছে। এভাবেই চালিয়ে যান।</p>
           </li>
-          <li>
-            <span class="ix-no num" data-en="3">৩</span>
-            <div class="ix-body">
-              <h3 data-en="Study">পড়াশোনা</h3>
-              <p data-en="Courses, deadlines, marks, and a credit-weighted GPA and CGPA.">কোর্স, ডেডলাইন আর নম্বর লিখে রাখুন। ক্রেডিট ধরে জিপিএ ও সিজিপিএ হিসাব হয়ে যাবে।</p>
-            </div>
+          <li class="moment">
+            <span class="moment-when" data-en="9:00 pm">রাত ৯:০০</span>
+            <img src="/img/bondhu-happy.webp" width="400" height="400" alt="" loading="lazy">
+            <p class="bubble" data-en="Everything for today is done. Well earned.">আজকের সব কাজ শেষ। দারুণ করেছেন।</p>
           </li>
-          <li>
-            <span class="ix-no num" data-en="4">৪</span>
-            <div class="ix-body">
-              <h3 data-en="Goals">লক্ষ্য</h3>
-              <p data-en="Move a goal forward by hand, from a tracker, or with focus time on a subject.">হাতে লিখে, ট্র্যাকার থেকে বা কোনো বিষয়ে ফোকাসের সময় দিয়ে লক্ষ্যের দিকে এগোন।</p>
-            </div>
+          <li class="moment">
+            <span class="moment-when" data-en="12:30 am">রাত ১২:৩০</span>
+            <img src="/img/bondhu-sleepy.webp" width="400" height="400" alt="" loading="lazy">
+            <p class="bubble" data-en="It’s late. Whatever is left can wait for tomorrow.">অনেক রাত হয়েছে। বাকি কাজগুলো কাল করলেও চলবে।</p>
           </li>
-          <li>
-            <span class="ix-no num" data-en="5">৫</span>
-            <div class="ix-body">
-              <h3 data-en="Journal">ডায়েরি</h3>
-              <p data-en="Private entries, with three good things from the day.">নিজের জন্য লিখুন, সাথে আজকের তিনটি ভালো জিনিসও টুকে রাখুন।</p>
-            </div>
-          </li>
-          <li>
-            <span class="ix-no num" data-en="6">৬</span>
-            <div class="ix-body">
-              <h3 data-en="Progress">অগ্রগতি</h3>
-              <p data-en="Week and month views compared with the period before, plus a ledger of the whole year.">সপ্তাহ আর মাসের হিসাব আগের সময়ের সাথে মিলিয়ে দেখুন। পুরো বছরের খাতাও এক নজরে পাবেন।</p>
-            </div>
-          </li>
-          <li>
-            <span class="ix-no num" data-en="7">৭</span>
-            <div class="ix-body">
-              <h3 data-en="Tools">টুলস</h3>
-              <p data-en="A focus timer, breathing, soundscapes and short guided meditations.">ফোকাস টাইমার, শ্বাসের অনুশীলন, শব্দ আর ছোট গাইডেড মেডিটেশন।</p>
-            </div>
+          <li class="moment moment-rough">
+            <span class="moment-when" data-en="On a rough day">মন খারাপের দিনে</span>
+            <img src="/img/bondhu-concerned.webp" width="400" height="400" alt="" loading="lazy">
+            <p class="bubble" data-en="Rough day? Go easy on yourself. Even one small thing counts.">দিনটা কঠিন যাচ্ছে? নিজেকে একটু ছাড় দিন। ছোট একটা কাজও অনেক বড় অর্জন।</p>
           </li>
         </ol>
       </div>
     </section>
 
-    <!-- Study -->
-    <section class="section split">
-      <div class="wrap split-grid">
-        <div class="split-copy">
-          <header class="sec-head margin-rule">
-            <p class="eyebrow" data-en="Study">পড়াশোনা</p>
-            <h2 class="display" data-en="The whole semester, within reach">পুরো সেমিস্টারের হিসাব হাতের কাছে</h2>
-          </header>
-          <p class="body" data-en="Enter your marks and eBondhu works out term GPA and CGPA on the Bangladesh 4.00 scale. Set a target CGPA and see what you need next term to reach it.">নম্বর দিলেই বাংলাদেশের ৪.০০ স্কেলে টার্ম জিপিএ আর সিজিপিএ হিসাব হয়ে যায়। কাঙ্ক্ষিত সিজিপিএ ঠিক করে দেখে নিন, সামনের টার্মে কত পেতে হবে।</p>
-          <ul class="ticks">
-            <li data-en="CUET B.Sc. Engg. CSE comes built in: courses, credits and syllabus, term by term. Other programs load from a file.">CUET B.Sc. Engg. CSE-র কোর্স, ক্রেডিট আর সিলেবাস টার্ম অনুযায়ী আগে থেকেই যোগ করা আছে। অন্য প্রোগ্রাম ফাইল থেকে লোড করে নিতে পারবেন।</li>
-            <li data-en="A syllabus checklist for every course: not started, studied, revised.">প্রতিটি কোর্সের সিলেবাস চেকলিস্ট: শুরু হয়নি, পড়া হয়েছে, রিভাইজ হয়েছে।</li>
-            <li data-en="Bring in classes and exams from Google, Outlook or Apple Calendar.">গুগল, আউটলুক বা অ্যাপল ক্যালেন্ডার থেকে ক্লাস আর পরীক্ষার সময় নিয়ে আসুন।</li>
-          </ul>
-        </div>
+    <!-- Bondhu noticed: the weekly patterns, with the year of days beneath -->
+    <section class="section" id="notices">
+      <div class="wrap">
+        <header class="sec-head">
+          <p class="eyebrow" data-en="Bondhu noticed">বন্ধু যা খেয়াল করেছে</p>
+          <h2 class="display" data-en="Write a little each day. Bondhu finds the patterns.">প্রতিদিন একটু লিখে রাখুন, প্যাটার্নগুলো খুঁজে দেবে বন্ধু</h2>
+          <p class="body" data-en="After a week or two, Bondhu compares your days and tells you in plain words what’s working and what’s slipping.">এক-দুই সপ্তাহ পর বন্ধু আপনার দিনগুলো মিলিয়ে দেখে। কোনটা কাজে আসছে আর কোনটা পিছিয়ে পড়ছে, সহজ কথায় জানিয়ে দেয়।</p>
+        </header>
 
-        <figure class="sheet" aria-label="Term results">
-          <div class="sheet-head">
-            <span data-en="Level 2 · Term 1">লেভেল ২ · টার্ম ১</span>
-            <span class="muted num" data-en="15 credits">১৫ ক্রেডিট</span>
+        <figure class="noticed">
+          <div class="noticed-head">
+            <img src="/img/bondhu-happy.webp" width="400" height="400" alt="" loading="lazy">
+            <p data-en="This month, Bondhu noticed">এই মাসে বন্ধু যা খেয়াল করেছে</p>
           </div>
-          <table>
-            <thead>
-              <tr><th data-en="Course">কোর্স</th><th class="r" data-en="Credit">ক্রেডিট</th><th class="r" data-en="Grade">গ্রেড</th></tr>
-            </thead>
-            <tbody>
-              <tr><td><b>CSE 211</b> <span data-en="Algorithms">অ্যালগরিদম</span></td><td class="r num">3.00</td><td class="r"><span class="grade">A+</span></td></tr>
-              <tr><td><b>CSE 213</b> <span data-en="Computer Architecture">কম্পিউটার আর্কিটেকচার</span></td><td class="r num">3.00</td><td class="r"><span class="grade">A</span></td></tr>
-              <tr><td><b>CSE 215</b> <span data-en="Database Systems">ডেটাবেস সিস্টেম</span></td><td class="r num">3.00</td><td class="r"><span class="grade">A+</span></td></tr>
-              <tr><td><b>MATH 211</b> <span data-en="Complex Variables">কমপ্লেক্স ভেরিয়েবল</span></td><td class="r num">3.00</td><td class="r"><span class="grade">A−</span></td></tr>
-              <tr><td><b>EEE 271</b> <span data-en="Electronics">ইলেকট্রনিক্স</span></td><td class="r num">3.00</td><td class="r"><span class="grade">B+</span></td></tr>
-            </tbody>
-          </table>
-          <div class="sheet-foot">
-            <div><span class="muted" data-en="Term GPA">টার্ম জিপিএ</span><strong class="num">3.70</strong></div>
-            <div><span class="muted" data-en="CGPA">সিজিপিএ</span><strong class="num">3.64</strong></div>
-            <div class="target"><span class="muted" data-en="Target 3.75 · need next term">লক্ষ্য 3.75 · সামনের টার্মে লাগবে</span><strong class="num">3.92</strong></div>
+          <ul class="notes">
+            <li data-en="Reading is your steadiest habit: done on 86% of its days.">বই পড়া আপনার সবচেয়ে নিয়মিত অভ্যাস: ৮৬% দিনে হয়েছে।</li>
+            <li data-en="After 7+ hours of sleep your mood averages 4.1. After less, 3.2.">অন্তত ৭ ঘণ্টা ঘুমালে আপনার মন গড়ে ৪.১। কম ঘুমালে ৩.২।</li>
+            <li data-en="Tuesday is your strongest day (82% done). Friday is the hardest (41%).">মঙ্গলবার আপনার সবচেয়ে ভালো দিন (৮২% হয়েছে)। শুক্রবার সবচেয়ে কঠিন (৪১%)।</li>
+            <li data-en="Exercise has slipped from 70% to 45%. Maybe make it smaller for a while.">ব্যায়াম ৭০% থেকে ৪৫%-এ নেমেছে। কিছুদিন লক্ষ্যটা একটু ছোট করে দেখতে পারেন।</li>
+          </ul>
+          <div class="year">
+            <p class="year-label muted" data-en="Your year, one square a day">আপনার পুরো বছর, প্রতিদিনের জন্য একটি ঘর</p>
+            <div class="ledger-scroll" id="ledger-scroll">
+              <div class="ledger" id="ledger" role="img" aria-label="A year of activity, one square per day"></div>
+            </div>
+            <div class="ledger-key" aria-hidden="true">
+              <span data-en="Less">কম</span><i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><span data-en="More">বেশি</span>
+            </div>
           </div>
         </figure>
       </div>
     </section>
 
-    <!-- Progress: the ledger -->
-    <section class="section">
+    <!-- What Bondhu helps with -->
+    <section class="section" id="inside">
       <div class="wrap">
-        <header class="sec-head margin-rule">
-          <p class="eyebrow" data-en="Progress">অগ্রগতি</p>
-          <h2 class="display" data-en="Every day gets a square in the ledger">খাতায় প্রতিদিনের আলাদা ঘর</h2>
+        <header class="sec-head">
+          <p class="eyebrow" data-en="How Bondhu helps">বন্ধু যেভাবে সাহায্য করে</p>
+          <h2 class="display" data-en="Everything you need to stay consistent, in one place">নিয়মিত থাকতে যা যা লাগে, সব এক জায়গায়</h2>
         </header>
-        <p class="body narrow-text" data-en="The more you do in a day, the darker its square. Compare this week with the last and you’ll know at a glance whether you’re ahead.">যেদিন যত বেশি কাজ করবেন, সেই দিনের ঘর তত গাঢ় হবে। এই সপ্তাহ আগের সপ্তাহের চেয়ে কেমন গেল, এক নজরেই বুঝে যাবেন।</p>
 
-        <figure class="ledger-card">
-          <div class="ledger-stats">
-            <div>
-              <span class="muted" data-en="Focus this week">এই সপ্তাহে ফোকাস</span>
-              <strong class="num" data-en="12 h 40 m">১২ ঘণ্টা ৪০ মিনিট</strong>
-              <span class="delta up num" data-en="+18% vs last week">আগের সপ্তাহের চেয়ে +১৮%</span>
-            </div>
-            <div>
-              <span class="muted" data-en="Days logged">লেখা দিন</span>
-              <strong class="num" data-en="6 of 7">৭ দিনে ৬</strong>
-              <span class="delta up num" data-en="+1 day">+১ দিন</span>
-            </div>
-            <div>
-              <span class="muted" data-en="Longest streak">সর্বোচ্চ স্ট্রিক</span>
-              <strong class="num" data-en="23 days in a row">টানা ২৩ দিন</strong>
-              <span class="delta num" data-en="Reading">বই পড়া</span>
-            </div>
-          </div>
-          <div class="ledger-scroll" id="ledger-scroll">
-            <div class="ledger" id="ledger" role="img" aria-label="A year of activity, one square per day"></div>
-          </div>
-          <div class="ledger-key" aria-hidden="true">
-            <span data-en="Less">কম</span><i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><span data-en="More">বেশি</span>
-          </div>
-        </figure>
+        <div class="helps">
+          <article class="help-item">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l4.5 4.5L20 6"/></svg>
+            <h3 data-en="Trackers and streaks">ট্র্যাকার আর স্ট্রিক</h3>
+            <p data-en="Track anything you want to do regularly: yes or no, a number, minutes or a 1–5 rating. Set targets and schedules, and keep your streaks.">নিয়মিত যা করতে চান, তার ট্র্যাকার নিজেই বানান: হ্যাঁ/না, সংখ্যা, মিনিট বা ১–৫ রেটিং। টার্গেট আর শিডিউল ঠিক করুন, স্ট্রিক ধরে রাখুন।</p>
+          </article>
+          <article class="help-item">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5 12 4l9 4.5-9 4.5-9-4.5Z"/><path d="M7 10.5V15c1.5 1.5 3 2 5 2s3.5-.5 5-2v-4.5"/></svg>
+            <h3 data-en="Study and CGPA">পড়াশোনা আর সিজিপিএ</h3>
+            <p data-en="Courses, deadlines, marks and a syllabus checklist. Term GPA and CGPA on the Bangladesh 4.00 scale, and what you need next term to reach your target.">কোর্স, ডেডলাইন, নম্বর আর সিলেবাস চেকলিস্ট। বাংলাদেশের ৪.০০ স্কেলে জিপিএ ও সিজিপিএ হিসাব হয়, লক্ষ্যে পৌঁছাতে সামনের টার্মে কত লাগবে তাও জানতে পারবেন।</p>
+          </article>
+          <article class="help-item">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg>
+            <h3 data-en="Goals">লক্ষ্য</h3>
+            <p data-en="Move a goal forward by hand, from a tracker, or with focus time on a subject.">হাতে লিখে, ট্র্যাকার থেকে বা কোনো বিষয়ে ফোকাসের সময় দিয়ে লক্ষ্যের দিকে এগোন।</p>
+          </article>
+          <article class="help-item">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-5 3 10 2.5-7 1.5 2H21"/></svg>
+            <h3 data-en="Focus and calm">ফোকাস আর বিশ্রাম</h3>
+            <p data-en="A focus timer that feeds your trackers, slow breathing before an exam, rain and wind sounds, and short guided meditations in Bangla and English.">ফোকাস টাইমারের মিনিট ট্র্যাকারে যোগ হয়। পরীক্ষার আগে ধীরে শ্বাসের অনুশীলন, বৃষ্টি আর বাতাসের শব্দ, সাথে বাংলা ও ইংরেজিতে ছোট গাইডেড মেডিটেশন।</p>
+          </article>
+          <article class="help-item">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.2 2.1 1.8 3.5 1.8s2.5-.6 3.5-1.8M9 9.5h.01M15 9.5h.01"/></svg>
+            <h3 data-en="Daily check-in">প্রতিদিনের চেক-ইন</h3>
+            <p data-en="Ten seconds for mood, energy and sleep. Bondhu uses it to set a realistic pace for the day.">মন, এনার্জি আর ঘুমের জন্য ১০ সেকেন্ড। এটা দেখে বন্ধু আজকের কাজের গতি ঠিক করে।</p>
+          </article>
+          <article class="help-item">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3v-12Z"/><path d="M9 9h6M9 12.5h4"/></svg>
+            <h3 data-en="Journal">ডায়েরি</h3>
+            <p data-en="Private entries, with three good things from the day.">নিজের জন্য লিখুন, সাথে আজকের তিনটি ভালো জিনিসও টুকে রাখুন।</p>
+          </article>
+        </div>
+        <p class="helps-foot muted" data-en="CUET B.Sc. Engg. CSE comes built in, term by term. Other programs load from a file, and classes and exams come in from Google, Outlook or Apple Calendar.">CUET B.Sc. Engg. CSE-র কোর্স আর সিলেবাস টার্ম অনুযায়ী আগে থেকেই যোগ করা আছে। অন্য প্রোগ্রাম ফাইল থেকে লোড করে নিতে পারবেন, আর ক্লাস-পরীক্ষার সময় আনতে পারবেন গুগল, আউটলুক বা অ্যাপল ক্যালেন্ডার থেকে।</p>
       </div>
     </section>
 
     <!-- Privacy and sync -->
     <section class="section privacy" id="privacy">
       <div class="wrap">
-        <header class="sec-head margin-rule">
+        <header class="sec-head">
           <p class="eyebrow" data-en="Your data">আপনার ডেটা</p>
-          <h2 class="display" data-en="Your data belongs to you">ডেটার মালিক আপনি নিজে</h2>
+          <h2 class="display" data-en="What you tell Bondhu stays between the two of you">বন্ধুকে যা বলবেন, তা আপনাদের দুজনের মধ্যেই থাকবে</h2>
+          <p class="body" data-en="Open eBondhu and start straight away. Everything you write is saved in a database on your own phone or computer, and only your devices can read it.">eBondhu খুলেই ব্যবহার শুরু করুন। যা লিখবেন, সব আপনার নিজের ফোন বা কম্পিউটারের ডেটাবেসে সেভ হয়। শুধু আপনার ডিভাইসগুলোই সেই ডেটা পড়তে পারে।</p>
         </header>
-        <p class="body narrow-text" data-en="Open eBondhu and start using it straight away. Everything you write is saved in a database on your own phone or computer, and only your devices can read it.">eBondhu খুলেই ব্যবহার শুরু করুন। যা লিখবেন, সব আপনার নিজের ফোন বা কম্পিউটারের ডেটাবেসে সেভ হয়। শুধু আপনার ডিভাইসগুলোই সেই ডেটা পড়তে পারে।</p>
 
         <div class="sync-diagram" aria-hidden="true">
           <div class="device laptop">
@@ -314,59 +249,15 @@
       </div>
     </section>
 
-    <!-- Tools -->
-    <section class="section split">
-      <div class="wrap split-grid reverse">
-        <figure class="dial-card" aria-label="Focus timer">
-          <svg class="dial" viewBox="0 0 200 200" aria-hidden="true">
-            <circle class="dial-track" cx="100" cy="100" r="86"/>
-            <circle class="dial-fill" cx="100" cy="100" r="86" pathLength="100"/>
-            <g class="ticks-ring">
-              <path d="M100 6v8M194 100h-8M100 194v-8M6 100h8"/>
-            </g>
-          </svg>
-          <div class="dial-read">
-            <strong class="num" data-en="18:24">১৮:২৪</strong>
-            <span class="muted" data-en="Focus · Algorithms">ফোকাস · অ্যালগরিদম</span>
-          </div>
-        </figure>
-        <div class="split-copy">
-          <header class="sec-head margin-rule">
-            <p class="eyebrow" data-en="Tools">টুলস</p>
-            <h2 class="display" data-en="A few good things for the study desk">পড়ার টেবিলের জন্য দরকারি কয়েকটি টুল</h2>
-          </header>
-          <dl class="tools">
-            <div><dt data-en="Focus timer">ফোকাস টাইমার</dt><dd data-en="Pick a subject and start. The minutes count towards your study tracker and goals.">বিষয় বেছে নিয়ে শুরু করুন। ফোকাসের মিনিটগুলো পড়াশোনার ট্র্যাকার আর লক্ষ্যে যোগ হবে।</dd></div>
-            <div><dt data-en="Breathing">শ্বাসের অনুশীলন</dt><dd data-en="Slow, guided breathing for the minute before an exam.">পরীক্ষার আগের এক মিনিটে ধীরে শ্বাস নিন আর ছাড়ুন।</dd></div>
-            <div><dt data-en="Sounds">শব্দ</dt><dd data-en="Rain, wind and soft noise, generated on your device and working offline.">বৃষ্টি, বাতাস আর হালকা নয়েজের শব্দ আপনার ডিভাইসেই তৈরি হয়, তাই অফলাইনেও শুনতে পারবেন।</dd></div>
-            <div><dt data-en="Meditation">মেডিটেশন</dt><dd data-en="Short guided sessions in Bangla and English.">বাংলা আর ইংরেজিতে ছোট গাইডেড সেশন।</dd></div>
-          </dl>
-        </div>
-      </div>
-    </section>
-
-    <!-- Help line -->
-    <section class="section">
-      <div class="wrap">
-        <aside class="help">
-          <div>
-            <h2 class="help-title" data-en="Going through something hard?">কঠিন সময় যাচ্ছে?</h2>
-            <p data-en="Kaan Pete Roi listens, in confidence. eBondhu keeps their number in Journal and Settings.">কান পেতে রই-তে নির্দ্বিধায় কথা বলুন। আপনার পরিচয় ও সব কথা সম্পূর্ণ গোপন রাখা হয়। ডায়েরি আর সেটিংসে নম্বরটি সবসময় পাবেন।</p>
-          </div>
-          <div class="help-call">
-            <a href="tel:+8809612119911" class="num" data-en="09612-119911">০৯৬১২-১১৯৯১১</a>
-            <span class="muted" data-en="3 pm to 3 am, every day">প্রতিদিন বিকেল ৩টা থেকে রাত ৩টা</span>
-          </div>
-        </aside>
-      </div>
-    </section>
-
     <!-- Get it -->
     <section class="section get" id="get">
       <div class="wrap">
-        <header class="sec-head margin-rule">
-          <p class="eyebrow" data-en="Download">ডাউনলোড</p>
-          <h2 class="display" data-en="Start on whichever device is closest">হাতের কাছের ডিভাইসেই শুরু করুন</h2>
+        <header class="sec-head get-head">
+          <img src="/img/bondhu-wave.webp" width="640" height="640" alt="" loading="lazy" class="get-bondhu">
+          <div>
+            <p class="eyebrow" data-en="Download">ডাউনলোড</p>
+            <h2 class="display" data-en="Bondhu is ready on whichever device is closest">হাতের কাছের যেকোনো ডিভাইসেই বন্ধুকে পাবেন</h2>
+          </div>
         </header>
         <div class="get-grid">
           <article class="get-card primary">
@@ -389,7 +280,7 @@
           <article class="get-card">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></svg>
             <h3>Android</h3>
-            <p data-en="The same app on your phone, syncing straight with your computer.">ফোনেও একই অ্যাপ ব্যবহার করতে পারবেন, কম্পিউটারের সাথে সরাসরি সিঙ্ক হবে।</p>
+            <p data-en="The same Bondhu on your phone, syncing straight with your computer.">ফোনেও একই বন্ধু, কম্পিউটারের সাথে সরাসরি সিঙ্ক হবে।</p>
             <a class="btn btn-sm" href="https://github.com/nabilbinsayed/eBondhu/releases/latest/download/eBondhu-android.apk" data-en="Download the APK">APK ডাউনলোড করুন</a>
             <p class="get-note" data-en="Your phone may ask you to allow installs from your browser first.">ইনস্টলের আগে ফোন হয়তো ব্রাউজার থেকে অ্যাপ ইনস্টলের অনুমতি চাইবে।</p>
           </article>
@@ -402,10 +293,10 @@
   <footer class="foot">
     <div class="wrap foot-row">
       <a class="brand" href="/" aria-label="eBondhu">
-        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="2.5" width="18" height="19" rx="4" fill="var(--accent)"/><path d="M8 2.5v19" stroke="var(--margin)" stroke-width="1.5"/><path d="M10.5 8.5h7M10.5 12h7M10.5 15.5h4.5" stroke="var(--on-accent)" stroke-width="1.5" stroke-linecap="round" opacity=".9"/></svg>
+        <svg class="brand-mark" aria-hidden="true"><use href="#bondhu-head"/></svg>
         <span>eBondhu</span>
       </a>
-      <p class="muted" data-en="Made in Bangladesh for students who keep a ledger of their days.">বাংলাদেশে তৈরি। নিজের পড়াশোনা আর দিনের হিসাব রাখতে চাইলে eBondhu আপনার জন্যই।</p>
+      <p class="muted" data-en="Made in Bangladesh, to help students stay on track with study and everyday life.">বাংলাদেশে তৈরি, যাতে ছাত্রছাত্রীরা পড়াশোনা আর রোজকার কাজে নিয়মিত থাকতে পারেন।</p>
       <nav class="foot-nav" aria-label="Footer">
         <a href="/app/" data-en="Open app">অ্যাপ খুলুন</a>
         <a href="#privacy" data-en="Privacy">প্রাইভেসি</a>

@@ -17,6 +17,15 @@
         ],
         "createdAt": "2026-11-27T20:57:50.888Z",
         "reason": "literal motion: the dot travels along the sync wire between laptop and phone to show data moving; not a liveness indicator"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "site/index.html"
+        ],
+        "createdAt": "2026-11-28T11:49:17.053Z",
+        "reason": "Claude: static scan misses .hero padding clamp(40px,7vw,96px) and the .wrap gutter (16-40px); the rendered-page scan of localhost does not flag it"
       }
     ]
   }

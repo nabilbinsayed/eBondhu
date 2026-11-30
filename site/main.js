@@ -10,13 +10,29 @@
     try { localStorage.setItem(key, value); } catch (e) { /* private mode */ }
   }
 
+  // ── Bondhu's hello follows the visitor's clock ───────
+  // Same moods and lines as the app's Today page (src/components/Bondhu.jsx).
+  var hour = new Date().getHours();
+  var say = document.getElementById('hero-say');
+  var face = document.getElementById('hero-bondhu');
+  var hello =
+    hour >= 23 || hour < 5 ? ['sleepy', 'It’s late. Whatever is left can wait for tomorrow.', 'অনেক রাত হয়েছে। বাকি কাজগুলো কাল করলেও চলবে।'] :
+    hour >= 18 ? ['content', 'Evening. Shall we check what’s left on today’s list?', 'সন্ধ্যা হলো। আজকের তালিকায় কী বাকি আছে, একবার দেখে নেবেন?'] :
+    hour >= 12 ? ['wave', 'Hi, I’m Bondhu. Add a tracker and I’ll keep count with you.', 'হ্যালো, আমি বন্ধু। একটা ট্র্যাকার যোগ করুন, আমি আপনার সাথে হিসাব রাখব।'] :
+    null; // morning keeps the greeting written in the HTML
+  if (hello && say && face) {
+    face.src = '/img/bondhu-' + hello[0] + '.webp';
+    say.dataset.en = hello[1];
+    say.innerHTML = hello[2];
+  }
+
   // ── Language ─────────────────────────────────────────
   // Bangla is written in the HTML; English lives in data-en.
   var nodes = Array.prototype.slice.call(document.querySelectorAll('[data-en]'));
   nodes.forEach(function (el) { el.dataset.bn = el.innerHTML; });
   var titles = {
     bn: document.title,
-    en: 'eBondhu · A ledger for your study and your days',
+    en: 'eBondhu · A friend who keeps you on track',
   };
 
   function setLang(lang) {
@@ -52,7 +68,7 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  // ── The ledger: a year of days, one square each ──────
+  // ── The year: one square per day ─────────────────────
   // Seeded so it looks the same on every visit. The year gets steadier
   // towards the end, the way a habit settles in.
   var ledger = document.getElementById('ledger');
@@ -85,19 +101,19 @@
   }
 
   // ── Reveal sections as they come into view ───────────
-  var targets = document.querySelectorAll('.sec-head, .index li, .sheet, .ledger-card, .sync-diagram, .card, .dial-card, .help, .get-card');
+  var targets = document.querySelectorAll('.sec-head, .moment, .noticed, .help-item, .sync-diagram, .card, .get-card');
   if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
         e.target.classList.add('in');
-        if (e.target.classList.contains('ledger-card')) ledger.classList.add('ready');
+        if (e.target.classList.contains('noticed')) ledger.classList.add('ready');
         io.unobserve(e.target);
       });
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
     Array.prototype.forEach.call(targets, function (el, n) {
       el.classList.add('reveal');
-      el.style.transitionDelay = (el.matches('.index li, .card, .get-card') ? (n % 3) * 70 : 0) + 'ms';
+      el.style.transitionDelay = (el.matches('.moment') ? (n % 5) * 80 : el.matches('.help-item, .card, .get-card') ? (n % 3) * 70 : 0) + 'ms';
       io.observe(el);
     });
   }
