@@ -21,6 +21,7 @@ const Breathe = lazy(() => import('./tools/Breathe.jsx'));
 const Sounds = lazy(() => import('./tools/Sounds.jsx'));
 const Meditate = lazy(() => import('./tools/Meditate.jsx'));
 const Settings = lazy(() => import('./pages/Settings.jsx'));
+const Mini = lazy(() => import('./pages/Mini.jsx'));
 
 const isFirstRun = () => { try { return !localStorage.getItem('eb.welcomed'); } catch { return false; } };
 
@@ -42,6 +43,7 @@ export default function App() {
             <HashRouter>
               <Suspense fallback={null}>
                 <Routes>
+                  <Route path="/mini" element={<Mini />} />
                   <Route element={<Shell />}>
                     <Route path="/" element={<Today />} />
                     <Route path="/track" element={<Trackers />} />

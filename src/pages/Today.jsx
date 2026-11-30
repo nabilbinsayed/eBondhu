@@ -13,6 +13,7 @@ import { Bondhu, bondhuFor } from '../components/Bondhu.jsx';
 import { coverage, topicMap, PROFILE_ID } from '../lib/program.js';
 import { isPaired } from '../lib/sync.js';
 import { useSchedule, eventsOn, EventRow } from '../components/schedule.jsx';
+import { TodoList, Checklists } from '../components/quick.jsx';
 
 function CheckIn({ day, checkin }) {
   const { t } = usePrefs();
@@ -167,7 +168,7 @@ export default function Today() {
         {!isToday && <button className="btn" onClick={() => setDay(today())}>{t('Today')}</button>}
       </PageHeader>
 
-      {isToday && <GettingStarted {...{ trackers, entries, checkins, sessions, tasks, subjects, goals, profile: profiles?.find((p) => p.id === PROFILE_ID), calendars: schedule.list.length }} />}
+      {isToday && <GettingStarted {...{ trackers, entries, checkins, sessions, tasks: tasks.filter((x) => x.kind !== 'todo'), subjects, goals, profile: profiles?.find((p) => p.id === PROFILE_ID), calendars: schedule.list.length }} />}
 
       <div className="grid split">
         <div className="stack">
@@ -223,6 +224,19 @@ export default function Today() {
               </div>
             )}
           </section>
+
+          {isToday && (
+            <section className="card">
+              <div className="card-h" style={{ marginBottom: 12 }}><h2>{t('To-dos')}</h2><span className="meta kbd-hint"><kbd>Alt</kbd>+<kbd>Q</kbd></span></div>
+              <TodoList limit={6} />
+            </section>
+          )}
+          {isToday && (
+            <section className="card">
+              <div className="card-h" style={{ marginBottom: 12 }}><h2>{t('Checklists')}</h2></div>
+              <Checklists />
+            </section>
+          )}
 
           <section className="card flush">
             <div className="card-h" style={{ padding: '20px 20px 0', marginBottom: 8 }}>

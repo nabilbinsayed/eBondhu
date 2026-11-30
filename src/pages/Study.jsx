@@ -114,7 +114,9 @@ export default function Study() {
   const [showOther, setShowOther] = useState(false);
   const [target, setTarget] = useState('');
   const [newTopic, setNewTopic] = useState({});
-  const tasks = useRows('tasks');
+  const allTasks = useRows('tasks');
+  // Quick to-dos live in the same table but belong to the to-do list, not to study deadlines.
+  const tasks = allTasks && allTasks.filter((x) => x.kind !== 'todo');
   const subjects = useRows('subjects');
   const marks = useRows('marks');
   const sessions = useRows('sessions');

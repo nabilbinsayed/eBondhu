@@ -22,6 +22,11 @@ db.version(2).stores({
   profile: 'id, updatedAt',
 });
 
+// v3: checklists (items live inside the list record)
+db.version(3).stores({
+  lists: 'id, updatedAt',
+});
+
 // ── Device identity ─────────────────────────────────────────────
 
 const uuid = () =>

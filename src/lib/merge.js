@@ -4,7 +4,7 @@
 
 export const COLLECTIONS = [
   'trackers', 'entries', 'checkins', 'subjects', 'sessions',
-  'tasks', 'marks', 'goals', 'journal', 'topics', 'profile',
+  'tasks', 'marks', 'goals', 'journal', 'topics', 'profile', 'lists',
 ];
 
 export function isNewer(a, b) {

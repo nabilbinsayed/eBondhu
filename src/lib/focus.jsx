@@ -8,11 +8,29 @@ import { today } from './dates.js';
 
 const Ctx = createContext(null);
 const KEY = 'eb.focus';
+// Several windows (the app, the mini window, a pop-out) share one timer.
+// Whichever notices the end first claims it, so a session is logged once.
+const CLAIM = 'eb.focus.claim';
 
 const initial = { phase: 'focus', running: false, focusMin: 25, breakMin: 5, remaining: 25 * 60, endsAt: null, subjectId: '', label: '', elapsedFocus: 0 };
 
 function load() {
   try { return { ...initial, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return initial; }
+}
+
+function claimEnd(endsAt) {
+  try {
+    if (localStorage.getItem(CLAIM) === String(endsAt)) return false;
+    localStorage.setItem(CLAIM, String(endsAt));
+  } catch { /* single window */ }
+  return true;
+}
+
+function notify(title, body) {
+  try {
+    if (!document.hidden || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    new Notification(title, { body, icon: '/favicon.svg', tag: 'eb-focus' });
+  } catch { /* not supported */ }
 }
 
 function chime() {
@@ -40,6 +58,16 @@ export function FocusProvider({ children }) {
 
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ } }, [s]);
 
+  // Another window changed the timer: follow it.
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key !== KEY || !e.newValue) return;
+      try { setS({ ...initial, ...JSON.parse(e.newValue) }); } catch { /* ignore */ }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   const logSession = useCallback(async (minutes, st) => {
     if (minutes < 1) return;
     const m = Math.round(minutes);
@@ -55,9 +83,14 @@ export function FocusProvider({ children }) {
     }
   }, []);
 
-  const complete = useCallback(async () => {
+  const complete = useCallback(async ({ skipped = false } = {}) => {
     const st = sRef.current;
-    chime();
+    // Timed out in several windows at once: only one logs it, the others wait for its update.
+    if (!skipped && st.endsAt && !claimEnd(st.endsAt)) return;
+    if (!skipped) {
+      chime();
+      notify(st.phase === 'focus' ? 'eBondhu · Focus done' : 'eBondhu · Break over', st.label || '');
+    }
     if (st.phase === 'focus') {
       await logSession(st.focusMin, st);
       setS({ ...st, phase: 'break', running: true, remaining: st.breakMin * 60, endsAt: Date.now() + st.breakMin * 60000 });
@@ -87,7 +120,10 @@ export function FocusProvider({ children }) {
     ...s,
     remaining,
     total: (s.phase === 'focus' ? s.focusMin : s.breakMin) * 60,
-    start: () => setS((x) => ({ ...x, running: true, endsAt: Date.now() + x.remaining * 1000 })),
+    start: () => {
+      try { if (typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission(); } catch { /* ignore */ }
+      setS((x) => ({ ...x, running: true, endsAt: Date.now() + x.remaining * 1000 }));
+    },
     pause: () => setS((x) => ({ ...x, running: false, remaining: Math.max(0, Math.round((x.endsAt - Date.now()) / 1000)), endsAt: null })),
     reset: () => setS((x) => ({ ...x, running: false, phase: 'focus', remaining: x.focusMin * 60, endsAt: null })),
     /** Stop early and keep the minutes already done. */
@@ -99,7 +135,14 @@ export function FocusProvider({ children }) {
       }
       setS((x) => ({ ...x, running: false, phase: 'focus', remaining: x.focusMin * 60, endsAt: null }));
     },
-    skip: () => complete(),
+    skip: () => complete({ skipped: true }),
+    /** Start focusing on something specific (a to-do), from anywhere. */
+    focusOn: (label) => {
+      try { if (typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission(); } catch { /* ignore */ }
+      setS((x) => (x.running && x.phase === 'focus'
+        ? { ...x, label }
+        : { ...x, label, phase: 'focus', running: true, remaining: x.focusMin * 60, endsAt: Date.now() + x.focusMin * 60000 }));
+    },
     configure: (patch) => setS((x) => {
       const next = { ...x, ...patch };
       if (!x.running) next.remaining = (next.phase === 'focus' ? next.focusMin : next.breakMin) * 60;

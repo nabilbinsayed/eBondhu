@@ -6,6 +6,7 @@
 //!     punching and an encrypted relay fallback)
 //!   * real files and folders (backups, sync folder)
 //!   * HTTP without CORS (WebDAV)
+//!   * a small always-on-top window with to-dos, checklists and the timer
 //!
 //! Sync protocol: one bidirectional stream per connection. The dialer sends
 //! its bundle and finishes, then reads the other side's bundle. The acceptor
@@ -280,6 +281,37 @@ async fn http_request(
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+/// Desktop: open (or bring back) the mini window, a small always-on-top
+/// window showing the web app's #/mini page. It shares the main window's
+/// storage, so to-dos, checklists and the timer stay in step.
+#[tauri::command]
+fn open_mini(app: tauri::AppHandle) -> Result<(), String> {
+    #[cfg(desktop)]
+    {
+        use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+        if let Some(w) = app.get_webview_window("mini") {
+            let _ = w.unminimize();
+            w.show().map_err(|e| e.to_string())?;
+            return w.set_focus().map_err(|e| e.to_string());
+        }
+        WebviewWindowBuilder::new(&app, "mini", WebviewUrl::App("index.html".into()))
+            .initialization_script("if (location.hash !== '#/mini') location.hash = '#/mini';")
+            .title("eBondhu")
+            .inner_size(340.0, 520.0)
+            .min_inner_size(280.0, 320.0)
+            .always_on_top(true)
+            .skip_taskbar(false)
+            .build()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+    #[cfg(mobile)]
+    {
+        let _ = app;
+        Err("The mini window is desktop only".into())
+    }
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -299,6 +331,7 @@ pub fn run() {
             list_dir,
             delete_file,
             http_request,
+            open_mini,
         ])
         .run(tauri::generate_context!())
         .expect("error while running eBondhu");

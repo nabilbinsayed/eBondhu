@@ -8,14 +8,31 @@ import { usePrefs } from '../lib/prefs.jsx';
 import { useFocus } from '../lib/focus.jsx';
 import { subscribe } from '../lib/sync.js';
 import { Sheet } from './ui.jsx';
+import { QuickDock } from './quick.jsx';
 
 export function Mark({ size = 24 }) {
-  // A page of a khata: ruled lines and the red margin
+  // Bondhu's head: the small-size version of the mascot (same as favicon.svg)
   return (
-    <svg className="brand-mark" width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
-      <rect x="3" y="2.5" width="18" height="19" rx="4" fill="var(--accent)" />
-      <path d="M8 2.5v19" stroke="var(--margin)" strokeWidth="1.5" />
-      <path d="M10.5 8.5h7M10.5 12h7M10.5 15.5h4.5" stroke="var(--on-accent)" strokeWidth="1.5" strokeLinecap="round" opacity=".9" />
+    <svg className="brand-mark" width={size} height={size} viewBox="5 4 146 146" fill="none" aria-hidden>
+      <circle cx="38" cy="54" r="20" fill="#5fae98" stroke="#2f6f5f" strokeWidth="5" />
+      <circle cx="122" cy="54" r="20" fill="#5fae98" stroke="#2f6f5f" strokeWidth="5" />
+      <circle cx="36" cy="55" r="10" fill="#3f8f88" />
+      <circle cx="124" cy="55" r="10" fill="#3f8f88" />
+      <path d="M80 34C114 34 138 58 138 92C138 124 112 146 80 146C48 146 22 124 22 92C22 58 46 34 80 34Z" fill="#8dccb1" stroke="#2f6f5f" strokeWidth="5" />
+      <path d="M60 36C60 30 61 25 63 20" stroke="#7fb069" strokeWidth="3" strokeLinecap="round" />
+      <path d="M61 28C54 20 45 21 42 24C46 32 55 32 61 28Z" fill="#7fb069" />
+      <path d="M62 23C63 14 70 9 76 9C76 17 70 22 62 23Z" fill="#7fb069" />
+      <path d="M86 40C88 27 104 20 119 25C126 29 127 37 123 42C109 45 96 45 86 40Z" fill="#b4bc80" stroke="#7d8a4a" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M90 39L121 29M99 40L100 30M107 40L110 26M115 39L118 30" stroke="#7d8a4a" strokeWidth="2" strokeLinecap="round" />
+      <ellipse cx="54" cy="52" rx="9" ry="4.5" fill="#fff" fillOpacity=".55" transform="rotate(-22 54 52)" />
+      <path d="M52 73Q59 69 66 72M94 72Q101 69 108 73" stroke="#2f6f5f" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="60" cy="90" r="10" fill="#4a3033" />
+      <circle cx="100" cy="90" r="10" fill="#4a3033" />
+      <circle cx="63.5" cy="86.5" r="3.5" fill="#fff" />
+      <circle cx="103.5" cy="86.5" r="3.5" fill="#fff" />
+      <path d="M69 106Q80 115 91 106" stroke="#4a3033" strokeWidth="4" strokeLinecap="round" />
+      <ellipse cx="45" cy="106" rx="9" ry="5.5" fill="#e29f82" />
+      <ellipse cx="115" cy="106" rx="9" ry="5.5" fill="#e29f82" />
     </svg>
   );
 }
@@ -99,6 +116,8 @@ export function Shell() {
       </header>
 
       <main className="main"><Outlet /></main>
+
+      <QuickDock />
 
       <nav className="tabbar">
         {tabs.map(({ to, label, icon: I, end }) => (
