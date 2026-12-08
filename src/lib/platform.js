@@ -61,10 +61,10 @@ export async function pickFolder() {
 }
 
 export const folder = {
-  write: (dir, name, bytes) => invoke('write_file', { path: `${dir}/${name}`, data: Array.from(bytes) }),
-  read: async (dir, name) => new Uint8Array(await invoke('read_file', { path: `${dir}/${name}` })),
-  list: (dir) => invoke('list_dir', { path: dir }),
-  remove: (dir, name) => invoke('delete_file', { path: `${dir}/${name}` }),
+  write: (dir, name, bytes) => invoke('write_file', { dir, name, data: Array.from(bytes) }),
+  read: async (dir, name) => new Uint8Array(await invoke('read_file', { dir, name })),
+  list: (dir) => invoke('list_dir', { dir }),
+  remove: (dir, name) => invoke('delete_file', { dir, name }),
 };
 
 /** fetch that bypasses CORS inside the app (for WebDAV). */

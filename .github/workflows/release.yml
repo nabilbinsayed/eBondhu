@@ -42,6 +42,13 @@ jobs:
         run: |
           v=$(node -p "require('./src-tauri/tauri.conf.json').version")
           [ "$TAG" = "v$v" ] || { echo "::error::Tag $TAG does not match tauri.conf.json version $v"; exit 1; }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
       - name: Create draft release
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || \

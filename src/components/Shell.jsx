@@ -60,11 +60,16 @@ function SyncChip() {
   const paired = st.cfg.devices?.length || st.cfg.webdav?.url || st.cfg.folder;
   const label = !paired ? t('This device only')
     : st.state === 'syncing' ? t('Syncing')
+    : st.error ? t('Sync issue')
     : st.lastSync ? t('Synced {time}', { time: clock(st.lastSync) })
     : t('Waiting for devices');
+  const dot = !paired ? ''
+    : st.state === 'syncing' ? ' busy'
+    : st.error ? ' err'
+    : ' on';
   return (
-    <NavLink to="/settings#devices" className="sync-chip" style={{ textDecoration: 'none' }}>
-      <span className={`dot${paired ? (st.state === 'syncing' ? ' busy' : ' on') : ''}`} />
+    <NavLink to="/settings#devices" className="sync-chip" style={{ textDecoration: 'none' }} title={st.error || undefined}>
+      <span className={`dot${dot}`} />
       {label}
     </NavLink>
   );

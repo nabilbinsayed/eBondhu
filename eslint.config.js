@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 
 export default [
-  { ignores: ['dist', 'src-tauri/target', 'src-tauri/gen'] },
+  { ignores: ['dist', 'dist-web', 'src-tauri/target', 'src-tauri/gen'] },
   {
     files: ['**/*.{js,jsx}'],
     languageOptions: {

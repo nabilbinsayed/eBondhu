@@ -87,7 +87,7 @@ export async function receive(bytes, via) {
 export async function pairCode() {
   const payload = { v: 1, k: ensureGroup(), i: deviceId(), d: deviceName(), n: status.nodeId };
   // Have a bundle ready for the new device's first connection
-  if (isApp && status.nodeId) await invoke('p2p_set_outbox', { data: Array.from(await outbound()) });
+  if (isApp && status.nodeId) await invoke('p2p_set_outbox', await outbound());
   return 'ebondhu:pair:' + b64url(strToU8(JSON.stringify(payload)));
 }
 
@@ -118,16 +118,16 @@ export function leaveGroup() {
 
 async function syncP2P(bytes) {
   if (!isApp || !status.nodeId) return 0;
-  await invoke('p2p_set_outbox', { data: Array.from(bytes) });
-  let n = 0;
+  await invoke('p2p_set_outbox', bytes);
+  let changed = 0;
   for (const d of cfg.devices.filter((x) => x.nodeId)) {
     try {
       const theirs = await invoke('p2p_sync', { nodeId: d.nodeId });
       const c = await receive(new Uint8Array(theirs), 'p2p');
-      if (c !== null) n++;
+      if (c > 0) changed += c;
     } catch { /* device offline; try next time */ }
   }
-  return n;
+  return changed;
 }
 
 const davAuth = () => (cfg.webdav?.user ? { Authorization: 'Basic ' + btoa(unescape(encodeURIComponent(`${cfg.webdav.user}:${cfg.webdav.pass || ''}`))) } : {});
@@ -140,27 +140,32 @@ async function syncWebDAV(bytes) {
   const put = await httpFetch(`${base}/${deviceId()}.ebn`, { method: 'PUT', headers: { ...davAuth(), 'Content-Type': 'application/octet-stream' }, body: bytes });
   if (!put.ok) throw new Error(`WebDAV ${put.status}`);
   const list = await httpFetch(base + '/', { method: 'PROPFIND', headers: { ...davAuth(), Depth: '1' } });
+  if (!list.ok) throw new Error(`WebDAV ${list.status}`);
   const xml = await list.text();
   const names = [...xml.matchAll(/<(?:\w+:)?href>([^<]+\.ebn)<\/(?:\w+:)?href>/gi)]
     .map((m) => decodeURIComponent(m[1].split('/').pop()))
     .filter((n) => n !== `${deviceId()}.ebn`);
-  let n = 0;
+  let changed = 0;
   for (const name of names) {
     const r = await httpFetch(`${base}/${encodeURIComponent(name)}`, { headers: davAuth() });
-    if (r.ok && (await receive(await r.bytes(), 'webdav')) !== null) n++;
+    if (r.ok) {
+      const c = await receive(await r.bytes(), 'webdav');
+      if (c > 0) changed += c;
+    }
   }
-  return n;
+  return changed;
 }
 
 async function syncFolder(bytes) {
   if (!hasFolders || !cfg.folder || !cfg.groupKey) return 0;
   await folder.write(cfg.folder, `${deviceId()}.ebn`, bytes);
-  let n = 0;
+  let changed = 0;
   for (const name of await folder.list(cfg.folder)) {
     if (!name.endsWith('.ebn') || name === `${deviceId()}.ebn`) continue;
-    if ((await receive(await folder.read(cfg.folder, name), 'folder')) !== null) n++;
+    const c = await receive(await folder.read(cfg.folder, name), 'folder');
+    if (c > 0) changed += c;
   }
-  return n;
+  return changed;
 }
 
 /** Manual: a sync file to carry over by hand. */
@@ -177,15 +182,19 @@ export async function syncNow() {
   running = (async () => {
     setStatus({ state: 'syncing', error: null });
     const errors = [];
+    let received = 0;
     try {
       const bytes = await outbound();
       for (const t of [syncP2P, syncWebDAV, syncFolder]) {
-        try { await t(bytes); } catch (e) { errors.push(e.message); }
+        try { received += await t(bytes); } catch (e) { errors.push(e.message); }
       }
-      cfg.lastSync = Date.now(); persist();
+      if (errors.length === 0) {
+        cfg.lastSync = Date.now();
+        persist();
+      }
       // send the post-merge state so peers that connect to us get the latest
-      if (isApp && status.nodeId) await invoke('p2p_set_outbox', { data: Array.from(await outbound()) });
-      setStatus({ state: 'idle', lastSync: cfg.lastSync, error: errors[0] || null });
+      if (received > 0 && isApp && status.nodeId) await invoke('p2p_set_outbox', await outbound());
+      setStatus({ state: 'idle', lastSync: cfg.lastSync || null, error: errors[0] || null });
     } catch (e) {
       setStatus({ state: 'idle', error: e.message });
     } finally {
@@ -204,10 +213,10 @@ export async function startSync() {
       const nodeId = await invoke('p2p_start');
       setStatus({ nodeId });
       await listen('p2p-received', async (ev) => {
-        await receive(new Uint8Array(ev.payload), 'p2p');
-        if (cfg.groupKey) await invoke('p2p_set_outbox', { data: Array.from(await outbound()) });
+        const changed = await receive(new Uint8Array(ev.payload), 'p2p');
+        if (changed > 0 && cfg.groupKey) await invoke('p2p_set_outbox', await outbound());
       });
-      if (cfg.groupKey) await invoke('p2p_set_outbox', { data: Array.from(await outbound()) });
+      if (cfg.groupKey) await invoke('p2p_set_outbox', await outbound());
     } catch (e) {
       setStatus({ error: String(e) });
     }

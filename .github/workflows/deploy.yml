@@ -26,6 +26,8 @@ jobs:
           cache: npm
 
       - run: npm ci
+      - run: npm run lint
+      - run: npm test
       - run: npm run build:web
 
       - name: Deploy to Cloudflare Pages

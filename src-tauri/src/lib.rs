@@ -15,7 +15,14 @@
 //! group key, so this layer never sees plaintext and never needs to know who
 //! is "allowed": a bundle that doesn't decrypt is simply ignored.
 
-use std::{collections::HashMap, io::Write, path::PathBuf, str::FromStr, sync::Arc, time::Duration};
+use std::{
+    collections::{HashMap, HashSet},
+    io::Write,
+    path::{Path, PathBuf},
+    str::FromStr,
+    sync::Arc,
+    time::Duration,
+};
 
 use iroh::{
     endpoint::{presets, Connection},
@@ -118,20 +125,33 @@ async fn p2p_start(app: tauri::AppHandle, state: State<'_, P2p>) -> Result<Strin
 }
 
 #[tauri::command]
-async fn p2p_set_outbox(data: Vec<u8>, state: State<'_, P2p>) -> Result<(), String> {
-    *state.outbox.write().await = data;
+async fn p2p_set_outbox(
+    request: tauri::ipc::Request<'_>,
+    state: State<'_, P2p>,
+) -> Result<(), String> {
+    let bytes = match request.body() {
+        tauri::ipc::InvokeBody::Raw(data) => data.clone(),
+        tauri::ipc::InvokeBody::Json(val) => serde_json::from_value::<Vec<u8>>(
+            val.get("data").cloned().unwrap_or_else(|| val.clone()),
+        )
+        .map_err(err)?,
+    };
+    *state.outbox.write().await = bytes;
     Ok(())
 }
 
 #[tauri::command]
-async fn p2p_sync(node_id: String, state: State<'_, P2p>) -> Result<Vec<u8>, String> {
+async fn p2p_sync(
+    node_id: String,
+    state: State<'_, P2p>,
+) -> Result<tauri::ipc::Response, String> {
     let endpoint = {
         let guard = state.router.lock().await;
         guard.as_ref().ok_or("p2p not started")?.endpoint().clone()
     };
     let peer: PublicKey = node_id.parse().map_err(err)?;
     let mine = state.outbox.read().await.clone();
-    dial(&endpoint, peer, mine).await
+    Ok(tauri::ipc::Response::new(dial(&endpoint, peer, mine).await?))
 }
 
 /// Send our bundle to a peer and get theirs back.
@@ -187,32 +207,149 @@ async fn save_picked(app: tauri::AppHandle, path: String, data: Vec<u8>) -> Resu
     }
 }
 
-#[tauri::command]
-async fn read_picked(app: tauri::AppHandle, path: String) -> Result<Vec<u8>, String> {
-    let p = FilePath::from_str(&path).map_err(err)?;
-    app.fs().read(p).map_err(err)
+#[derive(Default)]
+struct AllowedDirs(Mutex<Option<HashSet<PathBuf>>>);
+
+fn allowed_dirs_file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let dir = app.path().app_data_dir().map_err(err)?;
+    std::fs::create_dir_all(&dir).map_err(err)?;
+    Ok(dir.join("allowed_dirs.json"))
+}
+
+async fn load_allowed_dirs(
+    app: &tauri::AppHandle,
+    state: &AllowedDirs,
+) -> Result<HashSet<PathBuf>, String> {
+    let mut guard = state.0.lock().await;
+    if let Some(set) = guard.as_ref() {
+        return Ok(set.clone());
+    }
+    let path = allowed_dirs_file(app)?;
+    let mut set = HashSet::new();
+    if let Ok(raw) = std::fs::read(&path) {
+        if let Ok(list) = serde_json::from_slice::<Vec<PathBuf>>(&raw) {
+            for p in list {
+                if let Ok(canon) = std::fs::canonicalize(&p) {
+                    set.insert(canon);
+                }
+            }
+        }
+    }
+    *guard = Some(set.clone());
+    Ok(set)
+}
+
+async fn authorize_dir(
+    app: &tauri::AppHandle,
+    state: &AllowedDirs,
+    dir: PathBuf,
+) -> Result<PathBuf, String> {
+    let canon = std::fs::canonicalize(&dir).map_err(err)?;
+    let path = allowed_dirs_file(app)?;
+    let mut guard = state.0.lock().await;
+    if guard.is_none() {
+        let mut init = HashSet::new();
+        if let Ok(raw) = std::fs::read(&path) {
+            if let Ok(list) = serde_json::from_slice::<Vec<PathBuf>>(&raw) {
+                for p in list {
+                    if let Ok(c) = std::fs::canonicalize(&p) {
+                        init.insert(c);
+                    }
+                }
+            }
+        }
+        *guard = Some(init);
+    }
+    let set = guard.as_mut().unwrap();
+    set.insert(canon.clone());
+    let list: Vec<&PathBuf> = set.iter().collect();
+    let json = serde_json::to_vec(&list).map_err(err)?;
+    write_atomic(&path, &json)?;
+    Ok(canon)
+}
+
+fn resolve_allowed_dir(allowed: &HashSet<PathBuf>, dir: &str) -> Result<PathBuf, String> {
+    let canon = std::fs::canonicalize(dir).map_err(err)?;
+    if !allowed.contains(&canon) {
+        return Err("folder not authorized; pick it again in Settings".into());
+    }
+    Ok(canon)
+}
+
+fn validate_allowed_filename(name: &str) -> Result<(), String> {
+    if name.is_empty()
+        || name.starts_with('.')
+        || name.contains('/')
+        || name.contains('\\')
+        || name.contains("..")
+    {
+        return Err("invalid filename".into());
+    }
+    if Path::new(name).file_name().and_then(|s| s.to_str()) != Some(name) {
+        return Err("invalid filename".into());
+    }
+    if !(name.ends_with(".ebn") || name.ends_with(".json") || name.ends_with(".ebp")) {
+        return Err("unsupported file extension".into());
+    }
+    Ok(())
+}
+
+fn resolve_allowed_file(
+    allowed: &HashSet<PathBuf>,
+    dir: &str,
+    name: &str,
+) -> Result<PathBuf, String> {
+    validate_allowed_filename(name)?;
+    let canon_dir = resolve_allowed_dir(allowed, dir)?;
+    Ok(canon_dir.join(name))
 }
 
 #[tauri::command]
-async fn pick_folder(app: tauri::AppHandle) -> Option<String> {
+async fn read_picked(
+    app: tauri::AppHandle,
+    path: String,
+) -> Result<tauri::ipc::Response, String> {
+    let p = FilePath::from_str(&path).map_err(err)?;
+    Ok(tauri::ipc::Response::new(app.fs().read(p).map_err(err)?))
+}
+
+#[tauri::command]
+async fn pick_folder(
+    app: tauri::AppHandle,
+    allowed: State<'_, AllowedDirs>,
+) -> Result<Option<String>, String> {
     #[cfg(desktop)]
-    return app
-        .dialog()
-        .file()
-        .blocking_pick_folder()
-        .and_then(|f| f.into_path().ok())
-        .map(|p| p.to_string_lossy().into_owned());
+    {
+        let picked = app
+            .dialog()
+            .file()
+            .blocking_pick_folder()
+            .and_then(|f| f.into_path().ok());
+        let Some(p) = picked else {
+            return Ok(None);
+        };
+        let canon = authorize_dir(&app, &allowed, p).await?;
+        Ok(Some(canon.to_string_lossy().into_owned()))
+    }
     // Android/iOS have no folder picker in the dialog plugin
     #[cfg(mobile)]
     {
-        let _ = app;
-        None
+        let _ = (app, allowed);
+        Ok(None)
     }
 }
 
 #[tauri::command]
-async fn write_file(path: String, data: Vec<u8>) -> Result<(), String> {
-    write_atomic(&PathBuf::from(&path), &data)
+async fn write_file(
+    app: tauri::AppHandle,
+    allowed: State<'_, AllowedDirs>,
+    dir: String,
+    name: String,
+    data: Vec<u8>,
+) -> Result<(), String> {
+    let set = load_allowed_dirs(&app, &allowed).await?;
+    let path = resolve_allowed_file(&set, &dir, &name)?;
+    write_atomic(&path, &data)
 }
 
 // write to a temp file first so a crash never leaves half a backup
@@ -223,14 +360,27 @@ fn write_atomic(p: &std::path::Path, data: &[u8]) -> Result<(), String> {
 }
 
 #[tauri::command]
-async fn read_file(path: String) -> Result<Vec<u8>, String> {
-    std::fs::read(path).map_err(err)
+async fn read_file(
+    app: tauri::AppHandle,
+    allowed: State<'_, AllowedDirs>,
+    dir: String,
+    name: String,
+) -> Result<tauri::ipc::Response, String> {
+    let set = load_allowed_dirs(&app, &allowed).await?;
+    let path = resolve_allowed_file(&set, &dir, &name)?;
+    Ok(tauri::ipc::Response::new(std::fs::read(path).map_err(err)?))
 }
 
 #[tauri::command]
-async fn list_dir(path: String) -> Result<Vec<String>, String> {
+async fn list_dir(
+    app: tauri::AppHandle,
+    allowed: State<'_, AllowedDirs>,
+    dir: String,
+) -> Result<Vec<String>, String> {
+    let set = load_allowed_dirs(&app, &allowed).await?;
+    let canon_dir = resolve_allowed_dir(&set, &dir)?;
     let mut out = vec![];
-    for e in std::fs::read_dir(path).map_err(err)? {
+    for e in std::fs::read_dir(canon_dir).map_err(err)? {
         let e = e.map_err(err)?;
         if e.file_type().map(|t| t.is_file()).unwrap_or(false) {
             out.push(e.file_name().to_string_lossy().into_owned());
@@ -240,7 +390,14 @@ async fn list_dir(path: String) -> Result<Vec<String>, String> {
 }
 
 #[tauri::command]
-async fn delete_file(path: String) -> Result<(), String> {
+async fn delete_file(
+    app: tauri::AppHandle,
+    allowed: State<'_, AllowedDirs>,
+    dir: String,
+    name: String,
+) -> Result<(), String> {
+    let set = load_allowed_dirs(&app, &allowed).await?;
+    let path = resolve_allowed_file(&set, &dir, &name)?;
     std::fs::remove_file(path).map_err(err)
 }
 
@@ -317,6 +474,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .manage(P2p::default())
+        .manage(AllowedDirs::default())
         .invoke_handler(tauri::generate_handler![
             p2p_start,
             p2p_set_outbox,
@@ -363,5 +521,29 @@ mod tests {
         tokio::time::sleep(Duration::from_millis(100)).await;
         assert_eq!(&*got.lock().unwrap(), b"bundle from B");
         router.shutdown().await.unwrap();
+    }
+
+    #[test]
+    fn allowed_folder_rejects_traversal_and_unauthorized_dirs() {
+        let base = std::env::temp_dir().join(format!("ebondhu-test-{}", std::process::id()));
+        let ok_dir = base.join("authorized");
+        let other_dir = base.join("other");
+        std::fs::create_dir_all(&ok_dir).unwrap();
+        std::fs::create_dir_all(&other_dir).unwrap();
+
+        let mut allowed = HashSet::new();
+        let canon_ok = std::fs::canonicalize(&ok_dir).unwrap();
+        allowed.insert(canon_ok.clone());
+
+        let good = resolve_allowed_file(&allowed, ok_dir.to_str().unwrap(), "dev1.ebn").unwrap();
+        assert_eq!(good, canon_ok.join("dev1.ebn"));
+
+        assert!(resolve_allowed_file(&allowed, other_dir.to_str().unwrap(), "dev1.ebn").is_err());
+        assert!(resolve_allowed_file(&allowed, ok_dir.to_str().unwrap(), "../secret.json").is_err());
+        assert!(resolve_allowed_file(&allowed, ok_dir.to_str().unwrap(), "sub/dev1.ebn").is_err());
+        assert!(resolve_allowed_file(&allowed, ok_dir.to_str().unwrap(), ".hidden.json").is_err());
+        assert!(resolve_allowed_file(&allowed, ok_dir.to_str().unwrap(), "script.sh").is_err());
+
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

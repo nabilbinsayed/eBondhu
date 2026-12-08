@@ -7,7 +7,7 @@
   root.classList.add('js');
 
   function store(key, value) {
-    try { localStorage.setItem(key, value); } catch (e) { /* private mode */ }
+    try { localStorage.setItem(key, value); } catch { /* private mode */ }
   }
 
   // ── Bondhu's hello follows the visitor's clock ───────
@@ -57,10 +57,10 @@
   try {
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
       var saved = null;
-      try { saved = localStorage.getItem('eb.theme'); } catch (err) { /* ignore */ }
+      try { saved = localStorage.getItem('eb.theme'); } catch { /* ignore */ }
       if (!saved || saved === 'system') root.dataset.theme = e.matches ? 'dark' : 'light';
     });
-  } catch (e) { /* old Safari */ }
+  } catch { /* old Safari */ }
 
   // ── Top bar border once scrolled ─────────────────────
   var top = document.querySelector('.top');

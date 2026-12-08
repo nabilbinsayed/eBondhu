@@ -130,6 +130,7 @@ svg { flex-shrink: 0; }
 .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
 .dot.on { background: var(--positive); }
 .dot.busy { background: var(--warn); }
+.dot.err { background: var(--negative); }
 
 .main { min-width: 0; }
 .page { max-width: 1120px; margin: 0 auto; padding: 40px 40px 96px; animation: enter 360ms var(--ease) both; }

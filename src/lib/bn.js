@@ -12,6 +12,7 @@ export const bn = {
   'More': 'আরও',
   'This device only': 'শুধু এই ডিভাইসে',
   'Syncing': 'সিঙ্ক হচ্ছে',
+  'Sync issue': 'সিঙ্কে সমস্যা',
   'Synced {time}': '{time}-এ সিঙ্ক হয়েছে',
   'Waiting for devices': 'অন্য ডিভাইসের অপেক্ষায়',
 
