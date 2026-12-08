@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Copy, Laptop, RefreshCw, Smartphone, X } from 'lucide-react';
+import { Copy, Laptop, RefreshCw, Smartphone, X, KeyRound, Bell } from 'lucide-react';
 import { usePrefs } from '../lib/prefs.jsx';
 import { wipeAll, getMeta, setMeta } from '../lib/db.js';
 import { isApp, hasFolders, saveFile, openFile, pickFolder } from '../lib/platform.js';
 import { makeBackup, restoreBackup, needsPassphrase, makeExport } from '../lib/backup.js';
 import * as sync from '../lib/sync.js';
-import { PageHeader, Seg, Sheet, Field, useToast, useRows } from '../components/ui.jsx';
+import * as reminders from '../lib/reminders.js';
+import { PageHeader, Seg, Sheet, Field, Switch, useToast, useRows } from '../components/ui.jsx';
+import { QrScanControls } from '../components/QrScanner.jsx';
 import { HelpLine } from './Journal.jsx';
 import { ProgramSheet, scaleOptions } from '../components/study.jsx';
 import { save } from '../lib/db.js';
@@ -60,6 +62,7 @@ function JoinDevice({ onClose }) {
       <button className="btn primary" disabled={!code.trim()} onClick={go}>{t('Connect')}</button>
     </>}>
       <p className="small sub">{t('On the other device, open Settings, then Devices, then Add a device. Paste the code it shows here.')}</p>
+      <QrScanControls onCode={(scanned) => { setCode(scanned); setErr(''); }} />
       <textarea className="textarea" style={{ minHeight: 96, fontFamily: 'ui-monospace, monospace', fontSize: 13 }} value={code} onChange={(e) => setCode(e.target.value)} placeholder="ebondhu:pair:…" />
       {err && <p className="small" style={{ color: 'var(--negative)' }}>{err}</p>}
       <p className="xs muted">{t('Data from both devices is combined. Nothing is deleted.')}</p>
@@ -114,8 +117,11 @@ export default function Settings() {
   const { t, n, lang, setLang, theme, setTheme, date, clock } = usePrefs();
   const toast = useToast();
   const [st, setSt] = useState(null);
+  const [rem, setRem] = useState(() => reminders.getRemindersConfig());
+  const [notifPerm, setNotifPerm] = useState(() => reminders.notificationPermission());
   const [sheet, setSheet] = useState(null);
   const [autoDir, setAutoDir] = useState(null);
+  const [confirmRotate, setConfirmRotate] = useState(false);
   const [confirmWipe, setConfirmWipe] = useState(false);
 
   const profiles = useRows('profile');
@@ -124,6 +130,7 @@ export default function Settings() {
   const calendars = calendarList(profiles);
   const cal = useCalendarData();
   useEffect(() => sync.subscribe(setSt), []);
+  useEffect(() => reminders.subscribeReminders(setRem), []);
   useEffect(() => { getMeta('autoBackupDir').then(setAutoDir); }, []);
   useEffect(() => {
     const anchor = location.hash.split('#')[2];
@@ -160,6 +167,75 @@ export default function Settings() {
           <div className="card flush">
             <Row title={t('Language')}><Seg value={lang} onChange={setLang} options={[{ value: 'bn', label: 'বাংলা' }, { value: 'en', label: 'English' }]} /></Row>
             <Row title={t('Theme')}><Seg value={theme} onChange={setTheme} options={[{ value: 'system', label: t('System') }, { value: 'light', label: t('Light') }, { value: 'dark', label: t('Dark') }]} /></Row>
+          </div>
+        </section>
+
+        <section id="reminders">
+          <h3 className="section-title">{t('Reminders')}</h3>
+          <div className="card flush">
+            <Row
+              title={t('Local reminders')}
+              desc={
+                notifPerm === 'unsupported'
+                  ? t('Notifications aren’t supported in this browser.')
+                  : notifPerm === 'denied'
+                    ? t('Notifications are blocked in your browser or system settings.')
+                    : t('Gentle nudges on this device for your daily check-in and upcoming deadlines')
+              }
+            >
+              <Switch
+                on={!!rem.enabled}
+                label={t('Local reminders')}
+                onChange={async (v) => {
+                  if (v) {
+                    const p = await reminders.requestNotificationPermission();
+                    setNotifPerm(p);
+                    if (p !== 'granted') {
+                      toast(t('Allow notifications to receive reminders'));
+                      return;
+                    }
+                  }
+                  reminders.updateRemindersConfig({ enabled: v });
+                }}
+              />
+            </Row>
+            {rem.enabled && (
+              <>
+                <Row title={t('Daily check-in')} desc={t('Reminds you if you haven’t checked in yet today')}>
+                  <input
+                    className="input"
+                    type="time"
+                    style={{ width: 124 }}
+                    value={rem.checkinTime}
+                    onChange={(e) => reminders.updateRemindersConfig({ checkinTime: e.target.value })}
+                    aria-label={t('Daily check-in')}
+                  />
+                  <Switch on={!!rem.checkinEnabled} label={t('Daily check-in')} onChange={(v) => reminders.updateRemindersConfig({ checkinEnabled: v })} />
+                </Row>
+                <Row title={t('Upcoming deadlines')} desc={t('Alerts you when exams or assignments are due today, tomorrow or overdue')}>
+                  <input
+                    className="input"
+                    type="time"
+                    style={{ width: 124 }}
+                    value={rem.deadlinesTime}
+                    onChange={(e) => reminders.updateRemindersConfig({ deadlinesTime: e.target.value })}
+                    aria-label={t('Upcoming deadlines')}
+                  />
+                  <Switch on={!!rem.deadlinesEnabled} label={t('Upcoming deadlines')} onChange={(v) => reminders.updateRemindersConfig({ deadlinesEnabled: v })} />
+                </Row>
+                <div className="set-row" style={{ justifyContent: 'flex-start' }}>
+                  <button
+                    className="btn"
+                    onClick={() => {
+                      const ok = reminders.sendNotification(t('eBondhu · Daily check-in'), t('Reminders are working on this device.'), 'eb-test');
+                      toast(ok ? t('Test notification sent') : t('Allow notifications to receive reminders'));
+                    }}
+                  >
+                    <Bell size={16} strokeWidth={1.5} />{t('Send test notification')}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </section>
 
@@ -234,6 +310,16 @@ export default function Settings() {
               <button className="btn primary" onClick={() => setSheet('add')}>{t('Add a device')}</button>
               <button className="btn" onClick={() => setSheet('join')}>{t('Connect to a device')}</button>
             </div>
+            {cfg.groupKey && (
+              <Row title={t('Rotate sync key')} desc={t('Use a new encryption key if you lost or removed a device. Other devices will need to reconnect.')}>
+                {confirmRotate
+                  ? <>
+                      <button className="btn" onClick={() => setConfirmRotate(false)}>{t('Cancel')}</button>
+                      <button className="btn danger" onClick={async () => { await sync.rotateGroupKey(); setConfirmRotate(false); toast(t('Sync key rotated')); }}>{t('Rotate key')}</button>
+                    </>
+                  : <button className="btn ghost" onClick={() => setConfirmRotate(true)}><KeyRound size={15} strokeWidth={1.5} />{t('Rotate key')}</button>}
+              </Row>
+            )}
           </div>
           <p className="xs muted" style={{ marginTop: 8 }}>
             {isApp

@@ -55,3 +55,44 @@ test('dates stay in local time', () => {
   assert.deepEqual(periodRange('month', -1, '2026-01-10'), { from: '2025-12-01', to: '2025-12-31' });
   assert.equal(toKey(new Date(2026, 0, 5, 23, 59)), '2026-01-05');
 });
+
+test('checklist items merge concurrently without losing ticks or additions', () => {
+  const local = new Map([['l1', {
+    id: 'l1', title: 'Morning', daily: true, updatedAt: 200, deleted: 0, deviceId: 'pc',
+    items: [
+      { id: 'i1', text: 'Water', doneOn: '2026-12-08', updatedAt: 200, deleted: 0 },
+      { id: 'i2', text: 'Stretch', doneOn: null, updatedAt: 100, deleted: 0 },
+    ],
+  }]]);
+  const incoming = [{
+    id: 'l1', title: 'Morning', daily: true, updatedAt: 190, deleted: 0, deviceId: 'phone',
+    items: [
+      { id: 'i1', text: 'Water', doneOn: null, updatedAt: 100, deleted: 0 },
+      { id: 'i2', text: 'Stretch', doneOn: '2026-12-08', updatedAt: 190, deleted: 0 },
+      { id: 'i3', text: 'Walk', doneOn: null, updatedAt: 185, deleted: 0 },
+    ],
+  }];
+  const w = winners(local, incoming, 'lists');
+  assert.equal(w.length, 1);
+  const byId = new Map(w[0].items.map((x) => [x.id, x]));
+  assert.equal(byId.get('i1').doneOn, '2026-12-08');
+  assert.equal(byId.get('i2').doneOn, '2026-12-08');
+  assert.equal(byId.get('i3').text, 'Walk');
+
+  // Re-merging the same incoming record after applying is a no-op
+  assert.equal(winners(new Map([['l1', w[0]]]), incoming, 'lists').length, 0);
+});
+
+test('checklist item deletion tombstone wins over older live item', () => {
+  const local = new Map([['l1', {
+    id: 'l1', title: 'Pack', daily: false, updatedAt: 100, deleted: 0, deviceId: 'pc',
+    items: [{ id: 'i1', text: 'Keys', doneOn: null, updatedAt: 100, deleted: 0 }],
+  }]]);
+  const incoming = [{
+    id: 'l1', title: 'Pack', daily: false, updatedAt: 150, deleted: 0, deviceId: 'phone',
+    items: [{ id: 'i1', text: 'Keys', doneOn: null, updatedAt: 150, deleted: 1 }],
+  }];
+  const w = winners(local, incoming, 'lists');
+  assert.equal(w.length, 1);
+  assert.equal(w[0].items[0].deleted, 1);
+});

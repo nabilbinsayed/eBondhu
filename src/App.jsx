@@ -7,6 +7,7 @@ import { Shell } from './components/Shell.jsx';
 import { startSync } from './lib/sync.js';
 import { autoBackupIfDue } from './lib/backup.js';
 import { startCalendars } from './lib/calendar.js';
+import { startReminders } from './lib/reminders.js';
 import Today from './pages/Today.jsx';
 import Welcome from './pages/Welcome.jsx';
 
@@ -30,6 +31,7 @@ export default function App() {
   useEffect(() => {
     startSync();
     startCalendars();
+    startReminders();
     autoBackupIfDue().catch(() => {});
   }, []);
 

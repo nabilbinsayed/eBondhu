@@ -8,6 +8,7 @@ import { Mark } from '../components/Shell.jsx';
 import { Bondhu } from '../components/Bondhu.jsx';
 import { Seg, Switch, Field } from '../components/ui.jsx';
 import { ScalePicker } from '../components/study.jsx';
+import { QrScanControls } from '../components/QrScanner.jsx';
 
 export const STARTERS = [
   { key: 'study', name: 'Study', kind: 'duration', unit: '', target: 120, fromFocus: true },
@@ -231,6 +232,7 @@ export default function Welcome({ onDone }) {
               {t('On the other device, open Settings, then Devices, then Add a device. Paste the code it shows here.')}
             </p>
             <div className="stack">
+              <QrScanControls onCode={(scanned) => { setCode(scanned); setErr(''); }} />
               <textarea className="textarea" style={{ minHeight: 96, fontFamily: 'ui-monospace, monospace', fontSize: 13 }} value={code} onChange={(e) => setCode(e.target.value)} placeholder="ebondhu:pair:…" />
               {err && <p className="small" style={{ color: 'var(--negative)' }}>{err}</p>}
               {nav('hello', join, t('Connect'), !code.trim())}

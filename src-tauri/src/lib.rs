@@ -469,12 +469,97 @@ fn open_mini(app: tauri::AppHandle) -> Result<(), String> {
     }
 }
 
+#[cfg(desktop)]
+fn show_main_window(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+#[cfg(desktop)]
+fn setup_tray(app: &tauri::AppHandle) -> Result<(), String> {
+    use tauri::{
+        menu::{MenuBuilder, MenuItemBuilder},
+        tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    };
+
+    let open_item = MenuItemBuilder::with_id("open", "Open eBondhu")
+        .build(app)
+        .map_err(err)?;
+    let mini_item = MenuItemBuilder::with_id("mini", "Quick mini window")
+        .build(app)
+        .map_err(err)?;
+    let quit_item = MenuItemBuilder::with_id("quit", "Quit")
+        .build(app)
+        .map_err(err)?;
+    let menu = MenuBuilder::new(app)
+        .item(&open_item)
+        .item(&mini_item)
+        .separator()
+        .item(&quit_item)
+        .build()
+        .map_err(err)?;
+
+    let mut builder = TrayIconBuilder::with_id("main-tray")
+        .tooltip("eBondhu")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            "open" => show_main_window(app),
+            "mini" => {
+                let _ = open_mini(app.clone());
+            }
+            "quit" => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                show_main_window(tray.app_handle());
+            }
+        });
+
+    if let Some(icon) = app.default_window_icon().cloned() {
+        builder = builder.icon(icon);
+    }
+
+    builder.build(app).map(|_| ()).map_err(err)
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .manage(P2p::default())
         .manage(AllowedDirs::default())
+        .setup(|app| {
+            #[cfg(desktop)]
+            {
+                let _ = setup_tray(app.handle());
+            }
+            #[cfg(mobile)]
+            let _ = app;
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            #[cfg(desktop)]
+            if window.label() == "main" {
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                    if window.app_handle().tray_by_id("main-tray").is_some() {
+                        api.prevent_close();
+                        let _ = window.hide();
+                    }
+                }
+            }
+            #[cfg(mobile)]
+            let _ = (window, event);
+        })
         .invoke_handler(tauri::generate_handler![
             p2p_start,
             p2p_set_outbox,

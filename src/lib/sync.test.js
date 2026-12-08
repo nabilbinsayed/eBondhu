@@ -90,3 +90,46 @@ test('syncNow preserves lastSync on WebDAV failure and updates it on success', a
     sync.leaveGroup();
   }
 });
+
+test('rotateGroupKey invalidates old key bundles and clears known devices', async () => {
+  await wipeAll();
+  sync.leaveGroup();
+  const code = await sync.pairCode();
+  const oldKey = JSON.parse(strFromU8(fromB64url(code.replace(/^ebondhu:pair:/, '')))).k;
+
+  const firstPeer = await seal({
+    format: 'ebondhu',
+    version: 1,
+    deviceId: 'lost-tablet',
+    deviceName: 'Tablet',
+    collections: { trackers: [{ id: 't-old', name: 'Old', kind: 'check', createdAt: 1, updatedAt: 100, deleted: 0, deviceId: 'lost-tablet' }] },
+  }, oldKey);
+  assert.equal(await sync.receive(firstPeer, 'file'), 1);
+  assert.equal(sync.getConfig().devices.length, 1);
+
+  const newKey = await sync.rotateGroupKey();
+  assert.notEqual(newKey, oldKey);
+  assert.equal(sync.getConfig().devices.length, 0);
+
+  // Old key bundle is now rejected
+  const stalePeer = await seal({
+    format: 'ebondhu',
+    version: 1,
+    deviceId: 'lost-tablet',
+    collections: { trackers: [{ id: 't-stale', name: 'Stale', kind: 'check', createdAt: 1, updatedAt: 200, deleted: 0, deviceId: 'lost-tablet' }] },
+  }, oldKey);
+  assert.equal(await sync.receive(stalePeer, 'file'), null);
+
+  // New key bundle is accepted
+  const freshPeer = await seal({
+    format: 'ebondhu',
+    version: 1,
+    deviceId: 'trusted-phone',
+    deviceName: 'Phone',
+    collections: { trackers: [{ id: 't-new', name: 'Fresh', kind: 'check', createdAt: 1, updatedAt: 300, deleted: 0, deviceId: 'trusted-phone' }] },
+  }, newKey);
+  assert.equal(await sync.receive(freshPeer, 'file'), 1);
+  assert.equal(sync.getConfig().devices.length, 1);
+  assert.equal(sync.getConfig().devices[0].deviceId, 'trusted-phone');
+  sync.leaveGroup();
+});

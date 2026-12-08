@@ -110,8 +110,25 @@ export function forgetDevice(id) {
 
 /** Leave the sync group: new key, no known devices. Data stays. */
 export function leaveGroup() {
-  cfg.groupKey = null; cfg.devices = [];
-  persist(); emit();
+  cfg.groupKey = null; cfg.devices = []; cfg.lastSync = null;
+  persist();
+  setStatus({ lastSync: null, error: null });
+}
+
+/**
+ * Rotate the group key so forgotten or lost devices can no longer decrypt
+ * future bundles. Local data stays intact; other devices must pair again.
+ */
+export async function rotateGroupKey() {
+  cfg.groupKey = newGroupKey();
+  cfg.devices = [];
+  cfg.lastSync = null;
+  persist();
+  setStatus({ lastSync: null, error: null });
+  if (isApp && status.nodeId) {
+    try { await invoke('p2p_set_outbox', await outbound()); } catch { /* ignore */ }
+  }
+  return cfg.groupKey;
 }
 
 // ── Transports ──────────────────────────────────────────────────

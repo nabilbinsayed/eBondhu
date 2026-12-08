@@ -110,7 +110,7 @@ export function TodoList({ autoFocus, limit }) {
 const isTicked = (list, item, day) => (list.daily ? item.doneOn === day : !!item.doneOn);
 
 export function listProgress(list, day = today()) {
-  const items = list.items || [];
+  const items = (list.items || []).filter((i) => !i.deleted);
   return { done: items.filter((i) => isTicked(list, i, day)).length, total: items.length };
 }
 
@@ -123,11 +123,26 @@ const TEMPLATES = [
 function ListCard({ list, open, onToggle }) {
   const { t, n } = usePrefs();
   const day = today();
-  const items = list.items || [];
+  const allItems = list.items || [];
+  const items = allItems.filter((i) => !i.deleted);
   const { done, total } = listProgress(list, day);
   const put = (patch) => save('lists', { id: list.id, ...patch });
-  const setItems = (fn) => put({ items: fn(items) });
-  const tick = (id, v) => setItems((xs) => xs.map((i) => (i.id === id ? { ...i, doneOn: v ? day : null } : i)));
+  const setAllItems = (fn) => put({ items: fn(allItems) });
+  const tick = (id, v) => {
+    const now = Date.now();
+    setAllItems((xs) => xs.map((i) => (i.id === id ? { ...i, doneOn: v ? day : null, updatedAt: Math.max(now, (i.updatedAt || 0) + 1) } : i)));
+  };
+  const removeItem = (id) => {
+    const now = Date.now();
+    setAllItems((xs) => xs.map((i) => (i.id === id ? { ...i, deleted: 1, updatedAt: Math.max(now, (i.updatedAt || 0) + 1) } : i)));
+  };
+  const untickAll = (extra = {}) => {
+    const now = Date.now();
+    put({
+      ...extra,
+      items: allItems.map((i) => (i.deleted ? i : { ...i, doneOn: null, updatedAt: Math.max(now, (i.updatedAt || 0) + 1) })),
+    });
+  };
   const pct = total ? Math.round((done / total) * 100) : 0;
 
   return (
@@ -148,19 +163,19 @@ function ListCard({ list, open, onToggle }) {
                 <div key={i.id} className={`q-row${on ? ' done' : ''}`}>
                   <Check on={on} label={i.text} onChange={(v) => tick(i.id, v)} />
                   <span className="q-text">{i.text}</span>
-                  <button className="btn ghost icon sm q-hover" onClick={() => setItems((xs) => xs.filter((x) => x.id !== i.id))} aria-label={t('Remove')} title={t('Remove')}><X {...IC} /></button>
+                  <button className="btn ghost icon sm q-hover" onClick={() => removeItem(i.id)} aria-label={t('Remove')} title={t('Remove')}><X {...IC} /></button>
                 </div>
               );
             })}
           </div>
-          <AddRow placeholder={t('Add a step')} onAdd={(text) => setItems((xs) => [...xs, { id: newId(), text, doneOn: null }])} />
+          <AddRow placeholder={t('Add a step')} onAdd={(text) => setAllItems((xs) => [...xs, { id: newId(), text, doneOn: null, updatedAt: Date.now(), deleted: 0 }])} />
           <div className="q-list-f">
             <label className="row xs sub" style={{ gap: 8 }}>
-              <Switch on={!!list.daily} onChange={(v) => put({ daily: v, items: items.map((i) => ({ ...i, doneOn: null })) })} label={t('Untick every morning')} />
+              <Switch on={!!list.daily} onChange={(v) => untickAll({ daily: v })} label={t('Untick every morning')} />
               {t('Untick every morning')}
             </label>
             <span className="grow" />
-            {done > 0 && <button className="btn ghost sm" onClick={() => setItems((xs) => xs.map((i) => ({ ...i, doneOn: null })))}><RotateCcw size={14} strokeWidth={1.5} />{t('Untick all')}</button>}
+            {done > 0 && <button className="btn ghost sm" onClick={() => untickAll()}><RotateCcw size={14} strokeWidth={1.5} />{t('Untick all')}</button>}
             <button className="btn ghost sm danger" onClick={() => { if (window.confirm(t('Delete “{name}”?', { name: list.title }))) remove('lists', list.id); }}>{t('Delete')}</button>
           </div>
         </div>
@@ -178,7 +193,8 @@ export function Checklists() {
   if (!lists) return null;
   const sorted = [...lists].sort((a, b) => (a.order ?? a.createdAt) - (b.order ?? b.createdAt));
   const create = async (title, isDaily, texts = []) => {
-    const rec = await save('lists', { title: title.slice(0, 120), daily: !!isDaily, order: Date.now(), items: texts.map((text) => ({ id: newId(), text, doneOn: null })) });
+    const now = Date.now();
+    const rec = await save('lists', { title: title.slice(0, 120), daily: !!isDaily, order: now, items: texts.map((text) => ({ id: newId(), text, doneOn: null, updatedAt: now, deleted: 0 })) });
     setOpenId(rec.id);
     setAdding(false);
   };

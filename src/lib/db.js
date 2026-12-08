@@ -151,7 +151,7 @@ export async function mergeSnapshot(snap) {
       const local = await db[name].bulkGet(ids);
       const map = new Map();
       local.forEach((r) => r && map.set(r.id, r));
-      const win = winners(map, incoming);
+      const win = winners(map, incoming, name);
       if (win.length) {
         await db[name].bulkPut(win);
         changed += win.length;
