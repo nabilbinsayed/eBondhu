@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>eBondhu · Focus Lock</title>
+  <style>
+    :root {
+      --bg: #f7f6f3; --card: #ffffff; --line: rgba(31, 29, 26, 0.1);
+      --text: #1f1d1a; --muted: #736e65; --accent: #1f6b4f;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #151514; --card: #1b1b1a; --line: rgba(236, 235, 231, 0.1);
+        --text: #ecebe7; --muted: #8b8880; --accent: #6dbb95;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+      background: var(--bg); color: var(--text);
+      font: 400 15px/1.6 system-ui, -apple-system, sans-serif;
+    }
+    main {
+      width: 100%; max-width: 440px; padding: 32px;
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+      display: grid; gap: 14px;
+    }
+    .eyebrow { font-size: 13px; color: var(--accent); font-weight: 500; }
+    h1 { margin: 0; font-size: 24px; font-weight: 500; line-height: 1.25; }
+    .time { font-size: 40px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+    p { margin: 0; color: var(--muted); font-size: 14px; }
+    .meta { padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">eBondhu · Focus Lock</div>
+    <h1 id="heading">Focus session running</h1>
+    <div class="time" id="countdown">--:--</div>
+    <p id="detail">This site is paused until your focus timer finishes.</p>
+    <div class="meta" id="meta"></div>
+  </main>
+  <script src="blocked.js"></script>
+</body>
+</html>

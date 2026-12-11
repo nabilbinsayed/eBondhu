@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "eBondhu Focus Guard",
+  "version": "0.1.0",
+  "description": "Blocks chosen distracting websites while an eBondhu desktop focus session is running. Stays local on 127.0.0.1.",
+  "permissions": ["tabs"],
+  "host_permissions": ["http://127.0.0.1:47831/*"],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["background.js"]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "focus-guard@ebondhu.app",
+      "strict_min_version": "109.0"
+    }
+  }
+}

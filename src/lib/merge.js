@@ -5,6 +5,8 @@
 export const COLLECTIONS = [
   'trackers', 'entries', 'checkins', 'subjects', 'sessions',
   'tasks', 'marks', 'goals', 'journal', 'topics', 'profile', 'lists',
+  'tuition_batches', 'tuition_classes', 'tuition_payments',
+  'salat_logs', 'workout_routines', 'workout_logs',
 ];
 
 export function isNewer(a, b) {

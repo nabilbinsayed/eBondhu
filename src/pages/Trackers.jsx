@@ -2,19 +2,23 @@ import { useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Pencil, Plus } from 'lucide-react';
 import { usePrefs } from '../lib/prefs.jsx';
-import { today, addDays, toKey } from '../lib/dates.js';
-import { entryMap, entryId, isDone, isDue, streak, avg, sumBy, dayScores } from '../lib/stats.js';
+import { today, addDays } from '../lib/dates.js';
+import {
+  entryMap, entryId, isDone, isDue, isQuotaSchedule, periodProgress, streakInfo, avg, sumBy, dayScores,
+} from '../lib/stats.js';
+import { trackerStats } from '../lib/insights.js';
 import { PageHeader, Empty, Stat, useRows } from '../components/ui.jsx';
-import { TrackerSheet, TrackerControl, kindLabel } from '../components/trackers.jsx';
+import { TrackerSheet, TrackerControl, kindLabel, scheduleLabel, streakText } from '../components/trackers.jsx';
 import { DayChart, Ledger } from '../components/charts.jsx';
 
 function Week({ tracker, emap }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(today(), i - 6));
+  const quota = isQuotaSchedule(tracker);
   return (
     <div className="dots" aria-hidden>
       {days.map((k) => {
         const v = emap.get(entryId(tracker.id, k));
-        const cls = !isDue(tracker, k) ? 'off' : isDone(tracker, v) ? 'on' : v != null ? 'part' : '';
+        const cls = isDone(tracker, v) ? 'on' : v != null ? 'part' : (!quota && !isDue(tracker, k, emap)) ? 'off' : '';
         return <i key={k} className={cls} />;
       })}
     </div>
@@ -27,32 +31,41 @@ function Detail({ tracker, entries, onEdit }) {
   const mine = entries.filter((e) => e.trackerId === tracker.id).sort((a, b) => b.date.localeCompare(a.date));
   const last30 = Array.from({ length: 30 }, (_, i) => addDays(today(), i - 29));
   const scores = useMemo(() => dayScores(addDays(today(), -53 * 7), today(), { trackers: [tracker], entries }), [tracker, entries]);
-  const dueDays = last30.filter((k) => isDue(tracker, k) && k >= toKey(new Date(tracker.createdAt)));
-  const rate = dueDays.length ? dueDays.filter((k) => isDone(tracker, emap.get(entryId(tracker.id, k)))).length / dueDays.length : null;
+  const stats30 = useMemo(() => trackerStats(tracker, emap, last30[0], today()), [tracker, emap, last30]);
+  const sInfo = useMemo(() => streakInfo(tracker, emap), [tracker, emap]);
+  const prog = useMemo(() => periodProgress(tracker, emap, today()), [tracker, emap]);
   const numeric = tracker.kind !== 'check';
   const vals30 = mine.filter((e) => e.date >= last30[0]);
+  const unitLabel = sInfo.unit === 'weeks' ? t('weeks') : sInfo.unit === 'months' ? t('months') : sInfo.unit === 'times' ? t('in a row') : t('days');
+
   const best = (() => {
+    if (isQuotaSchedule(tracker)) return Math.max(sInfo.count, stats30.best);
     let b = 0, cur = 0;
     for (let k = addDays(today(), -365); k <= today(); k = addDays(k, 1)) {
-      if (!isDue(tracker, k)) continue;
+      if (!isDue(tracker, k, emap)) continue;
       if (isDone(tracker, emap.get(entryId(tracker.id, k)))) { cur++; b = Math.max(b, cur); } else cur = 0;
     }
     return b;
   })();
 
+  const subParts = [
+    scheduleLabel(t, tracker),
+    tracker.target && numeric ? t('Target: {n} {unit}', { n: tracker.target, unit: tracker.unit || (tracker.kind === 'duration' ? t('min') : '') }) : null,
+    prog ? (prog.period === 'week' ? t('{done} of {target} this week', prog) : t('{done} of {target} this month', prog)) : null,
+  ].filter(Boolean);
+
   return (
     <div className="page">
       <Link to="/track" className="btn ghost sm" style={{ marginBottom: 16 }}><ArrowLeft size={16} strokeWidth={1.5} />{t('Trackers')}</Link>
-      <PageHeader eyebrow={kindLabel(t, tracker.kind)} title={tracker.name}
-        sub={tracker.target && numeric ? t('Daily target: {n} {unit}', { n: tracker.target, unit: tracker.unit || (tracker.kind === 'duration' ? t('min') : '') }) : null}>
+      <PageHeader eyebrow={kindLabel(t, tracker.kind)} title={tracker.name} sub={subParts.join(' · ')}>
         <TrackerControl tracker={tracker} date={today()} value={emap.get(entryId(tracker.id, today()))} />
         <button className="btn" onClick={onEdit}><Pencil size={16} strokeWidth={1.5} />{t('Edit')}</button>
       </PageHeader>
 
       <div className="grid cols-4" style={{ marginBottom: 16 }}>
-        <Stat label={t('Current streak')} value={n(streak(tracker, emap))} unit={t('days')} />
-        <Stat label={t('Best streak')} value={n(best)} unit={t('days')} />
-        <Stat label={t('Done, last 30 days')} value={rate == null ? '–' : n(Math.round(rate * 100))} unit="%" />
+        <Stat label={t('Current streak')} value={n(sInfo.count)} unit={unitLabel} />
+        <Stat label={t('Best streak')} value={n(best)} unit={unitLabel} />
+        <Stat label={t('Done, last 30 days')} value={stats30.rate == null ? '–' : n(Math.round(stats30.rate * 100))} unit="%" />
         {numeric
           ? <Stat label={tracker.kind === 'rating' ? t('Average, last 30 days') : t('Total, last 30 days')} value={n(tracker.kind === 'rating' ? avg(vals30.map((e) => e.value)) : sumBy(vals30, (e) => e.value))} unit={tracker.kind === 'rating' ? '/ 5' : tracker.unit || (tracker.kind === 'duration' ? t('min') : '')} />
           : <Stat label={t('Days logged')} value={n(mine.filter((e) => Number(e.value) >= 1).length)} />}
@@ -112,24 +125,31 @@ export default function Trackers() {
 
   return (
     <div className="page narrow">
-      <PageHeader title={t('Trackers')} sub={t('Anything you want to do regularly. Each one keeps its own streak and history.')}>
+      <PageHeader title={t('Trackers')} sub={t('Anything you want to keep up with—daily, every few days, or a few times a week.')}>
         <button className="btn primary" onClick={() => setEditing({})}><Plus size={16} strokeWidth={1.5} />{t('New tracker')}</button>
       </PageHeader>
 
       <section className="card flush">
         {!active.length ? (
           <Empty title={t('Nothing to track yet')} action={<button className="btn primary" onClick={() => setEditing({})}>{t('Add a tracker')}</button>}>
-            {t('Add anything you want to do regularly, like study hours, reading or exercise.')}
+            {t('Add anything you want to do regularly—reading, workouts, water, or your own routine.')}
           </Empty>
         ) : (
           <div className="list">
             {active.map((tr) => {
-              const st = streak(tr, emap);
+              const sInfo = streakInfo(tr, emap);
+              const prog = periodProgress(tr, emap, today());
               return (
                 <Link key={tr.id} to={`/track/${tr.id}`} className="li clickable" style={{ textDecoration: 'none' }}>
                   <div className="li-main">
                     <div className="li-title">{tr.name}</div>
-                    <div className="li-meta">{[kindLabel(t, tr.kind), st ? t('{n}-day streak', { n: st }) : null].filter(Boolean).join(' · ')}</div>
+                    <div className="li-meta">
+                      {[
+                        scheduleLabel(t, tr),
+                        prog ? (prog.period === 'week' ? t('{done}/{target} this week', prog) : t('{done}/{target} this month', prog)) : null,
+                        streakText(t, sInfo),
+                      ].filter(Boolean).join(' · ')}
+                    </div>
                   </div>
                   <Week tracker={tr} emap={emap} />
                 </Link>

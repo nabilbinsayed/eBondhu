@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import { Copy, Laptop, RefreshCw, Smartphone, X, KeyRound, Bell } from 'lucide-react';
 import { usePrefs } from '../lib/prefs.jsx';
 import { wipeAll, getMeta, setMeta } from '../lib/db.js';
-import { isApp, hasFolders, saveFile, openFile, pickFolder } from '../lib/platform.js';
+import { isApp, hasFolders, saveFile, openFile, pickFolder, invoke } from '../lib/platform.js';
 import { makeBackup, restoreBackup, needsPassphrase, makeExport } from '../lib/backup.js';
 import * as sync from '../lib/sync.js';
 import * as reminders from '../lib/reminders.js';
@@ -15,6 +15,7 @@ import { save } from '../lib/db.js';
 import { PROFILE_ID, findProgram } from '../lib/program.js';
 import { calendarList, useCalendarData, refreshCalendars, removeCalendar, eventCount, calendarErrorText } from '../lib/calendar.js';
 import { CalendarSheet } from '../components/schedule.jsx';
+import { MODULES, useEnabledModules } from '../modules/registry.jsx';
 
 function Row({ title, desc, children }) {
   return (
@@ -121,9 +122,11 @@ export default function Settings() {
   const [notifPerm, setNotifPerm] = useState(() => reminders.notificationPermission());
   const [sheet, setSheet] = useState(null);
   const [autoDir, setAutoDir] = useState(null);
+  const [autostart, setAutostartState] = useState(false);
   const [confirmRotate, setConfirmRotate] = useState(false);
   const [confirmWipe, setConfirmWipe] = useState(false);
 
+  const { has, toggle } = useEnabledModules();
   const profiles = useRows('profile');
   const profile = profiles?.find((p) => p.id === PROFILE_ID) || null;
   const program = findProgram(profile);
@@ -132,6 +135,9 @@ export default function Settings() {
   useEffect(() => sync.subscribe(setSt), []);
   useEffect(() => reminders.subscribeReminders(setRem), []);
   useEffect(() => { getMeta('autoBackupDir').then(setAutoDir); }, []);
+  useEffect(() => {
+    if (isApp && hasFolders) invoke('get_autostart').then((v) => setAutostartState(!!v)).catch(() => {});
+  }, []);
   useEffect(() => {
     const anchor = location.hash.split('#')[2];
     if (anchor) setTimeout(() => document.getElementById(anchor)?.scrollIntoView(), 50);
@@ -167,7 +173,39 @@ export default function Settings() {
           <div className="card flush">
             <Row title={t('Language')}><Seg value={lang} onChange={setLang} options={[{ value: 'bn', label: 'বাংলা' }, { value: 'en', label: 'English' }]} /></Row>
             <Row title={t('Theme')}><Seg value={theme} onChange={setTheme} options={[{ value: 'system', label: t('System') }, { value: 'light', label: t('Light') }, { value: 'dark', label: t('Dark') }]} /></Row>
+            {isApp && hasFolders && (
+              <Row title={t('Start minimized in tray')} desc={t('Launch quietly in the background when you log in')}>
+                <Switch
+                  on={autostart}
+                  label={t('Start minimized in tray')}
+                  onChange={async (v) => {
+                    try { setAutostartState(!!(await invoke('set_autostart', { enabled: v }))); } catch { /* ignore */ }
+                  }}
+                />
+              </Row>
+            )}
           </div>
+        </section>
+
+        <section id="modules">
+          <h3 className="section-title">{t('Modules')}</h3>
+          <div className="card flush">
+            {MODULES.map((m) => {
+              const Icon = m.icon;
+              const on = has(m.id);
+              return (
+                <div key={m.id} className="set-row">
+                  <span className="tool-ico" style={{ width: 32, height: 32 }}><Icon size={16} strokeWidth={1.5} /></span>
+                  <div className="grow">
+                    <div className="t">{t(m.name)}</div>
+                    <div className="d">{t(m.desc)}</div>
+                  </div>
+                  <Switch on={on} label={t(m.name)} onChange={(v) => toggle(m.id, v)} />
+                </div>
+              );
+            })}
+          </div>
+          <p className="xs muted" style={{ marginTop: 8 }}>{t('Turning a module off hides it from navigation and Today without deleting any data.')}</p>
         </section>
 
         <section id="reminders">
@@ -212,17 +250,19 @@ export default function Settings() {
                   />
                   <Switch on={!!rem.checkinEnabled} label={t('Daily check-in')} onChange={(v) => reminders.updateRemindersConfig({ checkinEnabled: v })} />
                 </Row>
-                <Row title={t('Upcoming deadlines')} desc={t('Alerts you when exams or assignments are due today, tomorrow or overdue')}>
-                  <input
-                    className="input"
-                    type="time"
-                    style={{ width: 124 }}
-                    value={rem.deadlinesTime}
-                    onChange={(e) => reminders.updateRemindersConfig({ deadlinesTime: e.target.value })}
-                    aria-label={t('Upcoming deadlines')}
-                  />
-                  <Switch on={!!rem.deadlinesEnabled} label={t('Upcoming deadlines')} onChange={(v) => reminders.updateRemindersConfig({ deadlinesEnabled: v })} />
-                </Row>
+                {has('study') && (
+                  <Row title={t('Upcoming deadlines')} desc={t('Alerts you when exams or assignments are due today, tomorrow or overdue')}>
+                    <input
+                      className="input"
+                      type="time"
+                      style={{ width: 124 }}
+                      value={rem.deadlinesTime}
+                      onChange={(e) => reminders.updateRemindersConfig({ deadlinesTime: e.target.value })}
+                      aria-label={t('Upcoming deadlines')}
+                    />
+                    <Switch on={!!rem.deadlinesEnabled} label={t('Upcoming deadlines')} onChange={(v) => reminders.updateRemindersConfig({ deadlinesEnabled: v })} />
+                  </Row>
+                )}
                 <div className="set-row" style={{ justifyContent: 'flex-start' }}>
                   <button
                     className="btn"
@@ -239,19 +279,21 @@ export default function Settings() {
           </div>
         </section>
 
-        <section>
-          <h3 className="section-title">{t('Study')}</h3>
-          <div className="card flush">
-            <Row title={t('Degree')} desc={program ? `${program.short || program.name} · ${program.terms.find((x) => x.key === profile.currentTerm)?.label || ''}` : t('Not set. Pick a program to fill in courses, credits and syllabus topics.')}>
-              <button className="btn" onClick={() => setSheet('program')}>{program ? t('Change') : t('Set up')}</button>
-            </Row>
-            <Row title={t('Grading')} desc={t('Used for letter grades, GPA and CGPA')}>
-              <select className="select" style={{ width: 'auto' }} value={profile?.scale || 'bd-ugc'} onChange={(e) => save('profile', { ...(profile || {}), id: PROFILE_ID, scale: e.target.value })}>
-                {scaleOptions(t).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
-            </Row>
-          </div>
-        </section>
+        {has('study') && (
+          <section>
+            <h3 className="section-title">{t('Study')}</h3>
+            <div className="card flush">
+              <Row title={t('Degree')} desc={program ? `${program.short || program.name} · ${program.terms.find((x) => x.key === profile.currentTerm)?.label || ''}` : t('Not set. Pick a program to fill in courses, credits and syllabus topics.')}>
+                <button className="btn" onClick={() => setSheet('program')}>{program ? t('Change') : t('Set up')}</button>
+              </Row>
+              <Row title={t('Grading')} desc={t('Used for letter grades, GPA and CGPA')}>
+                <select className="select" style={{ width: 'auto' }} value={profile?.scale || 'bd-ugc'} onChange={(e) => save('profile', { ...(profile || {}), id: PROFILE_ID, scale: e.target.value })}>
+                  {scaleOptions(t).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </Row>
+            </div>
+          </section>
+        )}
 
         <section id="calendars">
           <h3 className="section-title">{t('Calendars')}</h3>

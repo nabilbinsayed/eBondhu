@@ -5,13 +5,18 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Play, Pause, Plus, Trash2, RotateCcw, SkipForward, Square, ListTodo, ListChecks, Timer,
-  PictureInPicture2, X, Repeat, ChevronDown,
+  PictureInPicture2, X, Repeat, ChevronDown, CalendarCheck,
 } from 'lucide-react';
 import { usePrefs } from '../lib/prefs.jsx';
 import { useFocus } from '../lib/focus.jsx';
 import { save, remove, newId } from '../lib/db.js';
 import { today, toKey } from '../lib/dates.js';
+import { entryMap, entryId, isDue, isQuotaSchedule } from '../lib/stats.js';
 import { isApp, hasFolders, invoke } from '../lib/platform.js';
+import { useEnabledModules } from '../modules/registry.jsx';
+import { WAQTS, DEFAULT_SALAT_CFG, waqtLabel, cycleWaqtStatus } from '../lib/salat.js';
+import { todaysBatches } from '../lib/tuition.js';
+import { TrackerControl } from './trackers.jsx';
 import { Check, Switch, useRows } from './ui.jsx';
 
 const IC = { size: 16, strokeWidth: 1.5 };
@@ -277,9 +282,93 @@ export function FocusMini() {
   );
 }
 
+// ── Today quick-tick (for Mini window & QuickDock) ──────────────
+
+function TodayQuick() {
+  const { t } = usePrefs();
+  const { has, profile } = useEnabledModules();
+  const day = today();
+  const trackers = useRows('trackers') || [];
+  const entries = useRows('entries') || [];
+  const salatLogs = useRows('salat_logs') || [];
+  const batches = useRows('tuition_batches') || [];
+  const classes = useRows('tuition_classes') || [];
+
+  const emap = entryMap(entries);
+  const pinned = trackers
+    .filter((x) => x.pinned && !x.archived && (isDue(x, day, emap) || isQuotaSchedule(x)))
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+  const salatCfg = { ...DEFAULT_SALAT_CFG, ...(profile?.salat || {}) };
+  const salatLog = salatLogs.find((l) => (l.date || l.id) === day) || null;
+  const dueTuitions = has('tuition') ? todaysBatches(batches, classes, day) : [];
+
+  return (
+    <div className="stack" style={{ gap: 12 }}>
+      {has('salat') && (
+        <div>
+          <div className="xs muted" style={{ marginBottom: 6 }}>{t('Salat')}</div>
+          <div className="salat-row mini-salat">
+            {WAQTS.map((w) => {
+              const st = salatLog?.waqts?.[w] || null;
+              return (
+                <button
+                  key={w}
+                  type="button"
+                  className={`salat-pill${st ? ` st-${st}` : ''}`}
+                  onClick={() => cycleWaqtStatus(day, salatLog, w, salatCfg.trackJamaat)}
+                >
+                  <span className="salat-name">{waqtLabel(t, w, false).slice(0, 3)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {dueTuitions.length > 0 && (
+        <div>
+          <div className="xs muted" style={{ marginBottom: 6 }}>{t('Tuition')}</div>
+          <div className="q-rows">
+            {dueTuitions.map(({ batch, log }) => (
+              <div key={batch.id} className="q-row">
+                <span className="q-text">{batch.name}</span>
+                <button
+                  type="button"
+                  className={`btn sm${log ? '' : ' primary'}`}
+                  onClick={() => save('tuition_classes', { batchId: batch.id, date: day, topic: '', status: 'done' })}
+                >
+                  {log ? t('Done') : t('Log')}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div>
+        <div className="xs muted" style={{ marginBottom: 6 }}>{t('Trackers')}</div>
+        {!pinned.length ? (
+          <p className="q-empty">{t('No trackers due today')}</p>
+        ) : (
+          <div className="q-rows">
+            {pinned.map((tr) => (
+              <div key={tr.id} className="q-row">
+                <span className="q-text">{tr.name}</span>
+                <TrackerControl tracker={tr} date={day} value={emap.get(entryId(tr.id, day))} />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ── Panel ───────────────────────────────────────────────────────
 
 export const QUICK_TABS = [
+  { id: 'today', label: 'Today', icon: CalendarCheck },
   { id: 'todos', label: 'To-dos', icon: ListTodo },
   { id: 'lists', label: 'Checklists', icon: ListChecks },
   { id: 'focus', label: 'Timer', icon: Timer },
@@ -303,6 +392,7 @@ export function QuickPanel({ tab, onTab, tools }) {
         {tools && <span className="q-tools">{tools}</span>}
       </div>
       <div className="q-body" role="tabpanel">
+        {tab === 'today' && <TodayQuick />}
         {tab === 'todos' && <TodoList autoFocus />}
         {tab === 'lists' && <Checklists />}
         {tab === 'focus' && <FocusMini />}

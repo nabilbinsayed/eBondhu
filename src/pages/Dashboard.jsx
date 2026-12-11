@@ -3,10 +3,14 @@ import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { usePrefs } from '../lib/prefs.jsx';
 import { addDays, diffDays, today } from '../lib/dates.js';
-import { dayScores, entryMap, streak, goalProgress, avg } from '../lib/stats.js';
+import { dayScores, entryMap, streakInfo, goalProgress, avg } from '../lib/stats.js';
 import { gpaOf } from '../lib/grades.js';
 import { PROFILE_ID, findProgram, coverage, topicMap } from '../lib/program.js';
 import { rangeFor, daySeries, summarize, trend, byWeekday, splitBy, trackerStats, deadlineStats, firstDate } from '../lib/insights.js';
+import { tuitionOverview } from '../lib/tuition.js';
+import { WAQTS, salatSummary, waqtLabel } from '../lib/salat.js';
+import { workoutPeriodStats } from '../lib/workout.js';
+import { useEnabledModules } from '../modules/registry.jsx';
 import { PageHeader, Seg, Stat, Empty, Bar, useRows } from '../components/ui.jsx';
 import { DayChart, Ledger, Rank } from '../components/charts.jsx';
 import { Bondhu } from '../components/Bondhu.jsx';
@@ -36,6 +40,7 @@ function Pair({ label, value, sub }) {
 
 export default function Dashboard() {
   const { t, n, n2, date, mins, locale } = usePrefs();
+  const { has } = useEnabledModules();
   const [kind, setKind] = useState('week');
   const [offset, setOffset] = useState(0);
   const [metric, setMetric] = useState('focus');
@@ -52,13 +57,24 @@ export default function Dashboard() {
   const journal = useRows('journal');
   const topicRows = useRows('topics');
   const profiles = useRows('profile');
-  const ready = trackers && entries && checkins && sessions && tasks && subjects && marks && goals && journal && topicRows && profiles;
+  const tuitionBatches = useRows('tuition_batches');
+  const tuitionClasses = useRows('tuition_classes');
+  const tuitionPayments = useRows('tuition_payments');
+  const salatLogs = useRows('salat_logs');
+  const workoutLogs = useRows('workout_logs');
+
+  const ready = trackers && entries && checkins && sessions && tasks && subjects && marks && goals && journal && topicRows && profiles && tuitionBatches && tuitionClasses && tuitionPayments && salatLogs && workoutLogs;
 
   const data = useMemo(() => {
     if (!ready) return null;
     const emap = entryMap(entries);
-    const ctx = { trackers, entries, checkins, sessions, journal, emap };
-    const first = firstDate(entries, checkins, sessions, journal, trackers);
+    const extraActiveDays = [
+      ...tuitionClasses.map((c) => c.date),
+      ...salatLogs.filter((l) => l.waqts && Object.values(l.waqts).some(Boolean)).map((l) => l.date || l.id),
+      ...workoutLogs.map((w) => w.date),
+    ];
+    const ctx = { trackers, entries, checkins, sessions, journal, emap, extraActiveDays };
+    const first = firstDate(entries, checkins, sessions, journal, trackers, tuitionClasses, salatLogs, workoutLogs);
     const r = rangeFor(kind, offset, first);
     const rows = daySeries(r.from, r.end, ctx);
     const prevRows = r.prev ? daySeries(r.prev.from, r.prev.to, ctx) : null;
@@ -66,7 +82,7 @@ export default function Dashboard() {
       tr,
       now: trackerStats(tr, emap, r.from, r.end),
       before: r.prev ? trackerStats(tr, emap, r.prev.from, r.prev.to) : null,
-      streak: streak(tr, emap),
+      streak: streakInfo(tr, emap),
     }));
     return {
       r, rows, emap, tstats,
@@ -74,16 +90,15 @@ export default function Dashboard() {
       prev: prevRows && summarize(prevRows),
       ledger: dayScores(addDays(today(), -53 * 7), today(), ctx),
     };
-  }, [ready, trackers, entries, checkins, sessions, journal, kind, offset]);
+  }, [ready, trackers, entries, checkins, sessions, journal, tuitionClasses, salatLogs, workoutLogs, kind, offset]);
 
   if (!data) return <div className="page" />;
   const { r, rows, cur: c, prev: p, tstats } = data;
-  const hasAny = entries.length || checkins.length || sessions.length || journal.length;
+  const hasAny = entries.length || checkins.length || sessions.length || journal.length || tuitionClasses.length || salatLogs.length || workoutLogs.length;
   const d = (a, b) => (a == null || b == null ? null : a - b);
   const weekdayName = (dow) => new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(new Date(2026, 10, 15 + dow));
   const weekdayShort = (dow) => new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(new Date(2026, 10, 15 + dow));
 
-  // ── Header ────────────────────────────────────────────────
   const rangeOptions = [
     { value: 'week', label: t('Week') }, { value: 'month', label: t('Month') },
     { value: 'quarter', label: t('90 days') }, { value: 'year', label: t('Year') }, { value: 'all', label: t('All time') },
@@ -96,14 +111,12 @@ export default function Dashboard() {
   const eyebrow = kind === 'week' && offset === 0 ? t('This week') : kind === 'month' && offset === 0 ? t('This month') : t('Dashboard');
   const vs = !r.prev ? null : r.running ? t('vs the same days before') : t('vs the period before');
 
-  // ── Trend ─────────────────────────────────────────────────
   const metrics = [
     { value: 'focus', label: t('Focus') }, { value: 'completion', label: t('Trackers') },
     { value: 'mood', label: t('Mood') }, { value: 'energy', label: t('Energy') }, { value: 'sleep', label: t('Sleep') },
   ];
   const series = trend(rows, metric, r.bucket);
   const prevSeries = p && r.bucket === 'day' && metric !== 'focus' && r.prev ? trend(daySeries(r.prev.from, r.prev.to, { trackers, entries, checkins, sessions, journal, emap: data.emap }), metric, 'day') : null;
-  // A running week or month shows its remaining days as empty slots
   const future = r.bucket === 'day' && r.running ? Array.from({ length: Math.max(0, diffDays(r.to, r.end)) }, (_, i) => ({ key: addDays(r.end, i + 1), value: null })) : [];
   const chartData = [...series, ...future].map((pt, i) => ({ ...pt, prev: prevSeries?.[i]?.value ?? undefined }));
   const bucketLabel = r.bucket === 'month' ? (k) => date(k, { month: 'short' }) : undefined;
@@ -113,7 +126,6 @@ export default function Dashboard() {
     mood: t('Average check-in mood, 1 to 5'), energy: t('Average check-in energy, 1 to 5'), sleep: t('Average hours slept'),
   }[metric];
 
-  // ── Bondhu's notes ────────────────────────────────────────
   const notes = [];
   const wk = byWeekday(rows, 'completion').filter((x) => x.n >= 2 && x.value != null);
   if (rows.length >= 14 && wk.length >= 4) {
@@ -134,13 +146,14 @@ export default function Dashboard() {
   if (!notes.length) notes.push(t('Keep logging for a week or two and I’ll start spotting patterns for you.'));
   const buddyMood = slipping ? 'concerned' : steady || (c?.completion ?? 0) >= 0.7 ? 'happy' : 'content';
 
-  // ── Study ─────────────────────────────────────────────────
   const inRange = (k) => k >= r.from && k <= r.end;
+
+  // Study module data
   const bySubject = Object.entries(sessions.filter((s) => inRange(s.date)).reduce((acc, s) => {
     const k = s.subjectId || '_'; acc[k] = (acc[k] || 0) + s.minutes; return acc;
   }, {})).map(([k, v]) => ({ key: k, label: k === '_' ? t('No subject') : subjects.find((s) => s.id === k)?.name || t('Deleted subject'), value: v }))
     .sort((a, b) => b.value - a.value);
-  const dl = deadlineStats(tasks, r.from, r.end);
+  const dl = deadlineStats(tasks.filter((x) => x.kind !== 'todo'), r.from, r.end);
   const profile = profiles.find((x) => x.id === PROFILE_ID) || null;
   const program = findProgram(profile);
   const liveSubjects = subjects.filter((s) => !s.archived);
@@ -154,7 +167,11 @@ export default function Dashboard() {
     return { key: s.id, label: s.name, value: avg(ms.map((m) => (m.score / m.outOf) * 100)), n: ms.length };
   }).filter((x) => x.value != null).sort((a, b) => b.value - a.value);
 
-  // ── Wellbeing ─────────────────────────────────────────────
+  // New module summaries
+  const tuiOv = has('tuition') ? tuitionOverview(tuitionBatches, tuitionClasses, tuitionPayments, r.end) : null;
+  const salSum = has('salat') ? salatSummary(salatLogs, r.from, r.end) : null;
+  const woSum = has('workout') ? workoutPeriodStats(workoutLogs, r.from, r.end) : null;
+
   const dayPattern = byWeekday(rows, dayField).map((x) => ({
     key: String(x.day), label: weekdayShort(x.day),
     value: x.value == null ? 0 : dayField === 'completion' ? Math.round(x.value * 100) : Math.round(x.value),
@@ -163,12 +180,19 @@ export default function Dashboard() {
     { label: t('7+ hours of sleep'), s: splitBy(rows, (x) => x.sleep != null && x.sleep >= 7, 'mood') },
     { label: t('An hour or more of focus'), s: splitBy(rows, (x) => x.focus >= 60, 'mood') },
     { label: t('Most trackers done'), s: splitBy(rows, (x) => x.completion != null && x.completion >= 0.75, 'mood') },
-    { label: t('Wrote in the journal'), s: splitBy(rows, (x) => x.journal, 'mood') },
-  ];
+    has('journal') && { label: t('Wrote in the journal'), s: splitBy(rows, (x) => x.journal, 'mood') },
+  ].filter(Boolean);
 
-  // ── Goals ─────────────────────────────────────────────────
   const goalRows = goals.filter((x) => !x.done).map((x) => ({ g: x, p: goalProgress(x, { entries, sessions, trackers }) }))
     .filter((x) => x.p.pct < 1).sort((a, b) => (a.g.endDate || '').localeCompare(b.g.endDate || ''));
+
+  const shortStreak = (sInfo) => {
+    if (!sInfo?.count) return '–';
+    if (sInfo.unit === 'weeks') return t('{n} w', { n: sInfo.count });
+    if (sInfo.unit === 'months') return t('{n} mo', { n: sInfo.count });
+    if (sInfo.unit === 'times') return `${n(sInfo.count)}×`;
+    return t('{n} d', { n: sInfo.count });
+  };
 
   return (
     <div className="page">
@@ -184,7 +208,6 @@ export default function Dashboard() {
         <section className="card"><Empty title={t('Your dashboard fills in as you go')}>{t('Log a few days of trackers, check-ins or focus sessions and you’ll see trends, patterns and comparisons here.')}</Empty></section>
       ) : (
         <div className="stack-lg">
-          {/* Broad: the period in four numbers */}
           <div className="grid cols-4">
             <Stat label={t('Focus time')} value={mins(c.focus)} delta={p ? round1(d(c.focus, p.focus) / 60) : null} deltaLabel={vs && `${t('h')} ${vs}`} />
             <Stat label={t('Trackers done')} value={c.completion == null ? '–' : n(Math.round(c.completion * 100))} unit={c.completion == null ? null : '%'}
@@ -218,7 +241,6 @@ export default function Dashboard() {
             </section>
           </div>
 
-          {/* Deep: trackers */}
           {tstats.length > 0 && (
             <Section title={t('Trackers')} meta={t('Done on scheduled days')}>
               <section className="card flush">
@@ -242,7 +264,7 @@ export default function Dashboard() {
                           <Bar pct={now.rate || 0} />
                         </span>
                         <span className="num hide-sm" style={{ color: ch > 0 ? 'var(--positive)' : ch < 0 ? 'var(--negative)' : 'var(--muted)' }}>{ch == null || ch === 0 ? '–' : `${ch > 0 ? '+' : '−'}${n(Math.abs(ch))}`}</span>
-                        <span className="num">{st ? t('{n} d', { n: st }) : '–'}</span>
+                        <span className="num">{shortStreak(st)}</span>
                         <span className="num hide-sm">{now.best ? t('{n} d', { n: now.best }) : '–'}</span>
                         <span className="num hide-sm muted">{tr.kind === 'rating' ? (now.average == null ? '–' : `${n(round1(now.average))} / ${n(5)}`) : `${n(round1(now.total))} ${unit}`}</span>
                       </Link>
@@ -253,41 +275,76 @@ export default function Dashboard() {
             </Section>
           )}
 
-          {/* Deep: study */}
-          <Section title={t('Study')}>
+          {(has('tuition') || has('salat') || has('workout')) && (
             <div className="grid cols-3">
-              <section className="card">
-                <div className="card-h"><h2>{t('Focus by subject')}</h2><span className="meta num">{mins(c.focus)}</span></div>
-                {bySubject.length ? <Rank rows={bySubject} format={mins} /> : <p className="small muted">{t('No focus sessions in this period')}</p>}
-                <Pair label={t('Days with focus')} value={`${n(c.focusDays)} / ${n(c.days)}`} />
-                <Pair label={t('Average on those days')} value={c.focusDays ? mins(Math.round(c.focus / c.focusDays)) : '–'} />
-              </section>
-              <section className="card">
-                <div className="card-h"><h2>{t('Deadlines')}</h2><Link to="/study" className="meta" style={{ textDecoration: 'none' }}>{t('Open')}</Link></div>
-                <div className="stat-value" style={{ marginBottom: 4 }}>{dl.finished ? `${n(Math.round((dl.onTime / dl.finished) * 100))}%` : '–'}</div>
-                <p className="xs muted" style={{ marginBottom: 12 }}>{t('finished on time')}</p>
-                <Pair label={t('Finished')} value={n(dl.finished)} />
-                <Pair label={t('Still open')} value={n(dl.open)} />
-                <Pair label={t('Overdue now')} value={<span style={{ color: dl.overdue ? 'var(--negative)' : undefined }}>{n(dl.overdue)}</span>} />
-              </section>
-              {syllabusRows.length ? (
+              {has('tuition') && tuiOv && (
                 <section className="card">
-                  <div className="card-h"><h2>{t('Syllabus covered')}</h2><span className="meta">{g ? `${t('CGPA')} ${n2(g.value)}` : ''}</span></div>
-                  <Rank rows={syllabusRows.slice(0, 6)} format={(v) => `${n(v)}%`} />
-                  {program?.totalCredits && <Pair label={t('Credits earned')} value={`${n(g?.earned || 0)} / ${n(program.totalCredits)}`} />}
-                  {markRows.length > 0 && <Pair label={t('Average mark')} value={`${n(Math.round(avg(markRows.map((x) => x.value))))}%`} />}
+                  <div className="card-h"><h2>{t('Tuition')}</h2><Link to="/tuition" className="meta" style={{ textDecoration: 'none' }}>{t('Open')}</Link></div>
+                  <div className="stat-value" style={{ marginBottom: 4 }}>{n(tuiOv.monthClasses)}</div>
+                  <p className="xs muted" style={{ marginBottom: 12 }}>{t('classes this month')}</p>
+                  <Pair label={t('Earned this month')} value={`৳${n(tuiOv.monthEarned)}`} />
+                  <Pair label={t('Pending due')} value={`৳${n(tuiOv.totalDue)}`} />
+                  <Pair label={t('Active tuitions')} value={n(tuiOv.activeBatches)} />
                 </section>
-              ) : (
+              )}
+              {has('salat') && salSum && (
                 <section className="card">
-                  <div className="card-h"><h2>{t('Marks')}</h2><span className="meta">{g ? `${t('CGPA')} ${n2(g.value)}` : ''}</span></div>
-                  {markRows.length ? <Rank rows={markRows} format={(v) => `${n(Math.round(v))}%`} /> : <p className="small muted">{t('No marks yet')}</p>}
-                  {g && <Pair label={t('Graded credits')} value={n(g.credits)} />}
+                  <div className="card-h"><h2>{t('Salat')}</h2><Link to="/salat" className="meta" style={{ textDecoration: 'none' }}>{t('Open')}</Link></div>
+                  <div className="stat-value" style={{ marginBottom: 4 }}>{n(Math.round(salSum.rate * 100))}%</div>
+                  <p className="xs muted" style={{ marginBottom: 12 }}>{t('{done} of {total} waqts', { done: salSum.totalDone, total: salSum.totalPossible })}</p>
+                  {WAQTS.map((w) => (
+                    <Pair key={w} label={waqtLabel(t, w, false)} value={`${n(Math.round(salSum.byWaqt[w].rate * 100))}%`} />
+                  ))}
+                </section>
+              )}
+              {has('workout') && woSum && (
+                <section className="card">
+                  <div className="card-h"><h2>{t('Workout')}</h2><Link to="/workout" className="meta" style={{ textDecoration: 'none' }}>{t('Open')}</Link></div>
+                  <div className="stat-value" style={{ marginBottom: 4 }}>{n(woSum.sessions)}</div>
+                  <p className="xs muted" style={{ marginBottom: 12 }}>{t('sessions in this period')}</p>
+                  <Pair label={t('Active time')} value={mins(woSum.totalMin)} />
+                  <Pair label={t('Sets completed')} value={n(woSum.totalSets)} />
+                  <Pair label={t('Volume lifted')} value={`${n(woSum.totalWeightKg)} kg`} />
                 </section>
               )}
             </div>
-          </Section>
+          )}
 
-          {/* Deep: patterns and wellbeing */}
+          {has('study') && (
+            <Section title={t('Study')}>
+              <div className="grid cols-3">
+                <section className="card">
+                  <div className="card-h"><h2>{t('Focus by subject')}</h2><span className="meta num">{mins(c.focus)}</span></div>
+                  {bySubject.length ? <Rank rows={bySubject} format={mins} /> : <p className="small muted">{t('No focus sessions in this period')}</p>}
+                  <Pair label={t('Days with focus')} value={`${n(c.focusDays)} / ${n(c.days)}`} />
+                  <Pair label={t('Average on those days')} value={c.focusDays ? mins(Math.round(c.focus / c.focusDays)) : '–'} />
+                </section>
+                <section className="card">
+                  <div className="card-h"><h2>{t('Deadlines')}</h2><Link to="/study" className="meta" style={{ textDecoration: 'none' }}>{t('Open')}</Link></div>
+                  <div className="stat-value" style={{ marginBottom: 4 }}>{dl.finished ? `${n(Math.round((dl.onTime / dl.finished) * 100))}%` : '–'}</div>
+                  <p className="xs muted" style={{ marginBottom: 12 }}>{t('finished on time')}</p>
+                  <Pair label={t('Finished')} value={n(dl.finished)} />
+                  <Pair label={t('Still open')} value={n(dl.open)} />
+                  <Pair label={t('Overdue now')} value={<span style={{ color: dl.overdue ? 'var(--negative)' : undefined }}>{n(dl.overdue)}</span>} />
+                </section>
+                {syllabusRows.length ? (
+                  <section className="card">
+                    <div className="card-h"><h2>{t('Syllabus covered')}</h2><span className="meta">{g ? `${t('CGPA')} ${n2(g.value)}` : ''}</span></div>
+                    <Rank rows={syllabusRows.slice(0, 6)} format={(v) => `${n(v)}%`} />
+                    {program?.totalCredits && <Pair label={t('Credits earned')} value={`${n(g?.earned || 0)} / ${n(program.totalCredits)}`} />}
+                    {markRows.length > 0 && <Pair label={t('Average mark')} value={`${n(Math.round(avg(markRows.map((x) => x.value))))}%`} />}
+                  </section>
+                ) : (
+                  <section className="card">
+                    <div className="card-h"><h2>{t('Marks')}</h2><span className="meta">{g ? `${t('CGPA')} ${n2(g.value)}` : ''}</span></div>
+                    {markRows.length ? <Rank rows={markRows} format={(v) => `${n(Math.round(v))}%`} /> : <p className="small muted">{t('No marks yet')}</p>}
+                    {g && <Pair label={t('Graded credits')} value={n(g.credits)} />}
+                  </section>
+                )}
+              </div>
+            </Section>
+          )}
+
           <Section title={t('Patterns')}>
             <div className="grid cols-2">
               <section className="card">
@@ -315,34 +372,39 @@ export default function Dashboard() {
             </div>
           </Section>
 
-          {/* Deep: goals and journal */}
-          <div className="grid split" style={{ columnGap: 32 }}>
-            <Section title={t('Goals')} meta={goalRows.length ? t('{n} in progress', { n: goalRows.length }) : null}>
-              <section className="card flush">
-                {!goalRows.length ? <p className="small muted" style={{ padding: 20 }}>{t('No goals in progress')}</p> : (
-                  <div className="list">
-                    {goalRows.slice(0, 6).map(({ g: goal, p: gp }) => (
-                      <Link key={goal.id} to="/goals" className="li clickable" style={{ textDecoration: 'none', display: 'block', paddingTop: 14, paddingBottom: 14 }}>
-                        <div className="row between" style={{ marginBottom: 8 }}>
-                          <span className="li-title">{goal.title}</span>
-                          <span className="xs muted num">{n(Math.round(gp.pct * 100))}%{goal.endDate ? ` · ${date(goal.endDate)}` : ''}</span>
-                        </div>
-                        <Bar pct={gp.pct} />
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </Section>
-            <Section title={t('Journal')}>
-              <section className="card">
-                <div className="stat-value">{n(c.journalDays)}<small>{t('days written')}</small></div>
-                <Pair label={t('Entries in this period')} value={n(journal.filter((j) => inRange(j.date)).length)} />
-                <Pair label={t('Good things noted')} value={n(journal.filter((j) => inRange(j.date)).reduce((a, j) => a + (j.good || []).filter(Boolean).length, 0))} />
-                <Pair label={t('Check-ins')} value={n(rows.filter((x) => x.mood != null || x.sleep != null).length)} />
-              </section>
-            </Section>
-          </div>
+          {(has('goals') || has('journal')) && (
+            <div className="grid split" style={{ columnGap: 32 }}>
+              {has('goals') && (
+                <Section title={t('Goals')} meta={goalRows.length ? t('{n} in progress', { n: goalRows.length }) : null}>
+                  <section className="card flush">
+                    {!goalRows.length ? <p className="small muted" style={{ padding: 20 }}>{t('No goals in progress')}</p> : (
+                      <div className="list">
+                        {goalRows.slice(0, 6).map(({ g: goal, p: gp }) => (
+                          <Link key={goal.id} to="/goals" className="li clickable" style={{ textDecoration: 'none', display: 'block', paddingTop: 14, paddingBottom: 14 }}>
+                            <div className="row between" style={{ marginBottom: 8 }}>
+                              <span className="li-title">{goal.title}</span>
+                              <span className="xs muted num">{n(Math.round(gp.pct * 100))}%{goal.endDate ? ` · ${date(goal.endDate)}` : ''}</span>
+                            </div>
+                            <Bar pct={gp.pct} />
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </Section>
+              )}
+              {has('journal') && (
+                <Section title={t('Journal')}>
+                  <section className="card">
+                    <div className="stat-value">{n(c.journalDays)}<small>{t('days written')}</small></div>
+                    <Pair label={t('Entries in this period')} value={n(journal.filter((j) => inRange(j.date)).length)} />
+                    <Pair label={t('Good things noted')} value={n(journal.filter((j) => inRange(j.date)).reduce((a, j) => a + (j.good || []).filter(Boolean).length, 0))} />
+                    <Pair label={t('Check-ins')} value={n(rows.filter((x) => x.mood != null || x.sleep != null).length)} />
+                  </section>
+                </Section>
+              )}
+            </div>
+          )}
 
           <Section title={t('Your record')} meta={t('Each square is a day')}>
             <section className="card"><Ledger scores={data.ledger} /></section>
@@ -352,4 +414,3 @@ export default function Dashboard() {
     </div>
   );
 }
-

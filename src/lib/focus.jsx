@@ -2,14 +2,15 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { save, all, db } from './db.js';
 import { entryId } from './stats.js';
 import { today } from './dates.js';
+import {
+  getFocusLockConfig, subscribeFocusLock, engageFocusLock, releaseFocusLock, updateTrayStatus,
+} from './focusLock.js';
 
 // The focus timer lives above the router so it keeps running while you move
-// around the app, and survives a reload.
+// around the app, survives a reload, and drives native Focus Lock + desktop tray.
 
 const Ctx = createContext(null);
 const KEY = 'eb.focus';
-// Several windows (the app, the mini window, a pop-out) share one timer.
-// Whichever notices the end first claims it, so a session is logged once.
 const CLAIM = 'eb.focus.claim';
 
 const initial = { phase: 'focus', running: false, focusMin: 25, breakMin: 5, remaining: 25 * 60, endsAt: null, subjectId: '', label: '', elapsedFocus: 0 };
@@ -52,13 +53,14 @@ function chime() {
 
 export function FocusProvider({ children }) {
   const [s, setS] = useState(load);
+  const [lockCfg, setLockCfg] = useState(getFocusLockConfig);
   const [, tick] = useState(0);
   const sRef = useRef(s);
   sRef.current = s;
 
+  useEffect(() => subscribeFocusLock(setLockCfg), []);
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ } }, [s]);
 
-  // Another window changed the timer: follow it.
   useEffect(() => {
     const onStorage = (e) => {
       if (e.key !== KEY || !e.newValue) return;
@@ -68,12 +70,21 @@ export function FocusProvider({ children }) {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
+  // Engage or release native Focus Lock whenever running focus state or lock config changes.
+  const lockActive = s.running && s.phase === 'focus' && !!lockCfg.enabled;
+  useEffect(() => {
+    if (lockActive && s.endsAt) {
+      engageFocusLock({ endsAt: s.endsAt, label: s.label, config: lockCfg });
+    } else {
+      releaseFocusLock();
+    }
+  }, [lockActive, s.endsAt, s.label, lockCfg]);
+
   const logSession = useCallback(async (minutes, st) => {
     if (minutes < 1) return;
     const m = Math.round(minutes);
     const day = today();
     await save('sessions', { date: day, minutes: m, subjectId: st.subjectId || null, label: st.label || '' });
-    // Trackers that fill from the focus timer (like Study) get the minutes too.
     const linked = (await all('trackers')).filter((x) => x.fromFocus && x.kind === 'duration' && !x.archived);
     for (const tr of linked) {
       const id = entryId(tr.id, day);
@@ -85,7 +96,6 @@ export function FocusProvider({ children }) {
 
   const complete = useCallback(async ({ skipped = false } = {}) => {
     const st = sRef.current;
-    // Timed out in several windows at once: only one logs it, the others wait for its update.
     if (!skipped && st.endsAt && !claimEnd(st.endsAt)) return;
     if (!skipped) {
       chime();
@@ -93,6 +103,7 @@ export function FocusProvider({ children }) {
     }
     if (st.phase === 'focus') {
       await logSession(st.focusMin, st);
+      releaseFocusLock();
       setS({ ...st, phase: 'break', running: true, remaining: st.breakMin * 60, endsAt: Date.now() + st.breakMin * 60000 });
     } else {
       setS({ ...st, phase: 'focus', running: false, remaining: st.focusMin * 60, endsAt: null });
@@ -110,23 +121,33 @@ export function FocusProvider({ children }) {
 
   const remaining = s.running ? Math.max(0, Math.round((s.endsAt - Date.now()) / 1000)) : s.remaining;
 
+  // Keep document title & desktop tray tooltip in sync (throttled to minute/phase updates on tray)
+  const lastTray = useRef('');
   useEffect(() => {
-    if (!s.running) { document.title = 'eBondhu'; return; }
+    if (!s.running) {
+      document.title = 'eBondhu';
+      if (lastTray.current !== 'eBondhu') { lastTray.current = 'eBondhu'; updateTrayStatus('eBondhu'); }
+      return;
+    }
     const m = Math.floor(remaining / 60), sec = String(remaining % 60).padStart(2, '0');
     document.title = `${m}:${sec} · eBondhu`;
-  }, [remaining, s.running]);
+    const trayText = `eBondhu · ${m}m ${s.phase === 'focus' ? 'Focus' : 'Break'}`;
+    if (lastTray.current !== trayText) { lastTray.current = trayText; updateTrayStatus(trayText); }
+  }, [remaining, s.running, s.phase]);
 
   const api = {
     ...s,
     remaining,
     total: (s.phase === 'focus' ? s.focusMin : s.breakMin) * 60,
+    lockCfg,
+    lockActive,
+    strictActive: lockActive && !!lockCfg.strict,
     start: () => {
       try { if (typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission(); } catch { /* ignore */ }
       setS((x) => ({ ...x, running: true, endsAt: Date.now() + x.remaining * 1000 }));
     },
     pause: () => setS((x) => ({ ...x, running: false, remaining: Math.max(0, Math.round((x.endsAt - Date.now()) / 1000)), endsAt: null })),
     reset: () => setS((x) => ({ ...x, running: false, phase: 'focus', remaining: x.focusMin * 60, endsAt: null })),
-    /** Stop early and keep the minutes already done. */
     finishEarly: async () => {
       const st = sRef.current;
       if (st.phase === 'focus') {
@@ -136,7 +157,6 @@ export function FocusProvider({ children }) {
       setS((x) => ({ ...x, running: false, phase: 'focus', remaining: x.focusMin * 60, endsAt: null }));
     },
     skip: () => complete({ skipped: true }),
-    /** Start focusing on something specific (a to-do), from anywhere. */
     focusOn: (label) => {
       try { if (typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission(); } catch { /* ignore */ }
       setS((x) => (x.running && x.phase === 'focus'

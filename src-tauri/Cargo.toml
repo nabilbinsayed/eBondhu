@@ -26,6 +26,7 @@ iroh-mdns-address-lookup = "0.6"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri = { version = "2", features = ["tray-icon"] }
+sysinfo = { version = "0.33", default-features = false, features = ["system"] }
 
 [profile.release]
 codegen-units = 1

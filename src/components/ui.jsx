@@ -113,8 +113,8 @@ export function Stepper({ value, onChange, step = 1, min = 0, label }) {
   );
 }
 
-export function Switch({ on, onChange, label }) {
-  return <button type="button" role="switch" aria-checked={!!on} aria-label={label} className={`switch${on ? ' on' : ''}`} onClick={() => onChange(!on)} />;
+export function Switch({ on, onChange, label, disabled }) {
+  return <button type="button" role="switch" aria-checked={!!on} aria-label={label} disabled={disabled} className={`switch${on ? ' on' : ''}`} onClick={() => !disabled && onChange(!on)} />;
 }
 
 export function Empty({ title, children, action, mood = 'content' }) {

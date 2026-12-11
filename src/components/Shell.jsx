@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  CalendarCheck, ListChecks, GraduationCap, Target, NotebookPen, LayoutDashboard,
-  Timer, Settings, Menu as MenuIcon,
+  CalendarCheck, ListChecks, LayoutDashboard, Timer, Settings, Menu as MenuIcon, Lock,
 } from 'lucide-react';
 import { usePrefs } from '../lib/prefs.jsx';
 import { useFocus } from '../lib/focus.jsx';
 import { subscribe } from '../lib/sync.js';
+import { useEnabledModules } from '../modules/registry.jsx';
 import { Sheet } from './ui.jsx';
 import { QuickDock } from './quick.jsx';
 
 export function Mark({ size = 24 }) {
-  // Bondhu's head: the small-size version of the mascot (same as favicon.svg)
   return (
     <svg className="brand-mark" width={size} height={size} viewBox="5 4 146 146" fill="none" aria-hidden>
       <circle cx="38" cy="54" r="20" fill="#5fae98" stroke="#2f6f5f" strokeWidth="5" />
@@ -41,15 +40,15 @@ const ICON = { size: 18, strokeWidth: 1.5 };
 
 function useNav() {
   const { t } = usePrefs();
-  return [
+  const { enabledDefs } = useEnabledModules();
+  const core = [
     { to: '/', label: t('Today'), icon: CalendarCheck, end: true },
     { to: '/dashboard', label: t('Dashboard'), icon: LayoutDashboard },
     { to: '/track', label: t('Trackers'), icon: ListChecks },
-    { to: '/study', label: t('Study'), icon: GraduationCap },
-    { to: '/goals', label: t('Goals'), icon: Target },
-    { to: '/journal', label: t('Journal'), icon: NotebookPen },
-    { to: '/tools', label: t('Tools'), icon: Timer },
   ];
+  const mods = enabledDefs.map((m) => ({ to: m.to, label: t(m.name), icon: m.icon }));
+  const tools = { to: '/tools', label: t('Tools'), icon: Timer };
+  return { core, mods, tools, all: [...core, ...mods, tools] };
 }
 
 function SyncChip() {
@@ -82,21 +81,27 @@ function FocusChip() {
   const m = Math.floor(f.remaining / 60), s = String(f.remaining % 60).padStart(2, '0');
   return (
     <NavLink to="/tools/focus" className="sync-chip" style={{ textDecoration: 'none' }}>
-      <Timer size={14} strokeWidth={1.5} />
+      {f.lockActive ? <Lock size={14} strokeWidth={1.5} /> : <Timer size={14} strokeWidth={1.5} />}
       <span className="num">{m}:{s}</span> {f.phase === 'focus' ? t('Focus') : t('Break')}
     </NavLink>
   );
 }
 
 export function Shell() {
-  const nav = useNav();
+  const { core, mods, tools, all } = useNav();
   const { t } = usePrefs();
   const [more, setMore] = useState(false);
   const loc = useLocation();
   useEffect(() => { setMore(false); window.scrollTo(0, 0); }, [loc.pathname]);
 
-  const tabs = [nav[0], nav[1], nav[2], nav[3]];
-  const rest = [nav[4], nav[5], nav[6], { to: '/settings', label: t('Settings'), icon: Settings }];
+  // Mobile tab bar: 4 fixed slots + More. Shows core + 1st module (or Tools when bare-bones).
+  const fourth = mods[0] || tools;
+  const tabs = [core[0], core[2], core[1], fourth];
+  const tabTos = new Set(tabs.map((x) => x.to));
+  const rest = [
+    ...all.filter((x) => !tabTos.has(x.to)),
+    { to: '/settings', label: t('Settings'), icon: Settings },
+  ];
   const restActive = rest.some((r) => loc.pathname.startsWith(r.to));
 
   return (
@@ -104,9 +109,23 @@ export function Shell() {
       <aside className="side">
         <NavLink to="/" className="brand"><Mark /><span className="brand-name">eBondhu</span></NavLink>
         <nav className="nav">
-          {nav.map(({ to, label, icon: I, end }) => (
+          {core.map(({ to, label, icon: I, end }) => (
             <NavLink key={to} to={to} end={end}><I {...ICON} />{label}</NavLink>
           ))}
+        </nav>
+        {mods.length > 0 && (
+          <>
+            <div className="nav-label">{t('Modules')}</div>
+            <nav className="nav">
+              {mods.map(({ to, label, icon: I }) => (
+                <NavLink key={to} to={to}><I {...ICON} />{label}</NavLink>
+              ))}
+            </nav>
+          </>
+        )}
+        <div className="nav-label">{t('Focus & calm')}</div>
+        <nav className="nav">
+          <NavLink to={tools.to}><tools.icon {...ICON} />{tools.label}</NavLink>
         </nav>
         <div className="side-foot">
           <FocusChip />

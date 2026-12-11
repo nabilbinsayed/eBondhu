@@ -4,6 +4,8 @@
 import { all } from './db.js';
 import { today, diffDays } from './dates.js';
 import { bn } from './bn.js';
+import { resolveEnabledModules, isModuleEnabled } from './modules.js';
+import { PROFILE_ID } from './program.js';
 
 const LS = 'eb.reminders';
 
@@ -154,20 +156,24 @@ export async function checkReminders(now = new Date()) {
   }
 
   if (cfg.deadlinesEnabled && cfg.lastDeadlinesDay !== todayKey && isPastTime(now, cfg.deadlinesTime)) {
-    const tasks = await all('tasks');
-    const summary = shouldRemindDeadlines({ config: cfg, now, todayKey, tasks });
-    if (summary) {
-      const parts = [];
-      if (summary.overdue) parts.push(translate('{n} overdue', { n: summary.overdue }));
-      if (summary.dueToday) parts.push(translate('{n} due today', { n: summary.dueToday }));
-      if (summary.dueTomorrow) parts.push(translate('{n} due tomorrow', { n: summary.dueTomorrow }));
-      if (sendNotification(
-        translate('eBondhu · Upcoming deadlines'),
-        parts.join(' · '),
-        `eb-deadlines-${todayKey}`,
-      )) {
-        updateRemindersConfig({ lastDeadlinesDay: todayKey });
-        sent += 1;
+    const profiles = await all('profile');
+    const mods = resolveEnabledModules(profiles.find((p) => p.id === PROFILE_ID));
+    if (isModuleEnabled(mods, 'study')) {
+      const tasks = await all('tasks');
+      const summary = shouldRemindDeadlines({ config: cfg, now, todayKey, tasks });
+      if (summary) {
+        const parts = [];
+        if (summary.overdue) parts.push(translate('{n} overdue', { n: summary.overdue }));
+        if (summary.dueToday) parts.push(translate('{n} due today', { n: summary.dueToday }));
+        if (summary.dueTomorrow) parts.push(translate('{n} due tomorrow', { n: summary.dueTomorrow }));
+        if (sendNotification(
+          translate('eBondhu · Upcoming deadlines'),
+          parts.join(' · '),
+          `eb-deadlines-${todayKey}`,
+        )) {
+          updateRemindersConfig({ lastDeadlinesDay: todayKey });
+          sent += 1;
+        }
       }
     }
   }

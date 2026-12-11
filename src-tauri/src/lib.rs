@@ -15,6 +15,8 @@
 //! group key, so this layer never sees plaintext and never needs to know who
 //! is "allowed": a bundle that doesn't decrypt is simply ignored.
 
+mod focus_lock;
+
 use std::{
     collections::{HashMap, HashSet},
     io::Write,
@@ -478,6 +480,71 @@ fn show_main_window(app: &tauri::AppHandle) {
     }
 }
 
+#[tauri::command]
+fn update_tray_status(app: tauri::AppHandle, text: String) -> Result<(), String> {
+    #[cfg(desktop)]
+    {
+        if let Some(tray) = app.tray_by_id("main-tray") {
+            let _ = tray.set_tooltip(Some(text));
+        }
+        Ok(())
+    }
+    #[cfg(mobile)]
+    {
+        let _ = (app, text);
+        Ok(())
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn autostart_file() -> Option<PathBuf> {
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
+    Some(base.join("autostart").join("ebondhu.desktop"))
+}
+
+#[tauri::command]
+fn get_autostart() -> Result<bool, String> {
+    #[cfg(target_os = "linux")]
+    {
+        Ok(autostart_file().map(|p| p.exists()).unwrap_or(false))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        Ok(false)
+    }
+}
+
+#[tauri::command]
+fn set_autostart(enabled: bool) -> Result<bool, String> {
+    #[cfg(target_os = "linux")]
+    {
+        let Some(path) = autostart_file() else {
+            return Err("could not locate autostart directory".into());
+        };
+        if !enabled {
+            let _ = std::fs::remove_file(&path);
+            return Ok(false);
+        }
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(err)?;
+        }
+        let exe = std::env::current_exe().map_err(err)?;
+        let content = format!(
+            "[Desktop Entry]\nType=Application\nName=eBondhu\nExec=\"{}\" --minimized\nX-GNOME-Autostart-enabled=true\n",
+            exe.to_string_lossy()
+        );
+        std::fs::write(&path, content).map_err(err)?;
+        Ok(true)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = enabled;
+        Ok(false)
+    }
+}
+
 #[cfg(desktop)]
 fn setup_tray(app: &tauri::AppHandle) -> Result<(), String> {
     use tauri::{
@@ -533,18 +600,27 @@ fn setup_tray(app: &tauri::AppHandle) -> Result<(), String> {
 }
 
 pub fn run() {
+    let focus_state = focus_lock::FocusLockState::default();
+    let bg_focus_state = focus_state.clone();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .manage(P2p::default())
         .manage(AllowedDirs::default())
-        .setup(|app| {
+        .manage(focus_state)
+        .setup(move |app| {
             #[cfg(desktop)]
             {
                 let _ = setup_tray(app.handle());
+                focus_lock::start_background(app.handle().clone(), bg_focus_state);
+                if std::env::args().any(|a| a == "--minimized") {
+                    if let Some(w) = app.get_webview_window("main") {
+                        let _ = w.hide();
+                    }
+                }
             }
             #[cfg(mobile)]
-            let _ = app;
+            let _ = (app, bg_focus_state);
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -575,6 +651,13 @@ pub fn run() {
             delete_file,
             http_request,
             open_mini,
+            update_tray_status,
+            get_autostart,
+            set_autostart,
+            focus_lock::focus_lock_start,
+            focus_lock::focus_lock_stop,
+            focus_lock::focus_lock_status,
+            focus_lock::focus_lock_list_apps,
         ])
         .run(tauri::generate_context!())
         .expect("error while running eBondhu");

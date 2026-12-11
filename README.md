@@ -1,20 +1,24 @@
 # eBondhu
 
-A free, private ledger for your study and your days. Bangla first, English too.
+A free, private, modular progress tracker. Bangla first, English too.
 
-Track the things you want to do regularly, keep your deadlines and marks in
-one place, and see your progress week by week. Everything lives on your own
-devices. There is no account and no server.
+Start bare-bones with flexible trackers, focus sessions, and a daily ledger,
+then turn on only the built-in modules you actually use—tuition, salat,
+workouts, study, goals, or journal. Everything lives on your own devices.
+There is no account and no server.
 
 ## What it does
 
-- **Today**: a 10-second check-in (mood, energy, sleep), your trackers for the day, deadlines coming up
-- **Trackers**: anything you define (yes/no, number, count, minutes, 1–5 rating) with targets, schedules and streaks
-- **Study**: subjects, deadlines, marks and a credit-weighted GPA
-- **Goals**: fed by hand, by a tracker, or by focus time on a subject
-- **Journal**: private entries with three good things
-- **Progress**: week and month views compared with the same days of the previous period, plus a year-long ledger
-- **Tools**: focus timer, breathing, generated soundscapes, short guided meditations
+- **Today**: your pinned trackers, quick to-dos and checklists, optional 10-second check-in, and cards for whichever modules you enabled
+- **Trackers**: daily, specific weekdays, every N days (fixed or rolling), X times/week, or X times/month—with targets and honest streaks
+- **Focus & Lock**: focus timer with breathing, soundscapes, meditation, plus native Focus Lock on Android (YPT-style app blocking) and desktop (app watcher + companion browser extension)
+- **Progress**: week, month, and year views with period comparisons and a year-long ledger
+- **Built-in Modules (opt-in)**:
+  - **Tuition**: students/batches, class cycles (e.g. 12 classes), 1-tap class log, fee due status and monthly earnings
+  - **Salat**: 5 daily waqts (prayed / Jama'at / Qaza) with offline Bangladesh district prayer times
+  - **Workout**: splits/routines, sets × reps × weight, inline rest timer, progressive overload and PRs
+  - **Study**: courses, syllabus checklists, deadlines, marks and GPA
+  - **Goals & Journal**: long-term targets and private daily entries
 - **Help**: Kaan Pete Roi (09612-119911, 3 pm to 3 am daily) in Journal and Settings
 
 ## Your data

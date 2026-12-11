@@ -2,7 +2,7 @@
 // easy to test and cheap enough to run on every render of a year of data.
 
 import { addDays, daysInRange, diffDays, periodRange, startOfWeek, startOfMonth, today, toKey, weekday } from './dates.js';
-import { entryMap, entryId, isDone, isDue, avg, sumBy } from './stats.js';
+import { entryMap, entryId, isDone, isDue, isQuotaSchedule, normalizeSchedule, avg, sumBy } from './stats.js';
 
 export const RANGES = ['week', 'month', 'quarter', 'year', 'all'];
 
@@ -49,7 +49,7 @@ export function daySeries(from, to, { trackers, entries, checkins, sessions, jou
   const live = trackers.filter((t) => !t.archived);
   return daysInRange(from, to).map((key) => {
     const born = (t) => !t.createdAt || toKey(new Date(t.createdAt)) <= key || emap.has(entryId(t.id, key));
-    const due = live.filter((t) => isDue(t, key) && born(t));
+    const due = live.filter((t) => isDue(t, key, emap) && born(t));
     const done = due.filter((t) => isDone(t, emap.get(entryId(t.id, key)))).length;
     const c = ci.get(key);
     const focus = focusBy.get(key) || 0;
@@ -129,9 +129,26 @@ export function splitBy(rows, test, field, minDays = 3) {
 export function trackerStats(tracker, emap, from, to) {
   const days = daysInRange(from, to).filter((k) => k <= today());
   const born = tracker.createdAt ? toKey(new Date(tracker.createdAt)) : '0000-00-00';
-  const due = days.filter((k) => isDue(tracker, k) && (k >= born || emap.has(entryId(tracker.id, k))));
-  const doneDays = due.filter((k) => isDone(tracker, emap.get(entryId(tracker.id, k))));
+  const sched = normalizeSchedule(tracker);
   const values = days.map((k) => emap.get(entryId(tracker.id, k))).filter((v) => v != null).map(Number);
+
+  if (isQuotaSchedule(tracker)) {
+    const activeDays = days.filter((k) => k >= born || emap.has(entryId(tracker.id, k)));
+    const doneDays = activeDays.filter((k) => isDone(tracker, emap.get(entryId(tracker.id, k))));
+    const periodLen = sched.type === 'weekly' ? 7 : 30;
+    const expected = activeDays.length ? Math.max(1, Math.round((activeDays.length / periodLen) * sched.times)) : 0;
+    return {
+      rate: expected ? Math.min(1, doneDays.length / expected) : null,
+      doneDays: doneDays.length,
+      dueDays: expected,
+      total: tracker.kind === 'check' ? doneDays.length : values.reduce((a, b) => a + b, 0),
+      average: values.length ? values.reduce((a, b) => a + b, 0) / values.length : null,
+      best: doneDays.length,
+    };
+  }
+
+  const due = days.filter((k) => isDue(tracker, k, emap) && (k >= born || emap.has(entryId(tracker.id, k))));
+  const doneDays = due.filter((k) => isDone(tracker, emap.get(entryId(tracker.id, k))));
   let best = 0, cur = 0;
   for (const k of due) { if (isDone(tracker, emap.get(entryId(tracker.id, k)))) { cur++; best = Math.max(best, cur); } else cur = 0; }
   return {

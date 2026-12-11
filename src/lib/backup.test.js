@@ -69,3 +69,30 @@ test('makeExport builds a zip with README, data.json, CSV tables, and Markdown j
   assert.match(md, /## Three good things/);
   assert.match(md, /- Solved 3 problems/);
 });
+
+test('new module collections round-trip through backup and CSV export', async () => {
+  await wipeAll();
+  await save('tuition_batches', { id: 'b1', name: 'Rafi', fee: 6000, billingMode: 'classes', classesPerCycle: 12 });
+  await save('tuition_classes', { id: 'tc1', batchId: 'b1', date: '2026-12-11', status: 'done' });
+  await save('tuition_payments', { id: 'tp1', batchId: 'b1', date: '2026-12-11', cycle: 1, amount: 6000 });
+  await save('salat_logs', { id: '2026-12-11', date: '2026-12-11', waqts: { fajr: 'prayed', dhuhr: 'jamaat' } });
+  await save('workout_routines', { id: 'wr1', name: 'Push Day', exercises: [] });
+  await save('workout_logs', { id: 'wl1', routineId: 'wr1', date: '2026-12-11', durationMin: 40, exercises: [] });
+
+  const { bytes } = await makeBackup();
+  const { bytes: zipBytes } = await makeExport();
+  const files = unzipSync(zipBytes);
+  assert.ok(files['csv/tuition_batches.csv']);
+  assert.ok(files['csv/tuition_classes.csv']);
+  assert.ok(files['csv/tuition_payments.csv']);
+  assert.ok(files['csv/salat_logs.csv']);
+  assert.ok(files['csv/workout_routines.csv']);
+  assert.ok(files['csv/workout_logs.csv']);
+
+  await wipeAll();
+  const changed = await restoreBackup(bytes);
+  assert.equal(changed, 6);
+  assert.equal((await all('tuition_batches'))[0].name, 'Rafi');
+  assert.equal((await all('salat_logs'))[0].waqts.dhuhr, 'jamaat');
+  assert.equal((await all('workout_logs'))[0].durationMin, 40);
+});

@@ -27,6 +27,16 @@ db.version(3).stores({
   lists: 'id, updatedAt',
 });
 
+// v4: first-party modules (tuition, salat, workout)
+db.version(4).stores({
+  tuition_batches: 'id, updatedAt',
+  tuition_classes: 'id, batchId, date, updatedAt',
+  tuition_payments: 'id, batchId, date, updatedAt',
+  salat_logs: 'id, date, updatedAt',
+  workout_routines: 'id, updatedAt',
+  workout_logs: 'id, routineId, date, updatedAt',
+});
+
 // ── Device identity ─────────────────────────────────────────────
 
 const uuid = () =>
@@ -105,7 +115,12 @@ export async function remove(table, id) {
     deleted: 1,
     deviceId: deviceId(),
     // keep keys used by indexes so queries stay cheap
-    date: prev.date, trackerId: prev.trackerId, subjectId: prev.subjectId, due: prev.due,
+    date: prev.date,
+    trackerId: prev.trackerId,
+    subjectId: prev.subjectId,
+    due: prev.due,
+    batchId: prev.batchId,
+    routineId: prev.routineId,
   });
   emitChange();
 }
