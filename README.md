@@ -1,106 +1,213 @@
-# eBondhu
+<p align="center">
+  <img src="site/img/bondhu-wave.webp" alt="Bondhu, the eBondhu mascot" width="128" />
+</p>
 
-A free, private, modular progress tracker. Bangla first, English too.
+<h1 align="center">eBondhu</h1>
 
-Start bare-bones with flexible trackers, focus sessions, and a daily ledger,
-then turn on only the built-in modules you actually use—tuition, salat,
-workouts, study, goals, or journal. Everything lives on your own devices.
-There is no account and no server.
+<p align="center">
+  A quiet, offline-first, modular progress tracker. Bangla first, English too.<br/>
+  নিজের মতো করে প্রতিদিনের হিসাব রাখার ফ্রি, অফলাইন-ফার্স্ট ও মডিউলার অ্যাপ।
+</p>
 
-## What it does
+<p align="center">
+  <a href="#english">English</a> ·
+  <a href="#বাংলা">বাংলা</a> ·
+  <a href="https://ebondhu.pages.dev">Website</a> ·
+  <a href="https://ebondhu.pages.dev/app/">Open Web App</a> ·
+  <a href="https://github.com/nabilbinsayed/eBondhu/releases/latest">Download</a>
+</p>
 
-- **Today**: your pinned trackers, quick to-dos and checklists, optional 10-second check-in, and cards for whichever modules you enabled
-- **Trackers**: daily, specific weekdays, every N days (fixed or rolling), X times/week, or X times/month—with targets and honest streaks
-- **Focus & Lock**: focus timer with breathing, soundscapes, meditation, plus native Focus Lock on Android (YPT-style app blocking) and desktop (app watcher + companion browser extension)
-- **Progress**: week, month, and year views with period comparisons and a year-long ledger
-- **Built-in Modules (opt-in)**:
-  - **Tuition**: students/batches, class cycles (e.g. 12 classes), 1-tap class log, fee due status and monthly earnings
-  - **Salat**: 5 daily waqts (prayed / Jama'at / Qaza) with offline Bangladesh district prayer times
-  - **Workout**: splits/routines, sets × reps × weight, inline rest timer, progressive overload and PRs
-  - **Study**: courses, syllabus checklists, deadlines, marks and GPA
-  - **Goals & Journal**: long-term targets and private daily entries
-- **Help**: Kaan Pete Roi (09612-119911, 3 pm to 3 am daily) in Journal and Settings
+---
 
-## Your data
+<a id="english"></a>
 
-- Stored in the app's local database (IndexedDB) on each device
-- **Sync between your own devices**, paired once with a QR code or pairing code
-  - Directly device to device in the desktop and Android app, over the same Wi-Fi or the internet ([iroh](https://iroh.computer))
-  - Through any WebDAV storage (Nextcloud and others) or a folder you choose
-  - Or by carrying a sync file by hand
-  - Everything that leaves a device is encrypted with a key only your devices have
-- **Backups**: one-file backup with an optional passphrase, daily automatic backups in the desktop app
-- **Export**: a zip of JSON, CSV and Markdown, readable without eBondhu
+## English
 
-How it all fits together: [plans/100-local-first-rebuild.md](plans/100-local-first-rebuild.md)
+**eBondhu** is free, open-source software designed to stay out of your way while you work and keep an honest record of your days. Everything lives in your device's local database. There is no account, no cloud server, no ads, and no tracking.
 
-## Run it
+Start bare-bones with flexible trackers, a focus timer, and your daily ledger. Turn on only the built-in modules that match your routine—anything switched off stays completely out of sight without deleting your history.
+
+### Core (Always Included)
+
+- **Today**: Pinned trackers, quick to-dos, reusable checklists (daily or one-off), an optional 10-second check-in (mood, energy, sleep), and compact cards for whichever modules you turned on.
+- **Flexible Trackers**: Yes/no, numbers, counts, minutes, or 1–5 ratings. Schedules match real life: **daily**, **specific weekdays**, **every N days** (fixed or rolling from last done), **X times per week** (any days, weekly streaks without penalizing off-days), or **X times per month**.
+- **Focus Timer & Focus Lock**:
+  - Customizable focus/break timer that can feed minutes straight into duration trackers, plus breathing exercises, generated soundscapes, and short guided meditations.
+  - **Android Focus Lock (YPT-style)**: Block selected apps or allow *only* whitelisted apps (calculator, dictionary, PDF reader, phone) during focus sessions, backed by a foreground watchdog and a calm full-screen lock screen.
+  - **Desktop Focus Lock (zero-root)**: Watches and warns/closes blocked desktop apps during focus sessions (with a hardcoded OS-process safety list), and pairs with the local [Focus Guard browser extension](extensions/focus-guard/README.md) (`127.0.0.1:47831`) to block distracting websites on Chrome, Brave, Edge, and Firefox without touching `/etc/hosts` or needing admin rights.
+  - **Strict Mode**: Optional early-unlock friction (type a short phrase or wait 30 seconds) before stopping a focus session early.
+- **Dashboard & Year-Long Ledger**: Week, month, 90-day, year, and all-time comparisons against the matching days of the previous period, weekday patterns, mood correlations, and a 53-week activity grid.
+- **Quiet Desktop Presence**: System tray icon with live focus countdown, optional start-minimized-in-tray, and a floating always-on-top **Mini window** (`Alt+Q` inside the app) for ticking Today's trackers, to-dos, checklists, Salat waqts, or Tuition classes in seconds.
+
+### Built-in Modules (Opt-in)
+
+Toggle any module on or off anytime in **Settings → Modules**. Turning one off hides it from navigation, Today, and Dashboard while keeping all saved data intact.
+
+| Module | What it does |
+| --- | --- |
+| **Tuition** | Track students and batches, 12-class (or custom) billing cycles or calendar months, 1-tap class logging on Today, partial/full fee payments in ৳, pending dues, and monthly earnings. |
+| **Salat** | Log five daily waqts (Fajr, Dhuhr/Jumu'ah, Asr, Maghrib, Isha) as Prayed, Jama'at, or Qaza. Includes offline Bangladesh district prayer times (Karachi/Hanafi & Shafi) calculated locally with zero GPS or network calls. |
+| **Workout** | Build routines/splits or start from presets, log sets × reps × weight with previous-session hints, auto-starting inline rest timer, workout history, and personal records. |
+| **Study** | Courses, syllabus checklists, deadlines, marks, and credit-weighted GPA/CGPA (with optional degree templates and calendar imports from Google, Outlook, or Apple Calendar). |
+| **Goals** | Longer-term targets updated manually, from a tracker, or from focus minutes. |
+| **Journal** | Private daily notes alongside three good things, exportable as Markdown. |
+
+### Your Data, Privacy & Sync
+
+- **Local-first**: Stored in IndexedDB (Dexie) on each device.
+- **End-to-end encrypted sync**: Pair your devices once with a QR code or pairing code (supports camera QR scan, image scan, or paste, plus sync key rotation if a device is lost).
+  - **Direct device-to-device** in the desktop and Android apps via [iroh](https://iroh.computer) (same Wi-Fi over mDNS, or across the internet with hole punching and encrypted relay fallback).
+  - **WebDAV** (Nextcloud, ownCloud, Koofr, etc.) or a **local sync folder** (desktop).
+  - **Manual sync file** (`.ebn`) carried by hand.
+  - Every bundle is gzip-compressed and encrypted with AES-GCM using a key only your devices hold.
+- **Backups & open export**: Single-file backup (plain JSON or passphrase-encrypted `.ebp`), automatic daily backups on desktop (keeps the last 10), and a one-click `.zip` export containing JSON, CSV tables for every collection, and Markdown journal files—readable without eBondhu.
+- **Support**: Kaan Pete Roi helpline (`09612-119911`, 3 pm – 3 am daily) is linked in Journal and Settings.
+
+### Download
+
+| Platform | Download |
+| --- | --- |
+| **Web (PWA)** | [ebondhu.pages.dev/app](https://ebondhu.pages.dev/app/) (works offline after first load) |
+| **Windows** | [eBondhu-windows-x64-setup.exe](https://github.com/nabilbinsayed/eBondhu/releases/latest/download/eBondhu-windows-x64-setup.exe) · [.msi](https://github.com/nabilbinsayed/eBondhu/releases/latest/download/eBondhu-windows-x64.msi) |
+| **macOS** | [eBondhu-macos.dmg](https://github.com/nabilbinsayed/eBondhu/releases/latest/download/eBondhu-macos.dmg) (Apple Silicon & Intel) |
+| **Linux** | [AppImage](https://github.com/nabilbinsayed/eBondhu/releases/latest/download/eBondhu-linux-x86_64.AppImage) · [.deb](https://github.com/nabilbinsayed/eBondhu/releases/latest/download/eBondhu-linux-amd64.deb) · [.rpm](https://github.com/nabilbinsayed/eBondhu/releases/latest/download/eBondhu-linux-x86_64.rpm) |
+| **Android** | [eBondhu-android.apk](https://github.com/nabilbinsayed/eBondhu/releases/latest/download/eBondhu-android.apk) |
+
+> Desktop installers are not code-signed yet. On Windows, choose **More info → Run anyway**; on macOS, go to **System Settings → Privacy & Security → Open Anyway**.
+
+### Development & Building
+
+Requirements: Node.js 20+ (and Rust + [Tauri prerequisites](https://tauri.app/start/prerequisites/) for desktop/Android builds).
 
 ```bash
 npm install
-npm run dev          # web version at http://localhost:5173
-npm test             # data, merge, encryption and date tests
+npm run dev          # web app at http://localhost:5173
+npm test             # unit tests (schedules, modules, sync, encryption, tuition, salat, workout, focus lock)
+npm run lint         # ESLint
+npm run build:web    # builds landing page + web app into dist-web/
 ```
 
-Desktop app (needs Rust and the [Tauri prerequisites](https://tauri.app/start/prerequisites/)):
+Desktop and Android apps:
 
 ```bash
-npm run tauri dev
-npm run tauri build
+npm run tauri dev    # desktop dev shell
+npm run tauri build  # desktop release bundle
+npm run apk          # builds arm64 Android APK (requires ANDROID_HOME + NDK)
 ```
 
-Android: install the Android SDK and NDK, then `npm run apk` (builds an arm64
-APK signed with your local debug key and installs it on a plugged-in phone).
-
-## Releases
-
-Pushing a version tag builds every app and attaches it to a GitHub release
-(`.github/workflows/release.yml`):
+Rust unit tests:
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+cd src-tauri && cargo test
 ```
 
-The tag has to match `version` in `src-tauri/tauri.conf.json`. Files get fixed
-names (`eBondhu-windows-x64-setup.exe`, `eBondhu-macos.dmg`,
-`eBondhu-linux-x86_64.AppImage`, `.deb`, `.rpm`, `eBondhu-android.apk`), and the
-landing page links to `releases/latest/download/<name>`.
+### Project Layout
 
-Desktop builds are not code-signed yet. The APK is signed with the release key
-in the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
-`ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` repository secrets. Keep that
-keystore safe: Android only installs updates signed with the same key.
-
-## Website
-
-`site/` is the landing page: plain HTML, CSS and JS with bundled fonts. No build step.
-`npm run build:web` puts it together with the web app into `dist-web/`:
-
-```
-dist-web/       landing page (site/)
-dist-web/app/   the web app, built with base /app/
+```text
+src/lib/              data layer (Dexie), LWW merge, sync, backup, encryption, schedules, tuition, salat, workout, focus lock, bn.js
+src/modules/          first-party module registry and Today module cards
+src/pages/            Today, Dashboard, Trackers, Tuition, Salat, Workout, Study, Goals, Journal, Tools, Settings, Mini, Welcome
+src/tools/            focus timer (+ Focus Lock), breathing, soundscapes, meditation
+src/components/       shared UI, charts, quick dock, Focus Lock sheet, QR scanner
+src-tauri/            Tauri 2 native shell (iroh P2P sync, WebDAV HTTP, desktop Focus Lock & tray, Android Focus Lock Kotlin bridge)
+extensions/           Focus Guard MV3 browser extension for desktop website blocking
+site/                 static landing page (plain HTML, CSS, JS, bundled fonts)
+plans/                architecture and roadmap specs
 ```
 
-That folder works on any static host. It is live at https://ebondhu.pages.dev
-(Cloudflare Pages). Every push to `main` runs `.github/workflows/deploy.yml`,
-which builds `dist-web/` and deploys it. The workflow needs two repository
-secrets: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (an API token with
-the Account › Cloudflare Pages › Edit permission).
+### Releases
 
-## Project layout
+Pushing a version tag matching `src-tauri/tauri.conf.json` triggers `.github/workflows/release.yml`, which builds Windows, macOS, Linux, and signed Android packages and publishes a GitHub Release:
 
-```
-src/lib/          data layer, sync, backup, encryption, stats, translations
-src/pages/        Today, Trackers, Study, Goals, Journal, Progress, Settings
-src/tools/        focus timer, breathing, sounds, meditation
-src/components/   shared UI and charts
-src-tauri/        native shell: p2p sync, files, WebDAV without CORS
-site/             landing page
+```bash
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
-## License
+Pushing to `main` runs `.github/workflows/deploy.yml`, deploying `dist-web/` to Cloudflare Pages.
 
-eBondhu is free software under the [GNU General Public License v3.0 or later](LICENSE).
-You may use, study, change and share it. If you distribute a version you
-changed, it has to stay under the same license, with its source available.
+### License
+
+eBondhu is free software under the [GNU General Public License v3.0 or later](LICENSE). You may use, study, modify, and share it. Modified distributions must remain under the same license with source available.
+
+---
+
+<a id="বাংলা"></a>
+
+## বাংলা
+
+**eBondhu** ফ্রি ও ওপেন-সোর্স পার্সোনাল প্রগ্রেস ট্র্যাকার। কাজের সময় এটি নীরবে ব্যাকগ্রাউন্ডে থাকে, আর দিন শেষে আপনার অভ্যাস ও কাজের পরিষ্কার হিসাব গুছিয়ে রাখে। সব ডেটা আপনার নিজের ডিভাইসেই সেভ হয়। কোনো অ্যাকাউন্ট, ক্লাউড সার্ভার, বিজ্ঞাপন বা ট্র্যাকিং নেই।
+
+শুরুতে শুধু মূল অ্যাপ নিয়েই ব্যবহার করতে পারেন: ফ্লেক্সিবল ট্র্যাকার, ফোকাস টাইমার আর প্রতিদিনের অগ্রগতির হিসাব। এর বাইরে যেগুলো আপনার জীবনের সাথে মেলে, শুধু সেই মডিউলগুলোই চালু করুন। কোনো মডিউল বন্ধ রাখলে স্ক্রিনে বাড়তি ভিড় থাকবে না, আবার আগের ডেটাও মুছবে না।
+
+### মূল অ্যাপ (সবসময় থাকবে)
+
+- **আজ (Today)**: পিন করা ট্র্যাকার, দ্রুত টু-ডু, দৈনিক বা সাধারণ চেকলিস্ট, ঐচ্ছিক ১০ সেকেন্ডের চেক-ইন (মন, এনার্জি, ঘুম) এবং চালু থাকা মডিউলগুলোর সংক্ষিপ্ত কার্ড।
+- **ফ্লেক্সিবল ট্র্যাকার**: হ্যাঁ/না, সংখ্যা, গোনা, মিনিট বা ১–৫ রেটিং। বাস্তব রুটিন অনুযায়ী সময়সূচি সেট করা যায়: **প্রতিদিন**, **নির্দিষ্ট বার**, **নির্দিষ্ট দিন পর পর** (স্থির তারিখ বা শেষ করার দিন থেকে হিসাব), **সপ্তাহে কয়েক দিন** (যেকোনো দিন করলেই হবে, বাকি দিনে শাস্তি নেই) অথবা **মাসে কয়েক দিন**।
+- **ফোকাস টাইমার ও ফোকাস লক**:
+  - নিজের মতো সময় সেট করা যায় এমন ফোকাস টাইমার, যা সরাসরি ট্র্যাকারে মিনিট যোগ করতে পারে। সাথে আছে ব্রিদিং, বৃষ্টির শব্দ ও ছোট মেডিটেশন।
+  - **অ্যান্ড্রয়েড ফোকাস লক (YPT ধাঁচের)**: ফোকাস চলাকালে বেছে নেওয়া অ্যাপ বন্ধ রাখা যায়, অথবা শুধু দরকারি অ্যাপ (ক্যালকুলেটর, ডিকশনারি, পিডিএফ রিডার, ফোন) চালু রেখে বাকি সব সাময়িকভাবে লক করা যায়।
+  - **ডেস্কটপ ফোকাস লক (রুট ছাড়াই)**: ফোকাস সেশনে ব্লক করা ডেস্কটপ অ্যাপ বন্ধ বা সতর্ক করে, আর [Focus Guard ব্রাউজার এক্সটেনশনের](extensions/focus-guard/README.md) (`127.0.0.1:47831`) মাধ্যমে Chrome, Brave, Edge ও Firefox-এ অপ্রয়োজনীয় ওয়েবসাইট আটকে রাখে। `/etc/hosts` বা অ্যাডমিন অনুমতির দরকার নেই।
+  - **স্ট্রিক্ট মোড**: সময়ের আগে ফোকাস থামাতে চাইলে ছোট বাক্য লিখতে হবে বা ৩০ সেকেন্ড অপেক্ষা করতে হবে।
+- **ড্যাশবোর্ড ও সারা বছরের হিসাব**: সপ্তাহ, মাস, ৯০ দিন, বছর আর শুরু থেকে এখন পর্যন্ত তুলনা, কোন বারে কাজ বেশি হয়, ঘুমের সাথে মুডের সম্পর্ক আর ৫৩ সপ্তাহের প্রতিদিনের গ্রিড।
+- **নীরব ডেস্কটপ ব্যবহার**: সিস্টেম ট্রেতে চলমান ফোকাস টাইমার, লগইনে মিনিমাইজ হয়ে চালু হওয়ার সুবিধা, আর যেকোনো উইন্ডোর ওপর ভাসমান **মিনি উইন্ডো** (`Alt+Q`)। পুরো অ্যাপ না খুলেই ট্র্যাকার, টু-ডু, নামাজের ওয়াক্ত বা টিউশন ক্লাস লগ করা যায়।
+
+### মডিউল (দরকারমতো চালু করুন)
+
+**সেটিংস → মডিউল** থেকে যেকোনো সময় যেকোনো মডিউল চালু বা বন্ধ করতে পারবেন। বন্ধ করলে মেনু ও আজকের পেজ থেকে সরে যাবে, কিন্তু ডেটা থেকে যাবে।
+
+| মডিউল | কী করা যায় |
+| --- | --- |
+| **টিউশন** | ছাত্র বা ব্যাচের তালিকা, ১২ ক্লাস (বা নিজের নির্ধারিত) সাইকেল বা মাসিক হিসাব, আজকের পেজ থেকে এক ট্যাপে ক্লাস লগ, আংশিক বা পূর্ণ বেতন (৳), বকেয়া আর মাসিক আয়ের হিসাব। |
+| **নামাজ** | পাঁচ ওয়াক্ত নামাজ (ফজর, জোহর/জুমা, আসর, মাগরিব, ইশা) পড়া, জামাত বা কাজা হিসেবে লগ করা যায়। ইন্টারনেট বা GPS ছাড়াই বাংলাদেশের জেলাভিত্তিক অফলাইন ওয়াক্তের সময় (হানাফি ও শাফেয়ী)। |
+| **ওয়ার্কআউট** | নিজের রুটিন বা টেমপ্লেট থেকে শুরু, সেট × রেপ × ওজন লগ, আগের সেশনের তুলনা, অটো রেস্ট টাইমার, ইতিহাস আর পার্সোনাল রেকর্ড। |
+| **পড়াশোনা** | কোর্স, সিলেবাস চেকলিস্ট, ডেডলাইন, নম্বর ও জিপিএ/সিজিপিএ। চাইলে Google Calendar, Outlook বা Apple Calendar থেকে ক্লাস-পরীক্ষার সূচি আনা যায়। |
+| **লক্ষ্য** | দীর্ঘমেয়াদি লক্ষ্য, যা নিজে আপডেট করে বা ট্র্যাকার ও ফোকাস টাইম থেকে নিজে থেকেই বাড়ে। |
+| **ডায়েরি** | প্রতিদিনের ব্যক্তিগত নোট আর ভালো লাগা তিনটি বিষয়। Markdown ফাইলে এক্সপোর্ট করা যায়। |
+
+### ডেটা, প্রাইভেসি ও সিঙ্ক
+
+- **অফলাইন-ফার্স্ট**: সব ডেটা প্রতিটি ডিভাইসের লোকাল ডেটাবেসে (IndexedDB) থাকে।
+- **এন্ড-টু-এন্ড এনক্রিপ্টেড সিঙ্ক**: QR কোড স্ক্যান বা পেয়ারিং কোড দিয়ে একবার ডিভাইস যুক্ত করলেই সিঙ্ক শুরু হয়। কোনো ডিভাইস হারালে সিঙ্ক কী বদলে নেওয়া যায়।
+  - ডেস্কটপ ও অ্যান্ড্রয়েড অ্যাপে [iroh](https://iroh.computer)-এর মাধ্যমে **সরাসরি ডিভাইস-টু-ডিভাইস সিঙ্ক** (একই Wi-Fi বা ইন্টারনেটে এনক্রিপ্টেড রিলেসহ)।
+  - **WebDAV** (Nextcloud, ownCloud, Koofr ইত্যাদি) অথবা ডেস্কটপে **লোকাল সিঙ্ক ফোল্ডার**।
+  - হাতে করে নেওয়ার জন্য **সিঙ্ক ফাইল** (`.ebn`)।
+  - ডিভাইস ছাড়ার আগেই প্রতিটি বান্ডেল AES-GCM দিয়ে এনক্রিপ্ট হয়।
+- **ব্যাকআপ ও ওপেন এক্সপোর্ট**: এক ফাইলে ব্যাকআপ (সাধারণ JSON বা পাসফ্রেজে লক করা `.ebp`), ডেস্কটপে দৈনিক অটো ব্যাকআপ (শেষ ১০টি রাখা হয়), আর এক ক্লিকে `.zip` এক্সপোর্ট (JSON, প্রতিটি টেবিলের CSV এবং Markdown ডায়েরি)। eBondhu ছাড়াও আপনার ডেটা পড়তে পারবেন।
+- **মানসিক সহায়তা**: কান পেতে রই হেল্পলাইন (`09612-119911`, প্রতিদিন বিকেল ৩টা থেকে রাত ৩টা) ডায়েরি ও সেটিংসে যুক্ত আছে।
+
+### ডাউনলোড
+
+| প্ল্যাটফর্ম | ডাউনলোড লিংক |
+| --- | --- |
+| **ওয়েব (PWA)** | [ebondhu.pages.dev/app](https://ebondhu.pages.dev/app/) (একবার লোড হলে অফলাইনেও চলে) |
+| **Windows** | [eBondhu-windows-x64-setup.exe](https://github.com/nabilbinsayed/eBondhu/releases/latest/download/eBondhu-windows-x64-setup.exe) · [.msi](https://github.com/nabilbinsayed/eBondhu/releases/latest/download/eBondhu-windows-x64.msi) |
+| **macOS** | [eBondhu-macos.dmg](https://github.com/nabilbinsayed/eBondhu/releases/latest/download/eBondhu-macos.dmg) (Apple Silicon ও Intel) |
+| **Linux** | [AppImage](https://github.com/nabilbinsayed/eBondhu/releases/latest/download/eBondhu-linux-x86_64.AppImage) · [.deb](https://github.com/nabilbinsayed/eBondhu/releases/latest/download/eBondhu-linux-amd64.deb) · [.rpm](https://github.com/nabilbinsayed/eBondhu/releases/latest/download/eBondhu-linux-x86_64.rpm) |
+| **Android** | [eBondhu-android.apk](https://github.com/nabilbinsayed/eBondhu/releases/latest/download/eBondhu-android.apk) |
+
+> ডেস্কটপ অ্যাপ এখনো কোড-সাইন করা হয়নি। Windows-এ প্রথমবার চালু করতে **More info → Run anyway** এবং macOS-এ **System Settings → Privacy & Security → Open Anyway** বেছে নিন।
+
+### ডেভেলপমেন্ট ও বিল্ড
+
+প্রয়োজনীয় টুলস: Node.js 20+ (ডেস্কটপ ও অ্যান্ড্রয়েড বিল্ডের জন্য Rust এবং [Tauri prerequisites](https://tauri.app/start/prerequisites/))।
+
+```bash
+npm install
+npm run dev          # http://localhost:5173 ঠিকানায় ওয়েব অ্যাপ
+npm test             # ইউনিট টেস্ট
+npm run lint         # ESLint
+npm run build:web    # dist-web/ ফোল্ডারে ল্যান্ডিং পেজ ও ওয়েব অ্যাপ বিল্ড
+```
+
+ডেস্কটপ ও অ্যান্ড্রয়েড অ্যাপ:
+
+```bash
+npm run tauri dev    # ডেস্কটপ ডেভেলপমেন্ট মোড
+npm run tauri build  # ডেস্কটপ রিলিজ বিল্ড
+npm run apk          # arm64 অ্যান্ড্রয়েড APK বিল্ড (ANDROID_HOME ও NDK লাগবে)
+```
+
+### লাইসেন্স
+
+eBondhu [GNU General Public License v3.0 or later](LICENSE)-এর অধীনে প্রকাশিত ফ্রি সফটওয়্যার। আপনি এটি ব্যবহার, পড়া, পরিবর্তন ও শেয়ার করতে পারবেন। পরিবর্তিত সংস্করণ বিতরণ করলে তা একই লাইসেন্স ও সোর্স কোডসহ দিতে হবে।

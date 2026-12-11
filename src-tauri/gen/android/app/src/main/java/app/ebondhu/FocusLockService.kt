@@ -9,6 +9,7 @@ import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -100,7 +101,12 @@ class FocusLockService : Service() {
     }
 
     ensureChannel()
-    startForeground(NOTIF_ID, buildNotification())
+    val notif = buildNotification()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+      startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+    } else {
+      startForeground(NOTIF_ID, notif)
+    }
     handler.removeCallbacks(ticker)
     handler.post(ticker)
     return START_STICKY

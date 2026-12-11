@@ -424,7 +424,7 @@ export default function Settings() {
                 : <button className="btn danger" onClick={() => setConfirmWipe(true)}>{t('Erase')}</button>}
             </Row>
           </div>
-          <p className="xs muted num" style={{ marginTop: 8 }}>{t('Version {v}', { v: '0.2.0' })}{st.nodeId ? ` · ${st.nodeId.slice(0, 8)}` : ''} · {n(cfg.devices?.length || 0)} {t('connected devices')}</p>
+          <p className="xs muted num" style={{ marginTop: 8 }}>{t('Version {v}', { v: '0.3.0' })}{st.nodeId ? ` · ${st.nodeId.slice(0, 8)}` : ''} · {n(cfg.devices?.length || 0)} {t('connected devices')}</p>
         </section>
       </div>
 
