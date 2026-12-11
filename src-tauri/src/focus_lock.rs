@@ -4,17 +4,21 @@
 //! Works identically across Linux, Windows, and macOS without admin/sudo.
 
 use std::{
-    collections::HashSet,
     sync::Arc,
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{SystemTime, UNIX_EPOCH},
 };
+#[cfg(desktop)]
+use std::{collections::HashSet, time::Duration};
 
 use serde::{Deserialize, Serialize};
-use tauri::{Emitter, State};
+use tauri::State;
+#[cfg(desktop)]
+use tauri::Emitter;
+use tokio::sync::RwLock;
+#[cfg(desktop)]
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::TcpListener,
-    sync::RwLock,
 };
 
 pub const GUARD_PORT: u16 = 47831;

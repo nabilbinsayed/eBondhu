@@ -439,7 +439,6 @@ async fn http_request(
     Ok(HttpResponse { status, body })
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
 /// Desktop: open (or bring back) the mini window, a small always-on-top
 /// window showing the web app's #/mini page. It shares the main window's
 /// storage, so to-dos, checklists and the timer stay in step.
@@ -599,6 +598,7 @@ fn setup_tray(app: &tauri::AppHandle) -> Result<(), String> {
     builder.build(app).map(|_| ()).map_err(err)
 }
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let focus_state = focus_lock::FocusLockState::default();
     let bg_focus_state = focus_state.clone();
