@@ -86,3 +86,46 @@ export function getAndroidLockStats() {
     return { active: false, blockedCount: 0, endsAt: 0, lockEnabled: false };
   }
 }
+
+export function startAndroidSound(config) {
+  const b = bridge();
+  if (!b || typeof b.soundStart !== 'function') return false;
+  try {
+    b.soundStart(JSON.stringify(config || {}));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function updateAndroidSound(config) {
+  const b = bridge();
+  if (!b || typeof b.soundUpdate !== 'function') return false;
+  try {
+    b.soundUpdate(JSON.stringify(config || {}));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function stopAndroidSound() {
+  const b = bridge();
+  if (!b || typeof b.soundStop !== 'function') return false;
+  try {
+    b.soundStop();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function getAndroidSoundState() {
+  const b = bridge();
+  if (!b || typeof b.soundState !== 'function') return null;
+  try {
+    return JSON.parse(b.soundState());
+  } catch {
+    return null;
+  }
+}

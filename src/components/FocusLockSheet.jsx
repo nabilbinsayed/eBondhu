@@ -127,7 +127,7 @@ export function FocusLockSheet({ onClose }) {
         <div className="row between">
           <div>
             <div className="small" style={{ fontWeight: 500 }}>{t('Enable Focus Lock')}</div>
-            <div className="xs muted">{t('Automatically blocks distractions while the focus timer is running')}</div>
+            <div className="xs muted">{android ? t('Automatically blocks distracting apps while the focus timer is running') : t('Automatically blocks distractions while the focus timer is running')}</div>
           </div>
           <Switch on={!!cfg.enabled} onChange={(v) => patch({ enabled: v })} label={t('Enable Focus Lock')} />
         </div>

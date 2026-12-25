@@ -32,7 +32,7 @@
   nodes.forEach(function (el) { el.dataset.bn = el.innerHTML; });
   var titles = {
     bn: document.title,
-    en: 'eBondhu · Stay steady with study and habits',
+    en: 'eBondhu · A quiet, private, modular progress tracker',
   };
 
   function setLang(lang) {

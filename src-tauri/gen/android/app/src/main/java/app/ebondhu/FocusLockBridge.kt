@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.os.Process
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -30,6 +31,12 @@ class FocusLockBridge(private val activity: MainActivity) {
     val notif = NotificationHelper.canPostNotifications(context)
     val camera = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
     val exactAlarm = NotificationHelper.canScheduleExact(context)
+    val batteryUnrestricted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+      val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+      pm?.isIgnoringBatteryOptimizations(context.packageName) ?: true
+    } else {
+      true
+    }
     return JSONObject()
       .put("platform", "android")
       .put("usageStats", usage)
@@ -37,6 +44,7 @@ class FocusLockBridge(private val activity: MainActivity) {
       .put("notifications", notif)
       .put("camera", camera)
       .put("exactAlarm", exactAlarm)
+      .put("batteryUnrestricted", batteryUnrestricted)
       .put("ready", usage && overlay)
       .toString()
   }
@@ -53,6 +61,11 @@ class FocusLockBridge(private val activity: MainActivity) {
       "overlay" -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkgUri)
       "exact_alarm" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkgUri)
+      } else {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri)
+      }
+      "battery" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
       } else {
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri)
       }
@@ -202,6 +215,49 @@ class FocusLockBridge(private val activity: MainActivity) {
   @JavascriptInterface
   fun cancelAllReminders() {
     NotificationHelper.cancelAllReminderAlarms(context)
+  }
+
+  @JavascriptInterface
+  fun soundStart(configJson: String) {
+    val intent = Intent(context, AmbientSoundService::class.java).apply {
+      action = AmbientSoundService.ACTION_START
+      putExtra(AmbientSoundService.EXTRA_CONFIG, configJson)
+    }
+    try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        context.startForegroundService(intent)
+      } else {
+        context.startService(intent)
+      }
+    } catch (_: Exception) { }
+  }
+
+  @JavascriptInterface
+  fun soundUpdate(configJson: String) {
+    val intent = Intent(context, AmbientSoundService::class.java).apply {
+      action = AmbientSoundService.ACTION_UPDATE
+      putExtra(AmbientSoundService.EXTRA_CONFIG, configJson)
+    }
+    try {
+      context.startService(intent)
+    } catch (_: Exception) { }
+  }
+
+  @JavascriptInterface
+  fun soundStop() {
+    val intent = Intent(context, AmbientSoundService::class.java).apply {
+      action = AmbientSoundService.ACTION_STOP
+    }
+    try {
+      context.startService(intent)
+    } catch (_: Exception) {
+      activity.stopService(Intent(activity, AmbientSoundService::class.java))
+    }
+  }
+
+  @JavascriptInterface
+  fun soundState(): String {
+    return AmbientSoundService.getStateJson()
   }
 
   private fun hasUsageStatsPermission(): Boolean {

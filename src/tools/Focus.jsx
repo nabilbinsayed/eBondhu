@@ -199,7 +199,9 @@ export default function Focus() {
                         d: n(f.lockCfg.blockedDomains.length),
                         strict: f.lockCfg.strict ? ` · ${t('Strict')}` : '',
                       })
-                  : t('Block distracting apps and websites during focus sessions')}
+                  : (android
+                      ? t('Block distracting apps during focus sessions')
+                      : t('Block distracting apps and websites during focus sessions'))}
               </div>
             </div>
           </div>

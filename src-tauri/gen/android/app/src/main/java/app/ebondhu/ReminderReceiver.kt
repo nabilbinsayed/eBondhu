@@ -20,10 +20,12 @@ object NotificationHelper {
   const val CHANNEL_FOCUS_DONE = "ebondhu_focus_done"
   const val CHANNEL_REMINDERS = "ebondhu_reminders"
   const val CHANNEL_SALAT = "ebondhu_salat"
+  const val CHANNEL_SOUNDS = "ebondhu_sounds"
 
   const val FOCUS_LOCK_NOTIF_ID = 47831
   const val FOCUS_DONE_NOTIF_ID = 47832
   const val FOCUS_DONE_ALARM_ID = 47833
+  const val SOUND_NOTIF_ID = 47834
 
   private const val PREFS_REMINDERS = "ebondhu_reminders"
   private const val KEY_ALARMS_JSON = "alarms_json"
@@ -78,7 +80,16 @@ object NotificationHelper {
       enableVibration(true)
     }
 
-    nm.createNotificationChannels(listOf(lockCh, doneCh, remCh, salatCh))
+    val soundsCh = NotificationChannel(
+      CHANNEL_SOUNDS,
+      "Ambient sounds",
+      NotificationManager.IMPORTANCE_LOW
+    ).apply {
+      description = "Background ambient soundscapes and sleep timer"
+      setShowBadge(false)
+    }
+
+    nm.createNotificationChannels(listOf(lockCh, doneCh, remCh, salatCh, soundsCh))
   }
 
   fun canPostNotifications(context: Context): Boolean {

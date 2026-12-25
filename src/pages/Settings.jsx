@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Copy, Laptop, RefreshCw, Smartphone, X, KeyRound, Bell } from 'lucide-react';
+import { Copy, Laptop, RefreshCw, Smartphone, X, KeyRound, Bell, ShieldCheck } from 'lucide-react';
 import { usePrefs } from '../lib/prefs.jsx';
 import { wipeAll, getMeta, setMeta } from '../lib/db.js';
 import { isApp, hasFolders, saveFile, openFile, pickFolder, invoke } from '../lib/platform.js';
+import { isAndroidBridge, checkAndroidPermissions, requestAndroidPermission } from '../lib/android.js';
 import { makeBackup, restoreBackup, needsPassphrase, makeExport } from '../lib/backup.js';
 import * as sync from '../lib/sync.js';
 import * as reminders from '../lib/reminders.js';
@@ -120,6 +121,7 @@ export default function Settings() {
   const [st, setSt] = useState(null);
   const [rem, setRem] = useState(() => reminders.getRemindersConfig());
   const [notifPerm, setNotifPerm] = useState(() => reminders.notificationPermission());
+  const [androidPerms, setAndroidPerms] = useState(() => checkAndroidPermissions());
   const [sheet, setSheet] = useState(null);
   const [autoDir, setAutoDir] = useState(null);
   const [autostart, setAutostartState] = useState(false);
@@ -137,7 +139,16 @@ export default function Settings() {
   useEffect(() => sync.subscribe(setSt), []);
   useEffect(() => reminders.subscribeReminders(setRem), []);
   useEffect(() => {
-    const syncPerm = () => setNotifPerm(reminders.notificationPermission());
+    const syncPerm = () => {
+      setNotifPerm(reminders.notificationPermission());
+      const next = checkAndroidPermissions();
+      setAndroidPerms((prev) => {
+        if (next?.exactAlarm && !prev?.exactAlarm) {
+          reminders.syncAndroidAlarms().catch(() => {});
+        }
+        return next;
+      });
+    };
     window.addEventListener('eb-android-perms', syncPerm);
     document.addEventListener('visibilitychange', syncPerm);
     return () => {
@@ -279,6 +290,20 @@ export default function Settings() {
                   <Row title={t('Salat waqt reminders')} desc={t('Offline alerts at each prayer time for your chosen city')}>
                     <Switch on={!!rem.salatEnabled} label={t('Salat waqt reminders')} onChange={(v) => reminders.updateRemindersConfig({ salatEnabled: v })} />
                   </Row>
+                )}
+                {isAndroidBridge() && (
+                  <>
+                    <Row title={t('Exact alarms')} desc={t('Lets Salat waqt and focus alerts fire right on time even when the phone is asleep')}>
+                      {androidPerms?.exactAlarm
+                        ? <span className="chip accent"><ShieldCheck size={13} strokeWidth={1.75} />{t('Granted')}</span>
+                        : <button type="button" className="btn sm" onClick={() => requestAndroidPermission('exact_alarm')}>{t('Allow')}</button>}
+                    </Row>
+                    <Row title={t('Unrestricted battery')} desc={t('Stops Android from pausing long focus timers or delaying reminders in the background')}>
+                      {androidPerms?.batteryUnrestricted
+                        ? <span className="chip accent"><ShieldCheck size={13} strokeWidth={1.75} />{t('Granted')}</span>
+                        : <button type="button" className="btn sm" onClick={() => requestAndroidPermission('battery')}>{t('Open settings')}</button>}
+                    </Row>
+                  </>
                 )}
                 <div className="set-row" style={{ justifyContent: 'flex-start' }}>
                   <button

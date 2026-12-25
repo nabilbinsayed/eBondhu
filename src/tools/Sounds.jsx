@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { usePrefs } from '../lib/prefs.jsx';
+import { isAndroidBridge } from '../lib/android.js';
 import {
   startSoundscape,
   stopSoundscape,
   setLayerVolume,
   setBinauralMode,
   setActivePreset,
+  setSoundMeta,
   setSleepTimer,
   getSoundscapeState,
   subscribeSoundscape,
@@ -20,16 +22,22 @@ const LAYERS = [['rain', 'Rain'], ['ocean', 'Sea'], ['wind', 'Wind'], ['drone', 
 const SLEEP_OPTIONS = [0, 15, 30, 60];
 
 export default function Sounds() {
-  const { t, n } = usePrefs();
+  const { t, n, lang } = usePrefs();
   const [snap, setSnap] = useState(getSoundscapeState);
   const [vols, setVols] = useState(() => ({ ...getSoundscapeState().volumeState }));
   const [sleepMin, setSleepMin] = useState(0);
   const [, tick] = useState(0);
+  const android = isAndroidBridge();
 
   useEffect(() => subscribeSoundscape((st) => {
     setSnap(st);
     if (!st.sleepEndsAt) setSleepMin(0);
   }), []);
+
+  useEffect(() => {
+    const title = snap.activePresetId ? t(NAMES[snap.activePresetId] || '') : '';
+    setSoundMeta({ lang, title });
+  }, [lang, snap.activePresetId, t]);
 
   useEffect(() => {
     if (!snap.sleepEndsAt) return undefined;
@@ -42,13 +50,14 @@ export default function Sounds() {
   const sleepClock = `${Math.floor(sleepLeftSec / 60)}:${String(sleepLeftSec % 60).padStart(2, '0')}`;
 
   const apply = (p) => {
-    setActivePreset(p.id);
+    const meta = { lang, title: t(NAMES[p.id] || p.title) };
     const v = { ...vols, ...p.volumes };
     setVols(v);
     Object.entries(p.volumes).forEach(([k, x]) => setLayerVolume(k, x));
     setBinauralMode(p.binauralMode);
+    setActivePreset(p.id, meta);
     if (!playing) {
-      startSoundscape();
+      startSoundscape(meta);
       Object.entries(v).forEach(([k, x]) => setLayerVolume(k, x));
       setBinauralMode(p.binauralMode);
     }
@@ -57,19 +66,21 @@ export default function Sounds() {
     if (playing) {
       stopSoundscape();
     } else {
-      startSoundscape();
+      const title = preset ? t(NAMES[preset] || '') : '';
+      startSoundscape({ lang, title });
       Object.entries(vols).forEach(([k, x]) => setLayerVolume(k, x));
     }
   };
   const setVol = (k, x) => {
     setVols((v) => ({ ...v, [k]: x }));
     setLayerVolume(k, x);
-    if (k !== 'master') setActivePreset(null);
+    if (k !== 'master') setActivePreset(null, { lang, title: '' });
   };
   const pickSleep = (m) => {
     setSleepMin(m);
     if (m > 0 && !playing) {
-      startSoundscape();
+      const title = preset ? t(NAMES[preset] || '') : '';
+      startSoundscape({ lang, title });
       Object.entries(vols).forEach(([k, x]) => setLayerVolume(k, x));
     }
     setSleepTimer(m);
@@ -77,7 +88,12 @@ export default function Sounds() {
 
   return (
     <div className="page narrow">
-      <ToolHeader title={t('Sounds')} sub={t('Generated on your device, no downloads. Keeps playing while you use the rest of the app.')}>
+      <ToolHeader
+        title={t('Sounds')}
+        sub={android
+          ? t('Plays offline on your device and keeps going even with the screen off.')
+          : t('Generated on your device, no downloads. Keeps playing while you use the rest of the app.')}
+      >
         <button className={`btn lg${playing ? '' : ' primary'}`} onClick={toggle}>
           {playing ? <><Pause size={16} strokeWidth={1.5} />{t('Pause')}</> : <><Play size={16} strokeWidth={1.5} />{t('Play')}</>}
         </button>

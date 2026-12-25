@@ -1042,4 +1042,14 @@ export const bn = {
   'Add your own subjects and credits anytime': 'যেকোনো সময় নিজের বিষয় আর ক্রেডিট যোগ করতে পারবেন',
   'Deadlines, subjects, syllabus and marks in one place': 'ডেডলাইন, বিষয়, সিলেবাস আর নম্বর এক জায়গায়',
   'Add your subjects and syllabus topics. Optional GPA and degree templates live under GPA.': 'নিজের বিষয় আর সিলেবাসের টপিক যোগ করুন। জিপিএ বা ডিগ্রি টেমপ্লেট চাইলে জিপিএ বাটনে পাবেন।',
+
+  // Android reliability & background audio
+  'Exact alarms': 'নির্দিষ্ট সময়ে অ্যালার্ম',
+  'Lets Salat waqt and focus alerts fire right on time even when the phone is asleep': 'ফোন ঘুমন্ত অবস্থায় থাকলেও নামাজের ওয়াক্ত ও ফোকাস অ্যালার্ট ঠিক সময়ে দেবে',
+  'Unrestricted battery': 'ব্যাটারি সীমাবদ্ধতা মুক্ত',
+  'Stops Android from pausing long focus timers or delaying reminders in the background': 'ব্যাকগ্রাউন্ডে দীর্ঘ ফোকাস টাইমার বা রিমাইন্ডার আটকে যেতে দেয় না',
+  'Open settings': 'সেটিংস খুলুন',
+  'Automatically blocks distracting apps while the focus timer is running': 'ফোকাস টাইমার চলাকালে বেছে নেওয়া অ্যাপ সাময়িকভাবে বন্ধ রাখবে',
+  'Block distracting apps during focus sessions': 'ফোকাস চলাকালে অপ্রয়োজনীয় অ্যাপ বন্ধ রাখুন',
+  'Plays offline on your device and keeps going even with the screen off.': 'ইন্টারনেট ছাড়াই আপনার ডিভাইসে বাজবে। স্ক্রিন বন্ধ থাকলেও চালু থাকবে।',
 };

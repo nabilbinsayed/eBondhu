@@ -1,7 +1,17 @@
 /**
- * Web Audio API Procedural Sound Generator for eBondhu
- * High-output, studio-compressed audio synthesizer for ambient noise & binaural beats.
+ * Ambient soundscape synthesizer for eBondhu.
+ * Uses Web Audio API on web/desktop, and delegates to the native Kotlin
+ * AmbientSoundService foreground mediaPlayback service on Android so audio
+ * keeps playing smoothly when the app is backgrounded or the screen turns off.
  */
+
+import {
+  isAndroidBridge,
+  startAndroidSound,
+  updateAndroidSound,
+  stopAndroidSound,
+  getAndroidSoundState,
+} from '../lib/android.js';
 
 let audioCtx = null;
 let masterGain = null;
@@ -10,7 +20,54 @@ let isPlaying = false;
 let activePresetId = null;
 let sleepEndsAt = null;
 let sleepTimerId = null;
+let soundLang = 'bn';
+let soundTitle = '';
+let curBaseFreq = 210;
+let curBeatFreq = 10;
+let nativeEventsBound = false;
 const stateListeners = new Set();
+
+function syncFromAndroid() {
+  if (!isAndroidBridge()) return;
+  const st = getAndroidSoundState();
+  if (!st) return;
+  const nextPlaying = !!st.playing;
+  const nextSleep = st.sleepEndsAt > Date.now() ? st.sleepEndsAt : null;
+  if (nextPlaying !== isPlaying || nextSleep !== sleepEndsAt) {
+    isPlaying = nextPlaying;
+    sleepEndsAt = nextSleep;
+    if (!nextPlaying) activePresetId = null;
+    emitState();
+  }
+}
+
+function bindNativeEvents() {
+  if (nativeEventsBound || typeof window === 'undefined' || !isAndroidBridge()) return;
+  nativeEventsBound = true;
+  window.addEventListener('eb-android-sound', syncFromAndroid);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) syncFromAndroid();
+  });
+}
+
+function nativePayload() {
+  return {
+    lang: soundLang,
+    title: soundTitle,
+    volumes: { ...volumeState },
+    baseFreq: curBaseFreq,
+    beatFreq: curBeatFreq,
+    sleepEndsAt: sleepEndsAt || 0,
+  };
+}
+
+export function setSoundMeta({ lang, title } = {}) {
+  if (lang) soundLang = lang;
+  if (title !== undefined) soundTitle = title || '';
+  if (isAndroidBridge() && isPlaying) {
+    updateAndroidSound(nativePayload());
+  }
+}
 
 function emitState() {
   const st = getSoundscapeState();
@@ -320,7 +377,18 @@ function setupBinaural(beatFreq = 10, baseFreq = 210) {
 }
 
 /** Start entire Soundscape engine */
-export function startSoundscape() {
+export function startSoundscape(meta) {
+  if (meta?.lang) soundLang = meta.lang;
+  if (meta?.title !== undefined) soundTitle = meta.title || '';
+
+  if (isAndroidBridge()) {
+    bindNativeEvents();
+    startAndroidSound(nativePayload());
+    isPlaying = true;
+    emitState();
+    return;
+  }
+
   initAudio();
   if (audioCtx?.state === 'suspended') audioCtx.resume().catch(() => {});
   if (isPlaying) return;
@@ -338,6 +406,14 @@ export function startSoundscape() {
 /** Stop entire Soundscape engine */
 export function stopSoundscape() {
   clearSleepTimerInternal();
+
+  if (isAndroidBridge()) {
+    stopAndroidSound();
+    isPlaying = false;
+    emitState();
+    return;
+  }
+
   if (!isPlaying || !audioCtx) return;
 
   try {
@@ -364,6 +440,10 @@ export function stopSoundscape() {
 /** Dynamic, smooth volume adjustment */
 export function setLayerVolume(layerKey, val) {
   volumeState[layerKey] = val;
+  if (isAndroidBridge()) {
+    if (isPlaying) updateAndroidSound(nativePayload());
+    return;
+  }
   if (!isPlaying || !audioCtx) return;
 
   if (layerKey === 'master' && masterGain) {
@@ -378,8 +458,13 @@ export function setLayerVolume(layerKey, val) {
   }
 }
 
-export function setActivePreset(presetId) {
+export function setActivePreset(presetId, meta) {
   activePresetId = presetId || null;
+  if (meta?.lang) soundLang = meta.lang;
+  if (meta?.title !== undefined) soundTitle = meta.title || '';
+  if (isAndroidBridge() && isPlaying) {
+    updateAndroidSound(nativePayload());
+  }
   emitState();
 }
 
@@ -395,10 +480,16 @@ export function setSleepTimer(minutes) {
   clearSleepTimerInternal();
   const m = Number(minutes) || 0;
   if (m <= 0) {
+    if (isAndroidBridge() && isPlaying) updateAndroidSound(nativePayload());
     emitState();
     return;
   }
   sleepEndsAt = Date.now() + m * 60_000;
+  if (isAndroidBridge()) {
+    if (isPlaying) updateAndroidSound(nativePayload());
+    emitState();
+    return;
+  }
   const fadeMs = Math.min(4000, m * 60_000);
   sleepTimerId = setTimeout(() => {
     if (isPlaying && masterGain && audioCtx) {
@@ -419,6 +510,12 @@ export function setSleepTimer(minutes) {
 /** Change Binaural Mode */
 export function setBinauralMode(modeKey) {
   const mode = BINAURAL_MODES[modeKey] || BINAURAL_MODES.alpha;
+  curBeatFreq = mode.beat;
+  curBaseFreq = mode.base;
+  if (isAndroidBridge()) {
+    if (isPlaying) updateAndroidSound(nativePayload());
+    return;
+  }
   if (!isPlaying || !audioCtx || !layers.binaural.oscL) return;
 
   layers.binaural.beatFreq = mode.beat;
@@ -439,6 +536,8 @@ export function getSoundscapeState() {
 }
 
 export function subscribeSoundscape(fn) {
+  bindNativeEvents();
+  if (isAndroidBridge()) syncFromAndroid();
   stateListeners.add(fn);
   fn(getSoundscapeState());
   return () => stateListeners.delete(fn);

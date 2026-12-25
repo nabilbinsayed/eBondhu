@@ -7,6 +7,7 @@
 
 -keep class app.ebondhu.FocusLockBridge { *; }
 -keep class app.ebondhu.FocusLockService { *; }
+-keep class app.ebondhu.AmbientSoundService { *; }
 -keep class app.ebondhu.FocusOverlayActivity { *; }
 -keep class app.ebondhu.ReminderReceiver { *; }
 -keep class app.ebondhu.BootReceiver { *; }

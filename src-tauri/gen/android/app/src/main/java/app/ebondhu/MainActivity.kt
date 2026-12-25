@@ -1,8 +1,10 @@
 package app.ebondhu
 
 import android.Manifest
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
@@ -33,6 +35,18 @@ class MainActivity : TauriActivity() {
   private val mainHandler = Handler(Looper.getMainLooper())
   private var appWebView: WebView? = null
   private var pendingRoute: String? = null
+  private var soundReceiverRegistered = false
+
+  private val soundStoppedReceiver = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+      if (intent.action == AmbientSoundService.ACTION_SOUND_STOPPED) {
+        val wv = appWebView ?: return
+        runOnUiThread {
+          wv.evaluateJavascript("window.dispatchEvent(new Event('eb-android-sound'));", null)
+        }
+      }
+    }
+  }
 
   private var safeTop = 0f
   private var safeBottom = 0f
@@ -86,6 +100,21 @@ class MainActivity : TauriActivity() {
     }
 
     installTopBackCallback()
+    ContextCompat.registerReceiver(
+      this,
+      soundStoppedReceiver,
+      IntentFilter(AmbientSoundService.ACTION_SOUND_STOPPED),
+      ContextCompat.RECEIVER_NOT_EXPORTED
+    )
+    soundReceiverRegistered = true
+  }
+
+  override fun onDestroy() {
+    if (soundReceiverRegistered) {
+      try { unregisterReceiver(soundStoppedReceiver) } catch (_: Exception) { }
+      soundReceiverRegistered = false
+    }
+    super.onDestroy()
   }
 
   override fun onWebViewCreate(webView: WebView) {
