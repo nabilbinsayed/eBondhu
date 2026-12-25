@@ -6,7 +6,29 @@ import { today, addDays } from '../lib/dates.js';
 import {
   WORKOUT_PRESETS, lastExercisePerformance, sessionVolume, personalRecords, workoutPeriodStats,
 } from '../lib/workout.js';
+import { haptic, setKeepScreenOn } from '../lib/android.js';
+import { useBackHandler } from '../lib/back.js';
 import { PageHeader, Empty, Stat, Sheet, Field, Seg, Check, useRows, useToast } from '../components/ui.jsx';
+
+function restChime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [659.25, 880].forEach((freq, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = freq;
+      const t0 = ctx.currentTime + i * 0.14;
+      g.gain.setValueAtTime(0, t0);
+      g.gain.linearRampToValueAtTime(0.16, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.45);
+      o.connect(g).connect(ctx.destination);
+      o.start(t0);
+      o.stop(t0 + 0.5);
+    });
+    setTimeout(() => ctx.close(), 1200);
+  } catch { /* no audio */ }
+}
 
 const WEEK = [6, 0, 1, 2, 3, 4, 5];
 
@@ -132,8 +154,27 @@ function ActiveSession({ routine, logs, onFinish, onCancel }) {
   }));
 
   useEffect(() => {
-    if (restLeft <= 0) return;
-    const id = setInterval(() => setRestLeft((s) => Math.max(0, s - 1)), 1000);
+    setKeepScreenOn(true);
+    return () => setKeepScreenOn(false);
+  }, []);
+
+  useBackHandler(true, () => {
+    if (window.confirm(t('Discard this workout session?'))) onCancel();
+    return true;
+  });
+
+  useEffect(() => {
+    if (restLeft <= 0) return undefined;
+    const id = setInterval(() => {
+      setRestLeft((s) => {
+        if (s <= 1) {
+          haptic('warning');
+          restChime();
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
     return () => clearInterval(id);
   }, [restLeft]);
 
@@ -142,6 +183,7 @@ function ActiveSession({ routine, logs, onFinish, onCancel }) {
       i !== ei ? ex : { ...ex, sets: ex.sets.map((s, j) => (j === si ? { ...s, ...patch } : s)) }
     )));
     if (patch.done === true) {
+      haptic('success');
       const rest = items[ei]?.restSec || 60;
       setRestLeft(rest);
     }
@@ -178,15 +220,24 @@ function ActiveSession({ routine, logs, onFinish, onCancel }) {
   return (
     <div className="page narrow">
       <PageHeader eyebrow={t('Active workout')} title={routine.name}>
-        {restLeft > 0 && (
-          <button type="button" className="btn" onClick={() => setRestLeft(0)} title={t('Clear rest timer')}>
-            <Timer size={15} strokeWidth={1.5} />
-            <span className="num">{t('Rest {s}s', { s: restLeft })}</span>
-          </button>
-        )}
-        <button className="btn" onClick={onCancel}>{t('Discard')}</button>
-        <button className="btn primary" onClick={saveSession}><CheckIcon size={16} strokeWidth={1.5} />{t('Finish workout')}</button>
+        <button className="btn" onClick={() => { if (window.confirm(t('Discard this workout session?'))) onCancel(); }}>{t('Discard')}</button>
+        <button className="btn primary" onClick={() => { haptic('success'); saveSession(); }}><CheckIcon size={16} strokeWidth={1.5} />{t('Finish workout')}</button>
       </PageHeader>
+
+      {restLeft > 0 && (
+        <div className="wo-rest-banner" role="status" aria-live="polite">
+          <div className="row" style={{ gap: 8 }}>
+            <Timer size={16} strokeWidth={1.75} />
+            <span className="small" style={{ fontWeight: 600 }}>{t('Rest')}</span>
+            <span className="num" style={{ fontWeight: 600 }}>{n(Math.floor(restLeft / 60))}:{String(restLeft % 60).padStart(2, '0')}</span>
+          </div>
+          <div className="row" style={{ gap: 6 }}>
+            <button type="button" className="btn sm" onClick={() => setRestLeft((s) => Math.max(0, s - 15))}>−15s</button>
+            <button type="button" className="btn sm" onClick={() => setRestLeft((s) => s + 15)}>+15s</button>
+            <button type="button" className="btn ghost sm" onClick={() => setRestLeft(0)}>{t('Skip')}</button>
+          </div>
+        </div>
+      )}
 
       <div className="stack">
         {items.map((ex, ei) => (

@@ -1,20 +1,25 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check as CheckIcon, Users, Clock3 } from 'lucide-react';
 import { usePrefs } from '../lib/prefs.jsx';
 import { save } from '../lib/db.js';
 import { today, addDays } from '../lib/dates.js';
 import { PROFILE_ID } from '../lib/program.js';
+import * as reminders from '../lib/reminders.js';
 import {
   WAQTS, BD_CITIES, DEFAULT_SALAT_CFG, prayerTimesForDate, currentAndNextWaqt, salatSummary,
   waqtLabel, formatTimeShort, cycleWaqtStatus,
 } from '../lib/salat.js';
-import { PageHeader, Stat, Seg, Switch, Field, Bar, useRows } from '../components/ui.jsx';
+import { PageHeader, Stat, Seg, Switch, Field, Bar, useRows, useToast } from '../components/ui.jsx';
 
 export default function Salat() {
   const { t, n, lang, date, mins } = usePrefs();
+  const toast = useToast();
   const [day, setDay] = useState(today());
+  const [rem, setRem] = useState(() => reminders.getRemindersConfig());
   const logs = useRows('salat_logs');
   const profiles = useRows('profile');
+
+  useEffect(() => reminders.subscribeReminders(setRem), []);
 
   const profile = useMemo(() => (profiles || []).find((p) => p.id === PROFILE_ID) || null, [profiles]);
   const cfg = useMemo(() => ({ ...DEFAULT_SALAT_CFG, ...(profile?.salat || {}) }), [profile]);
@@ -29,7 +34,23 @@ export default function Salat() {
 
   const logMap = new Map(logs.map((l) => [l.date || l.id, l]));
   const todayLog = logMap.get(day) || null;
-  const updateCfg = (patch) => save('profile', { ...(profile || {}), id: PROFILE_ID, salat: { ...cfg, ...patch } });
+  const updateCfg = async (patch) => {
+    await save('profile', { ...(profile || {}), id: PROFILE_ID, salat: { ...cfg, ...patch } });
+    reminders.syncAndroidAlarms().catch(() => {});
+  };
+  const toggleSalatReminder = async (v) => {
+    if (v) {
+      const p = await reminders.requestNotificationPermission();
+      if (p !== 'granted') {
+        toast(t('Allow notifications to receive reminders'));
+        return;
+      }
+      reminders.updateRemindersConfig({ enabled: true, salatEnabled: true });
+      toast(t('Salat reminders turned on'));
+    } else {
+      reminders.updateRemindersConfig({ salatEnabled: false });
+    }
+  };
 
   const statusText = (st) => (
     st === 'jamaat' ? t('Jama’at') : st === 'qaza' ? t('Qaza') : st === 'prayed' ? t('Prayed') : t('Not logged')
@@ -150,6 +171,13 @@ export default function Salat() {
             <div className="row between">
               <span className="small sub">{t('Track Jama’at')}</span>
               <Switch on={!!cfg.trackJamaat} onChange={(v) => updateCfg({ trackJamaat: v })} label={t('Track Jama’at')} />
+            </div>
+            <div className="row between">
+              <div>
+                <div className="small sub">{t('Salat waqt reminders')}</div>
+                <div className="xs muted">{t('Offline alerts at each prayer time')}</div>
+              </div>
+              <Switch on={!!rem.salatEnabled} onChange={toggleSalatReminder} label={t('Salat waqt reminders')} />
             </div>
           </div>
         </section>

@@ -3,6 +3,7 @@
 
 import { daysInRange, fromKey, weekday } from './dates.js';
 import { save } from './db.js';
+import { haptic } from './android.js';
 
 export const WAQTS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 export const SALAT_STATUSES = ['prayed', 'jamaat', 'qaza'];
@@ -225,6 +226,7 @@ export function formatTimeShort(hhmm, lang, n) {
 }
 
 export async function cycleWaqtStatus(day, existingLog, waqt, trackJamaat) {
+  haptic('light');
   const cur = existingLog?.waqts?.[waqt] || null;
   const order = trackJamaat ? [null, 'prayed', 'jamaat', 'qaza'] : [null, 'prayed', 'qaza'];
   const next = order[(order.indexOf(cur) + 1) % order.length];

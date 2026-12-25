@@ -5,9 +5,10 @@ import { usePrefs } from '../lib/prefs.jsx';
 
 /** The ledger: one square per day, weeks as columns, like ruled khata pages. */
 export function Ledger({ scores, weeks: maxWeeks = 52, onPick }) {
-  const { t, date, locale, lang } = usePrefs();
+  const { t, n, date, locale, lang } = usePrefs();
   const body = useRef(null);
   const [weeks, setWeeks] = useState(Math.min(18, maxWeeks));
+  const [pickedKey, setPickedKey] = useState(null);
   useEffect(() => {
     const el = body.current;
     if (!el) return;
@@ -51,20 +52,25 @@ export function Ledger({ scores, weeks: maxWeeks = 52, onPick }) {
               const s = scores.get(k) ?? 0;
               return (
                 <div key={k} role="gridcell"
-                  className={`ledger-cell${k === end ? ' today' : ''}${future ? ' future' : ''}`}
+                  className={`ledger-cell${k === end ? ' today' : ''}${k === pickedKey ? ' picked' : ''}${future ? ' future' : ''}`}
                   data-l={future ? undefined : level(s)}
-                  title={`${date(k, { weekday: 'short', day: 'numeric', month: 'short' })} · ${Math.round(s * 100)}%`}
-                  onClick={onPick && !future ? () => onPick(k) : undefined}
-                  style={onPick && !future ? { cursor: 'pointer' } : undefined} />
+                  title={`${date(k, { weekday: 'short', day: 'numeric', month: 'short' })} · ${n(Math.round(s * 100))}%`}
+                  onClick={!future ? () => { setPickedKey(k); onPick?.(k); } : undefined}
+                  style={!future ? { cursor: 'pointer' } : undefined} />
               );
             })}
           </div>
         </div>
       </div>
-      <div className="ledger-legend">
-        <span>{t('Less')}</span>
-        {[0, 1, 2, 3, 4].map((l) => <div key={l} className="ledger-cell" data-l={l} />)}
-        <span>{lang === 'bn' ? 'বেশি' : 'More'}</span>
+      <div className="ledger-foot">
+        <span className="xs muted num ledger-readout">
+          {pickedKey ? `${date(pickedKey, { weekday: 'short', day: 'numeric', month: 'short' })} · ${n(Math.round((scores.get(pickedKey) ?? 0) * 100))}%` : ''}
+        </span>
+        <div className="ledger-legend" style={{ marginTop: 0 }}>
+          <span>{t('Less')}</span>
+          {[0, 1, 2, 3, 4].map((l) => <div key={l} className="ledger-cell" data-l={l} />)}
+          <span>{lang === 'bn' ? 'বেশি' : 'More'}</span>
+        </div>
       </div>
     </div>
   );

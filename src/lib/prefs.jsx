@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
 import { bn } from './bn.js';
 import { fromKey } from './dates.js';
+import { syncSystemBars, syncInsets } from './android.js';
 
 // Device-local preferences: language and theme. Not synced on purpose,
 // a phone and a laptop may want different ones.
@@ -24,7 +25,11 @@ export function PrefsProvider({ children }) {
   }, []);
 
   const resolved = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
-  useEffect(() => { document.documentElement.dataset.theme = resolved; }, [resolved]);
+  useEffect(() => {
+    document.documentElement.dataset.theme = resolved;
+    syncSystemBars(resolved === 'dark');
+  }, [resolved]);
+  useEffect(() => { syncInsets(); }, []);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
   const setLang = useCallback((l) => { write('eb.lang', l); setLangState(l); }, []);

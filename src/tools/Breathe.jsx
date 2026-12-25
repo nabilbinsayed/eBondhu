@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Play, Square } from 'lucide-react';
 import { usePrefs } from '../lib/prefs.jsx';
+import { haptic, setKeepScreenOn } from '../lib/android.js';
 import { Seg } from '../components/ui.jsx';
 import { ToolHeader } from './ToolHeader.jsx';
 
@@ -22,7 +23,13 @@ export default function Breathe() {
   const [phase, secs] = p.phases[i];
 
   useEffect(() => {
+    setKeepScreenOn(on);
+    return () => setKeepScreenOn(false);
+  }, [on]);
+
+  useEffect(() => {
     if (!on) return;
+    haptic('light');
     setLeft(secs);
     const el = orb.current;
     if (el) {

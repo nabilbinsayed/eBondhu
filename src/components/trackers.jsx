@@ -19,7 +19,7 @@ export function TrackerControl({ tracker, date, value }) {
   const { t } = usePrefs();
   const set = (v) => setEntry(tracker, date, v);
   if (tracker.kind === 'check') return <Check on={Number(value) >= 1} onChange={(on) => set(on ? 1 : 0)} label={tracker.name} />;
-  if (tracker.kind === 'rating') return <div style={{ width: 200 }}><Scale value={value ?? null} onChange={set} /></div>;
+  if (tracker.kind === 'rating') return <div className="tracker-rating-wrap" style={{ width: 200 }}><Scale value={value ?? null} onChange={set} /></div>;
   const step = tracker.kind === 'duration' ? 15 : 1;
   return (
     <div className="tracker-ctl">

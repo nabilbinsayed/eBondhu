@@ -1,18 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Plus, X, ShieldCheck, Check as CheckIcon, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Plus, X, ShieldCheck, Check as CheckIcon, RefreshCw, Search } from 'lucide-react';
 import { usePrefs } from '../lib/prefs.jsx';
 import {
-  getFocusLockConfig, updateFocusLockConfig, normalizeDomain,
+  getFocusLockConfig, updateFocusLockConfig, normalizeDomain, ANDROID_PRESETS,
   isAndroidNative, isDesktopNative, checkFocusLockPermissions, requestFocusLockPermission, listLockableApps,
 } from '../lib/focusLock.js';
 import { Sheet, Field, Seg, Switch } from './ui.jsx';
 
 export function FocusLockSheet({ onClose }) {
-  const { t } = usePrefs();
+  const { t, n } = usePrefs();
   const [cfg, setCfg] = useState(getFocusLockConfig);
   const [perms, setPerms] = useState(null);
   const [apps, setApps] = useState([]);
   const [loadingApps, setLoadingApps] = useState(false);
+  const [appQuery, setAppQuery] = useState('');
   const [domainInput, setDomainInput] = useState('');
   const [appInput, setAppInput] = useState('');
 
@@ -21,16 +22,32 @@ export function FocusLockSheet({ onClose }) {
 
   const patch = (p) => setCfg(updateFocusLockConfig(p));
 
-  const refreshNative = useCallback(async () => {
+  const refreshPerms = useCallback(async () => {
     setPerms(await checkFocusLockPermissions());
+  }, []);
+
+  const refreshNative = useCallback(async () => {
+    await refreshPerms();
     if (android || desktop) {
       setLoadingApps(true);
       setApps(await listLockableApps());
       setLoadingApps(false);
     }
-  }, [android, desktop]);
+  }, [android, desktop, refreshPerms]);
 
   useEffect(() => { refreshNative(); }, [refreshNative]);
+
+  useEffect(() => {
+    if (!android) return undefined;
+    const onPerms = () => { refreshPerms(); };
+    const onVis = () => { if (!document.hidden) refreshPerms(); };
+    window.addEventListener('eb-android-perms', onPerms);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.removeEventListener('eb-android-perms', onPerms);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [android, refreshPerms]);
 
   const addDomain = (e) => {
     e?.preventDefault();
@@ -67,7 +84,37 @@ export function FocusLockSheet({ onClose }) {
     patch({ [field]: has ? cur.filter((p) => p !== pkg) : [...cur, pkg] });
   };
 
-  const activeAndroidSet = new Set(cfg.mode === 'allowlist' ? cfg.androidAllowed : cfg.androidPackages);
+  const applyPreset = (presetKey) => {
+    const field = cfg.mode === 'allowlist' ? 'androidAllowed' : 'androidPackages';
+    const installed = new Set(apps.map((a) => a.packageName));
+    const hits = (ANDROID_PRESETS[presetKey] || []).filter((p) => installed.has(p));
+    if (!hits.length) return;
+    const merged = [...new Set([...(cfg[field] || []), ...hits])];
+    patch({ [field]: merged });
+  };
+
+  const activeAndroidSet = useMemo(
+    () => new Set(cfg.mode === 'allowlist' ? cfg.androidAllowed : cfg.androidPackages),
+    [cfg.mode, cfg.androidAllowed, cfg.androidPackages],
+  );
+
+  const filteredAndroidApps = useMemo(() => {
+    const q = appQuery.trim().toLowerCase();
+    const list = q
+      ? apps.filter((a) => a.label?.toLowerCase().includes(q) || a.packageName?.toLowerCase().includes(q))
+      : apps;
+    return [...list].sort((a, b) => {
+      const sa = activeAndroidSet.has(a.packageName) ? 0 : 1;
+      const sb = activeAndroidSet.has(b.packageName) ? 0 : 1;
+      if (sa !== sb) return sa - sb;
+      return (a.label || '').localeCompare(b.label || '');
+    });
+  }, [apps, appQuery, activeAndroidSet]);
+
+  const installedSelectedCount = useMemo(
+    () => apps.filter((a) => activeAndroidSet.has(a.packageName)).length,
+    [apps, activeAndroidSet],
+  );
 
   return (
     <Sheet
@@ -122,14 +169,14 @@ export function FocusLockSheet({ onClose }) {
               <span className="small" style={{ fontWeight: 600 }}>{t('Android permissions')}</span>
               <button type="button" className="btn ghost sm" onClick={refreshNative}><RefreshCw size={14} strokeWidth={1.5} />{t('Recheck')}</button>
             </div>
-            <div className="stack" style={{ gap: 8 }}>
+            <div className="stack" style={{ gap: 10 }}>
               <div className="row between">
                 <div>
                   <div className="small">{t('Usage access')}</div>
                   <div className="xs muted">{t('Detects when a blocked app opens')}</div>
                 </div>
                 {perms?.usageStats
-                  ? <span className="chip"><ShieldCheck size={13} strokeWidth={1.75} />{t('Granted')}</span>
+                  ? <span className="chip accent"><ShieldCheck size={13} strokeWidth={1.75} />{t('Granted')}</span>
                   : <button type="button" className="btn sm" onClick={() => requestFocusLockPermission('usage')}>{t('Allow')}</button>}
               </div>
               <div className="row between">
@@ -138,8 +185,17 @@ export function FocusLockSheet({ onClose }) {
                   <div className="xs muted">{t('Shows the calm lock screen over blocked apps')}</div>
                 </div>
                 {perms?.overlay
-                  ? <span className="chip"><ShieldCheck size={13} strokeWidth={1.75} />{t('Granted')}</span>
+                  ? <span className="chip accent"><ShieldCheck size={13} strokeWidth={1.75} />{t('Granted')}</span>
                   : <button type="button" className="btn sm" onClick={() => requestFocusLockPermission('overlay')}>{t('Allow')}</button>}
+              </div>
+              <div className="row between">
+                <div>
+                  <div className="small">{t('Notifications')}</div>
+                  <div className="xs muted">{t('Shows the live countdown and session complete alert')}</div>
+                </div>
+                {perms?.notifications
+                  ? <span className="chip accent"><ShieldCheck size={13} strokeWidth={1.75} />{t('Granted')}</span>
+                  : <button type="button" className="btn sm" onClick={() => requestFocusLockPermission('notifications')}>{t('Allow')}</button>}
               </div>
             </div>
             <p className="xs muted">{t('App names are checked locally during focus sessions only. Nothing is recorded or sent anywhere.')}</p>
@@ -158,13 +214,55 @@ export function FocusLockSheet({ onClose }) {
             </div>
 
             <div className="field">
-              <span>{cfg.mode === 'allowlist' ? t('Allowed apps during focus') : t('Blocked apps during focus')}</span>
+              <div className="row between">
+                <span className="small" style={{ color: 'var(--text-2)', fontWeight: 500 }}>
+                  {cfg.mode === 'allowlist' ? t('Allowed apps during focus') : t('Blocked apps during focus')}
+                </span>
+                <span className="xs muted num">{t('{n} selected', { n: n(installedSelectedCount) })}</span>
+              </div>
+
+              <div className="row wrap" style={{ gap: 6, marginTop: 4 }}>
+                {cfg.mode === 'blocklist' ? (
+                  <>
+                    <button type="button" className="btn sm" onClick={() => applyPreset('social')}>{t('Social media')}</button>
+                    <button type="button" className="btn sm" onClick={() => applyPreset('video')}>{t('Video & games')}</button>
+                  </>
+                ) : (
+                  <button type="button" className="btn sm" onClick={() => applyPreset('essentials')}>{t('Study essentials')}</button>
+                )}
+              </div>
+
+              <div className="lock-search">
+                <Search size={15} strokeWidth={1.5} className="muted" />
+                <input
+                  className="input bare"
+                  value={appQuery}
+                  onChange={(e) => setAppQuery(e.target.value)}
+                  placeholder={t('Search installed apps')}
+                  aria-label={t('Search installed apps')}
+                />
+                {appQuery && (
+                  <button type="button" className="btn ghost icon sm" onClick={() => setAppQuery('')} aria-label={t('Clear')}>
+                    <X size={14} strokeWidth={1.5} />
+                  </button>
+                )}
+              </div>
+
               <div className="lock-app-list">
                 {loadingApps && <p className="xs muted" style={{ padding: 12 }}>{t('Loading apps…')}</p>}
-                {apps.map((a) => {
+                {!loadingApps && !filteredAndroidApps.length && (
+                  <p className="xs muted" style={{ padding: 12 }}>{t('No matching apps found')}</p>
+                )}
+                {filteredAndroidApps.map((a) => {
                   const on = activeAndroidSet.has(a.packageName);
                   return (
-                    <button key={a.packageName} type="button" className={`li clickable${on ? ' on' : ''}`} style={{ border: 0, background: 'none', width: '100%', textAlign: 'left', minHeight: 40 }} onClick={() => toggleAndroidPkg(a.packageName)}>
+                    <button
+                      key={a.packageName}
+                      type="button"
+                      className={`li clickable${on ? ' on' : ''}`}
+                      style={{ border: 0, borderTop: '1px solid var(--line)', background: 'none', width: '100%', textAlign: 'left', minHeight: 44 }}
+                      onClick={() => toggleAndroidPkg(a.packageName)}
+                    >
                       <span className={`check${on ? ' on' : ''}`} aria-hidden>{on && <CheckIcon size={13} strokeWidth={2.5} />}</span>
                       <div className="li-main">
                         <div className="li-title">{a.label}</div>
@@ -229,22 +327,24 @@ export function FocusLockSheet({ onClose }) {
           </div>
         )}
 
-        <div className="stack" style={{ paddingTop: 12, borderTop: '1px solid var(--line)' }}>
-          <Field label={t('Blocked websites')} hint={t('Enforced on desktop via the eBondhu Focus Guard browser extension (127.0.0.1:47831)')}>
-            <form className="q-add" onSubmit={addDomain}>
-              <input className="input" value={domainInput} onChange={(e) => setDomainInput(e.target.value)} placeholder="youtube.com" />
-              <button type="submit" className="btn icon" disabled={!domainInput.trim()}><Plus size={16} strokeWidth={1.5} /></button>
-            </form>
-          </Field>
-          <div className="row wrap" style={{ gap: 6 }}>
-            {cfg.blockedDomains.map((dom) => (
-              <span key={dom} className="chip">
-                {dom}
-                <button type="button" style={{ border: 0, background: 'none', cursor: 'pointer', padding: 0, display: 'inline-flex' }} onClick={() => removeDomain(dom)} aria-label={t('Remove')}><X size={12} strokeWidth={2} /></button>
-              </span>
-            ))}
+        {!android && (
+          <div className="stack" style={{ paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+            <Field label={t('Blocked websites')} hint={t('Enforced on desktop via the eBondhu Focus Guard browser extension (127.0.0.1:47831)')}>
+              <form className="q-add" onSubmit={addDomain}>
+                <input className="input" value={domainInput} onChange={(e) => setDomainInput(e.target.value)} placeholder="youtube.com" />
+                <button type="submit" className="btn icon" disabled={!domainInput.trim()}><Plus size={16} strokeWidth={1.5} /></button>
+              </form>
+            </Field>
+            <div className="row wrap" style={{ gap: 6 }}>
+              {cfg.blockedDomains.map((dom) => (
+                <span key={dom} className="chip">
+                  {dom}
+                  <button type="button" style={{ border: 0, background: 'none', cursor: 'pointer', padding: 0, display: 'inline-flex' }} onClick={() => removeDomain(dom)} aria-label={t('Remove')}><X size={12} strokeWidth={2} /></button>
+                </span>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </Sheet>
   );

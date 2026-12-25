@@ -8,6 +8,7 @@ import { PROFILE_ID } from '../lib/program.js';
 import { batchSummary, todaysBatches } from '../lib/tuition.js';
 import { WAQTS, DEFAULT_SALAT_CFG, prayerTimesForDate, currentAndNextWaqt, waqtLabel, formatTimeShort, cycleWaqtStatus } from '../lib/salat.js';
 import { todaysRoutines } from '../lib/workout.js';
+import { haptic } from '../lib/android.js';
 import { useRows, useToast } from '../components/ui.jsx';
 
 export function TuitionTodayCard({ day }) {
@@ -23,6 +24,7 @@ export function TuitionTodayCard({ day }) {
 
   const log = async (batch) => {
     await save('tuition_classes', { batchId: batch.id, date: day, topic: '', status: 'done' });
+    haptic('success');
     toast(t('Logged class for {name}', { name: batch.name }));
   };
 

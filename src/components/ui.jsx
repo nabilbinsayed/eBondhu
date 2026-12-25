@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { all } from '../lib/db.js';
 import { usePrefs } from '../lib/prefs.jsx';
+import { haptic } from '../lib/android.js';
+import { useBackHandler } from '../lib/back.js';
 import { Bondhu } from './Bondhu.jsx';
 
 /** Live rows of a collection (deleted ones filtered out). */
@@ -26,6 +28,7 @@ export function PageHeader({ eyebrow, title, sub, children }) {
 
 export function Sheet({ title, onClose, children, footer, wide }) {
   const ref = useRef(null);
+  useBackHandler(true, () => { onClose(); return true; });
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
@@ -83,7 +86,7 @@ export function Scale({ value, onChange, max = 5, labels }) {
     <div className="scale" role="radiogroup">
       {Array.from({ length: max }, (_, i) => i + 1).map((v) => (
         <button key={v} type="button" role="radio" aria-checked={value === v} title={labels?.[v - 1]}
-          className={value === v ? 'on' : ''} onClick={() => onChange(value === v ? null : v)}>
+          className={value === v ? 'on' : ''} onClick={() => { haptic('light'); onChange(value === v ? null : v); }}>
           {n(v)}
         </button>
       ))}
@@ -94,7 +97,7 @@ export function Scale({ value, onChange, max = 5, labels }) {
 export function Check({ on, onChange, label }) {
   return (
     <button type="button" role="checkbox" aria-checked={!!on} aria-label={label}
-      className={`check${on ? ' on' : ''}`} onClick={() => onChange(!on)}>
+      className={`check${on ? ' on' : ''}`} onClick={() => { haptic('light'); onChange(!on); }}>
       {on && <CheckIcon size={14} strokeWidth={2.5} />}
     </button>
   );
@@ -102,7 +105,7 @@ export function Check({ on, onChange, label }) {
 
 export function Stepper({ value, onChange, step = 1, min = 0, label }) {
   const v = value === '' || value == null ? '' : Number(value);
-  const bump = (d) => onChange(Math.max(min, Math.round(((Number(v) || 0) + d) * 100) / 100));
+  const bump = (d) => { haptic('light'); onChange(Math.max(min, Math.round(((Number(v) || 0) + d) * 100) / 100)); };
   return (
     <div className="stepper">
       <button type="button" onClick={() => bump(-step)} aria-label="−"><Minus size={14} strokeWidth={1.5} /></button>
@@ -114,7 +117,7 @@ export function Stepper({ value, onChange, step = 1, min = 0, label }) {
 }
 
 export function Switch({ on, onChange, label, disabled }) {
-  return <button type="button" role="switch" aria-checked={!!on} aria-label={label} disabled={disabled} className={`switch${on ? ' on' : ''}`} onClick={() => !disabled && onChange(!on)} />;
+  return <button type="button" role="switch" aria-checked={!!on} aria-label={label} disabled={disabled} className={`switch${on ? ' on' : ''}`} onClick={() => { if (!disabled) { haptic('light'); onChange(!on); } }} />;
 }
 
 export function Empty({ title, children, action, mood = 'content' }) {

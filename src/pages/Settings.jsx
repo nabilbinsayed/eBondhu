@@ -12,7 +12,7 @@ import { QrScanControls } from '../components/QrScanner.jsx';
 import { HelpLine } from './Journal.jsx';
 import { ProgramSheet, scaleOptions } from '../components/study.jsx';
 import { save } from '../lib/db.js';
-import { PROFILE_ID, findProgram } from '../lib/program.js';
+import { PROFILE_ID, findProgram, isGpaEnabled } from '../lib/program.js';
 import { calendarList, useCalendarData, refreshCalendars, removeCalendar, eventCount, calendarErrorText } from '../lib/calendar.js';
 import { CalendarSheet } from '../components/schedule.jsx';
 import { MODULES, useEnabledModules } from '../modules/registry.jsx';
@@ -130,10 +130,22 @@ export default function Settings() {
   const profiles = useRows('profile');
   const profile = profiles?.find((p) => p.id === PROFILE_ID) || null;
   const program = findProgram(profile);
+  const subjects = useRows('subjects');
+  const gpaOn = isGpaEnabled(profile, subjects || []);
   const calendars = calendarList(profiles);
   const cal = useCalendarData();
   useEffect(() => sync.subscribe(setSt), []);
   useEffect(() => reminders.subscribeReminders(setRem), []);
+  useEffect(() => {
+    const syncPerm = () => setNotifPerm(reminders.notificationPermission());
+    window.addEventListener('eb-android-perms', syncPerm);
+    document.addEventListener('visibilitychange', syncPerm);
+    return () => {
+      window.removeEventListener('eb-android-perms', syncPerm);
+      document.removeEventListener('visibilitychange', syncPerm);
+    };
+  }, []);
+  useEffect(() => { reminders.syncAndroidAlarms().catch(() => {}); }, [lang]);
   useEffect(() => { getMeta('autoBackupDir').then(setAutoDir); }, []);
   useEffect(() => {
     if (isApp && hasFolders) invoke('get_autostart').then((v) => setAutostartState(!!v)).catch(() => {});
@@ -263,6 +275,11 @@ export default function Settings() {
                     <Switch on={!!rem.deadlinesEnabled} label={t('Upcoming deadlines')} onChange={(v) => reminders.updateRemindersConfig({ deadlinesEnabled: v })} />
                   </Row>
                 )}
+                {has('salat') && (
+                  <Row title={t('Salat waqt reminders')} desc={t('Offline alerts at each prayer time for your chosen city')}>
+                    <Switch on={!!rem.salatEnabled} label={t('Salat waqt reminders')} onChange={(v) => reminders.updateRemindersConfig({ salatEnabled: v })} />
+                  </Row>
+                )}
                 <div className="set-row" style={{ justifyContent: 'flex-start' }}>
                   <button
                     className="btn"
@@ -283,14 +300,25 @@ export default function Settings() {
           <section>
             <h3 className="section-title">{t('Study')}</h3>
             <div className="card flush">
-              <Row title={t('Degree')} desc={program ? `${program.short || program.name} · ${program.terms.find((x) => x.key === profile.currentTerm)?.label || ''}` : t('Not set. Pick a program to fill in courses, credits and syllabus topics.')}>
-                <button className="btn" onClick={() => setSheet('program')}>{program ? t('Change') : t('Set up')}</button>
+              <Row title={t('Track GPA & CGPA')} desc={t('Show grades, credits and the Results tab inside Study')}>
+                <Switch
+                  on={gpaOn}
+                  label={t('Track GPA & CGPA')}
+                  onChange={(v) => save('profile', { ...(profile || {}), id: PROFILE_ID, trackGpa: v })}
+                />
               </Row>
-              <Row title={t('Grading')} desc={t('Used for letter grades, GPA and CGPA')}>
-                <select className="select" style={{ width: 'auto' }} value={profile?.scale || 'bd-ugc'} onChange={(e) => save('profile', { ...(profile || {}), id: PROFILE_ID, scale: e.target.value })}>
-                  {scaleOptions(t).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
-              </Row>
+              {gpaOn && (
+                <>
+                  <Row title={t('Degree')} desc={program ? `${program.short || program.name} · ${program.terms.find((x) => x.key === profile.currentTerm)?.label || ''}` : t('Not set. Pick a program to fill in courses, credits and syllabus topics.')}>
+                    <button className="btn" onClick={() => setSheet('program')}>{program ? t('Change') : t('Set up')}</button>
+                  </Row>
+                  <Row title={t('Grading')} desc={t('Used for letter grades, GPA and CGPA')}>
+                    <select className="select" style={{ width: 'auto' }} value={profile?.scale || 'bd-ugc'} onChange={(e) => save('profile', { ...(profile || {}), id: PROFILE_ID, scale: e.target.value })}>
+                      {scaleOptions(t).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </Row>
+                </>
+              )}
             </div>
           </section>
         )}

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalizeDomain, matchesBlockedDomain, isPackageBlocked, strictPhraseMatches, STRICT_PHRASE,
+  canBypassFocusControl,
 } from './focusLock.js';
 
 test('normalizeDomain cleans URLs and rejects invalid values', () => {
@@ -38,4 +39,6 @@ test('strictPhraseMatches validates exact English and Bangla unlock phrases', ()
   assert.equal(strictPhraseMatches(STRICT_PHRASE.en.toUpperCase(), 'en'), true);
   assert.equal(strictPhraseMatches('let me out', 'en'), false);
   assert.equal(strictPhraseMatches(STRICT_PHRASE.bn, 'bn'), true);
+  assert.equal(canBypassFocusControl(true), false);
+  assert.equal(canBypassFocusControl(false), true);
 });

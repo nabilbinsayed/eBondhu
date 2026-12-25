@@ -2,12 +2,14 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { PrefsProvider } from './lib/prefs.jsx';
 import { FocusProvider } from './lib/focus.jsx';
-import { ToastProvider } from './components/ui.jsx';
+import { ToastProvider, useToast } from './components/ui.jsx';
 import { Shell } from './components/Shell.jsx';
 import { startSync } from './lib/sync.js';
 import { autoBackupIfDue } from './lib/backup.js';
 import { startCalendars } from './lib/calendar.js';
 import { startReminders } from './lib/reminders.js';
+import { installAndroidBackHandler } from './lib/back.js';
+import { usePrefs } from './lib/prefs.jsx';
 import { MODULES, useEnabledModules } from './modules/registry.jsx';
 import Today from './pages/Today.jsx';
 import Welcome from './pages/Welcome.jsx';
@@ -61,6 +63,15 @@ function AppRoutes() {
 
 const MODULE_JOURNAL_PAGE = MODULES.find((m) => m.id === 'journal').Page;
 
+function AndroidBackBridge() {
+  const toast = useToast();
+  const { t } = usePrefs();
+  useEffect(() => installAndroidBackHandler({
+    onExitHint: () => toast(t('Press back again to exit')),
+  }), [toast, t]);
+  return null;
+}
+
 export default function App() {
   const [welcomed, setWelcomed] = useState(() => !isFirstRun());
   useEffect(() => {
@@ -73,6 +84,7 @@ export default function App() {
   return (
     <PrefsProvider>
       <ToastProvider>
+        <AndroidBackBridge />
         <FocusProvider>
           {!welcomed ? (
             <Welcome onDone={() => setWelcomed(true)} />

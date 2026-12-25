@@ -2,50 +2,73 @@ package app.ebondhu
 
 import android.Manifest
 import android.app.AppOpsManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Process
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.provider.Settings
 import android.webkit.JavascriptInterface
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
 
-class FocusLockBridge(private val context: Context) {
+class FocusLockBridge(private val activity: MainActivity) {
+
+  private val context: Context
+    get() = activity.applicationContext
 
   @JavascriptInterface
   fun checkPermissions(): String {
     val usage = hasUsageStatsPermission()
     val overlay = Settings.canDrawOverlays(context)
-    val notif = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-    } else {
-      true
-    }
+    val notif = NotificationHelper.canPostNotifications(context)
+    val camera = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+    val exactAlarm = NotificationHelper.canScheduleExact(context)
     return JSONObject()
       .put("platform", "android")
       .put("usageStats", usage)
       .put("overlay", overlay)
       .put("notifications", notif)
+      .put("camera", camera)
+      .put("exactAlarm", exactAlarm)
       .put("ready", usage && overlay)
       .toString()
   }
 
   @JavascriptInterface
   fun requestPermission(kind: String) {
+    if (kind == "notifications") {
+      activity.requestPostNotificationsPermission()
+      return
+    }
+    val pkgUri = Uri.parse("package:${context.packageName}")
     val intent = when (kind) {
-      "usage" -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
-      "overlay" -> Intent(
-        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-        Uri.parse("package:${context.packageName}")
-      )
-      else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+      "usage" -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, pkgUri)
+      "overlay" -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkgUri)
+      "exact_alarm" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkgUri)
+      } else {
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri)
+      }
+      else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri)
     }
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    context.startActivity(intent)
+    try {
+      context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+      val fallback = when (kind) {
+        "usage" -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+        else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri)
+      }
+      fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      try { context.startActivity(fallback) } catch (_: Exception) { }
+    }
   }
 
   @JavascriptInterface
@@ -73,28 +96,118 @@ class FocusLockBridge(private val context: Context) {
 
   @JavascriptInterface
   fun startLock(configJson: String) {
+    FocusLockService.persistConfig(context, configJson)
     val intent = Intent(context, FocusLockService::class.java).apply {
       action = FocusLockService.ACTION_START
       putExtra(FocusLockService.EXTRA_CONFIG, configJson)
     }
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      context.startForegroundService(intent)
-    } else {
-      context.startService(intent)
+    try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        context.startForegroundService(intent)
+      } else {
+        context.startService(intent)
+      }
+    } catch (_: Exception) {
+      // Fallback: still schedule completion alarm so user gets notified.
+      try {
+        val obj = JSONObject(configJson)
+        val endsAt = obj.optLong("endsAt", 0L)
+        if (endsAt > System.currentTimeMillis()) {
+          NotificationHelper.scheduleFocusDoneAlarm(
+            context,
+            endsAt,
+            obj.optString("lang", "bn"),
+            obj.optString("label", "")
+          )
+        }
+      } catch (_: Exception) { }
     }
   }
 
   @JavascriptInterface
   fun stopLock() {
-    val intent = Intent(context, FocusLockService::class.java).apply {
-      action = FocusLockService.ACTION_STOP
+    FocusLockService.clearPersistedState(context)
+    NotificationHelper.cancelFocusDoneAlarm(context)
+    context.sendBroadcast(Intent(FocusLockService.ACTION_DISMISS_OVERLAY).setPackage(context.packageName))
+    activity.stopService(Intent(activity, FocusLockService::class.java))
+  }
+
+  @JavascriptInterface
+  fun getLockStats(): String {
+    return FocusLockService.getLockStatsJson(context)
+  }
+
+  @JavascriptInterface
+  fun setSystemBarStyle(isDark: Boolean) {
+    activity.applySystemBarTheme(isDark)
+  }
+
+  @JavascriptInterface
+  fun syncInsets() {
+    activity.injectInsets()
+  }
+
+  @JavascriptInterface
+  fun setKeepScreenOn(on: Boolean) {
+    activity.setKeepScreenOn(on)
+  }
+
+  @JavascriptInterface
+  fun haptic(kind: String) {
+    try {
+      val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+        vm?.defaultVibrator
+      } else {
+        @Suppress("DEPRECATION")
+        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+      }
+      if (vibrator == null || !vibrator.hasVibrator()) return
+
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val effect = when (kind) {
+          "success" -> VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)
+          "warning" -> VibrationEffect.createPredefined(VibrationEffect.EFFECT_DOUBLE_CLICK)
+          "medium" -> VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
+          else -> VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
+        }
+        vibrator.vibrate(effect)
+      } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val ms = when (kind) {
+          "success" -> 28L
+          "warning" -> 40L
+          "medium" -> 18L
+          else -> 10L
+        }
+        vibrator.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
+      } else {
+        @Suppress("DEPRECATION")
+        vibrator.vibrate(12L)
+      }
+    } catch (_: Exception) {
+      // Ignore missing vibrator hardware
     }
-    context.startService(intent)
+  }
+
+  @JavascriptInterface
+  fun sendNotification(id: Int, channel: String, title: String, body: String, route: String) {
+    NotificationHelper.showNotification(context, id, channel, title, body, route)
+  }
+
+  @JavascriptInterface
+  fun scheduleAlarms(alarmsJson: String) {
+    NotificationHelper.saveAndScheduleAlarms(context, alarmsJson)
+  }
+
+  @JavascriptInterface
+  fun cancelAllReminders() {
+    NotificationHelper.cancelAllReminderAlarms(context)
   }
 
   private fun hasUsageStatsPermission(): Boolean {
     val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager ?: return false
     val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      @Suppress("DEPRECATION")
       appOps.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
     } else {
       @Suppress("DEPRECATION")

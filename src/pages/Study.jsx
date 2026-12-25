@@ -6,7 +6,7 @@ import { save, remove } from '../lib/db.js';
 import { today, diffDays, periodRange } from '../lib/dates.js';
 import { sumBy, avg } from '../lib/stats.js';
 import { gpaOf, gpOf, byTerm, scaleOf, neededFor } from '../lib/grades.js';
-import { PROFILE_ID, findProgram, currentCourses, nextTerm, coverage, cycleTopic, topicId, topicMap } from '../lib/program.js';
+import { PROFILE_ID, findProgram, currentCourses, nextTerm, coverage, cycleTopic, topicId, topicMap, isGpaEnabled } from '../lib/program.js';
 import { PageHeader, Sheet, Field, Check, Empty, Stat, Seg, Bar, useRows, useToast } from '../components/ui.jsx';
 import { ProgramSheet, ElectiveSheet, SubjectSheet, markGrade } from '../components/study.jsx';
 import { WeekView } from '../components/schedule.jsx';
@@ -107,8 +107,6 @@ export default function Study() {
   const { t, n, n2, date, mins, credits } = usePrefs();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
-  const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'deadlines';
-  const setTab = (k) => setParams({ tab: k }, { replace: true });
   const [sheet, setSheet] = useState(null);
   const [showDone, setShowDone] = useState(false);
   const [showOther, setShowOther] = useState(false);
@@ -133,6 +131,11 @@ export default function Study() {
   const termIdx = program ? program.terms.findIndex((x) => x.key === profile.currentTerm) : -1;
 
   const live = subjects.filter((s) => !s.archived);
+  const gpaOn = isGpaEnabled(profile, live);
+  const visibleTabs = gpaOn ? TABS : TABS.filter((k) => k !== 'results');
+  const rawTab = params.get('tab');
+  const tab = visibleTabs.includes(rawTab) ? rawTab : 'deadlines';
+  const setTab = (k) => setParams({ tab: k }, { replace: true });
   const isCurrent = (s) => !program || !s.termKey || s.termKey === profile.currentTerm;
   const current = live.filter(isCurrent).sort((a, b) => (a.kind === 'sessional') - (b.kind === 'sessional') || a.name.localeCompare(b.name));
   const other = live.filter((s) => !isCurrent(s));
@@ -190,9 +193,9 @@ export default function Study() {
       <button key={s.id} className="li clickable" style={{ border: 0, borderTop: '1px solid var(--line)', background: 'none', width: '100%', textAlign: 'left' }} onClick={() => setSheet({ type: 'courses', item: s })}>
         <div className="li-main">
           <div className="li-title">{s.name}</div>
-          <div className="li-meta">{[s.code, credits(s.credits || 0), s.kind === 'sessional' ? t('Sessional') : null, !program && s.term ? s.term : null].filter(Boolean).join(' · ')}</div>
+          <div className="li-meta">{[s.code, gpaOn && s.credits ? credits(s.credits) : null, gpaOn && s.kind === 'sessional' ? t('Sessional') : null, !program && s.term ? s.term : null].filter(Boolean).join(' · ')}</div>
         </div>
-        {gp != null ? <span className="chip accent num">{s.grade || n2(gp)}</span> : <Coverage c={cov} />}
+        {gpaOn && gp != null ? <span className="chip accent num">{s.grade || n2(gp)}</span> : <Coverage c={cov} />}
       </button>
     );
   };
@@ -204,24 +207,35 @@ export default function Study() {
   return (
     <div className="page">
       <PageHeader eyebrow={program ? `${program.short || program.name}${termInfo ? ` · ${termInfo.label}` : ''}` : null} title={t('Study')}
-        sub={program ? null : t('Deadlines, courses, marks and your GPA in one place')}>
-        <button className="btn" onClick={() => setSheet({ type: 'program' })}><GraduationCap size={16} strokeWidth={1.5} />{program ? t('Degree') : t('Set up your degree')}</button>
+        sub={program ? null : t('Deadlines, subjects, syllabus and marks in one place')}>
+        <button className="btn ghost" onClick={() => setSheet({ type: 'program' })}><GraduationCap size={16} strokeWidth={1.5} />{gpaOn ? t('GPA & Degree') : t('GPA')}</button>
         <button className="btn primary" onClick={add}><Plus size={16} strokeWidth={1.5} />{addLabel}</button>
       </PageHeader>
 
       <div className="grid cols-4" style={{ marginBottom: 32 }}>
-        <Stat label={t('CGPA')} value={cg ? n2(cg.value) : '–'} unit={cg ? credits(cg.credits) : null} />
-        {totalCredits
-          ? <Stat label={t('Credits earned')} value={n(cg?.earned || 0)} unit={`/ ${n(totalCredits)}`} />
-          : <Stat label={t('Focus this week')} value={mins(sumBy(weekSessions, (s) => s.minutes))} />}
-        <Stat label={t('Open deadlines')} value={n(open.length)} />
-        {syllabusPct != null
-          ? <Stat label={t('Syllabus covered')} value={n(Math.round(syllabusPct * 100))} unit="%" />
-          : <Stat label={t('Average mark')} value={avgPct == null ? '–' : n(Math.round(avgPct))} unit={avgPct == null ? null : '%'} />}
+        {gpaOn ? (
+          <>
+            <Stat label={t('CGPA')} value={cg ? n2(cg.value) : '–'} unit={cg ? credits(cg.credits) : null} />
+            {totalCredits
+              ? <Stat label={t('Credits earned')} value={n(cg?.earned || 0)} unit={`/ ${n(totalCredits)}`} />
+              : <Stat label={t('Focus this week')} value={mins(sumBy(weekSessions, (s) => s.minutes))} />}
+            <Stat label={t('Open deadlines')} value={n(open.length)} />
+            {syllabusPct != null
+              ? <Stat label={t('Syllabus covered')} value={n(Math.round(syllabusPct * 100))} unit="%" />
+              : <Stat label={t('Average mark')} value={avgPct == null ? '–' : n(Math.round(avgPct))} unit={avgPct == null ? null : '%'} />}
+          </>
+        ) : (
+          <>
+            <Stat label={t('Open deadlines')} value={n(open.length)} />
+            <Stat label={t('Focus this week')} value={mins(sumBy(weekSessions, (s) => s.minutes))} />
+            <Stat label={t('Syllabus covered')} value={syllabusPct == null ? '–' : n(Math.round(syllabusPct * 100))} unit={syllabusPct == null ? null : '%'} />
+            <Stat label={t('Average mark')} value={avgPct == null ? '–' : n(Math.round(avgPct))} unit={avgPct == null ? null : '%'} />
+          </>
+        )}
       </div>
 
       <div className="tabs" role="tablist">
-        {[['deadlines', t('Deadlines')], ['week', t('Schedule')], ['courses', t('Courses')], ['syllabus', t('Syllabus')], ['marks', t('Marks')], ['results', t('Results')]].map(([k, l]) => (
+        {[['deadlines', t('Deadlines')], ['week', t('Schedule')], ['courses', t('Courses')], ['syllabus', t('Syllabus')], ['marks', t('Marks')], ...(gpaOn ? [['results', t('Results')]] : [])].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
@@ -253,16 +267,13 @@ export default function Study() {
       {tab === 'courses' && (
         <div className="stack">
           {!live.length ? (
-            <section className="card"><Empty title={t('No courses yet')} action={<div className="row" style={{ justifyContent: 'center' }}>
-              <button className="btn primary" onClick={() => setSheet({ type: 'program' })}>{t('Set up your degree')}</button>
-              <button className="btn" onClick={add}>{t('Add a course')}</button>
-            </div>}>
-              {t('Pick your program to fill in your courses automatically, or add them yourself.')}
+            <section className="card"><Empty title={t('No courses yet')} action={<button className="btn primary" onClick={add}>{t('Add a course')}</button>}>
+              {t('Add your subjects and syllabus topics. Optional GPA and degree templates live under GPA.')}
             </Empty></section>
           ) : (
             <>
               <div>
-                <h3 className="section-title">{termInfo ? termInfo.label : t('Current courses')} <span className="muted num" style={{ fontWeight: 400 }}>{credits(sumBy(current, (s) => s.credits))}</span></h3>
+                <h3 className="section-title">{termInfo ? termInfo.label : t('Current courses')}{gpaOn && sumBy(current, (s) => s.credits) > 0 && <> <span className="muted num" style={{ fontWeight: 400 }}>{credits(sumBy(current, (s) => s.credits))}</span></>}</h3>
                 <section className="card flush"><div className="list">{current.map(courseRow)}</div></section>
               </div>
               {other.length > 0 && (
@@ -412,7 +423,7 @@ export default function Study() {
       )}
 
       {sheet?.type === 'deadlines' && <TaskSheet task={sheet.item.id ? sheet.item : null} subjects={currentCourses(live, profile, sheet.item.subjectId)} onClose={() => setSheet(null)} />}
-      {sheet?.type === 'courses' && <SubjectSheet subject={sheet.item.id ? sheet.item : null} scale={scale} onClose={() => setSheet(null)} />}
+      {sheet?.type === 'courses' && <SubjectSheet subject={sheet.item.id ? sheet.item : null} scale={scale} gpaOn={gpaOn} onClose={() => setSheet(null)} />}
       {sheet?.type === 'marks' && <MarkSheet mark={sheet.item.id ? sheet.item : null} subjects={currentCourses(live, profile, sheet.item.subjectId)} onClose={() => setSheet(null)} />}
       {sheet?.type === 'program' && <ProgramSheet profile={profile} program={program} onClose={() => setSheet(null)} />}
       {sheet?.type === 'elective' && <ElectiveSheet subject={sheet.item} program={program} onClose={() => setSheet(null)} />}

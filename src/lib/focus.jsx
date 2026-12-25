@@ -2,8 +2,15 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { save, all, db } from './db.js';
 import { entryId } from './stats.js';
 import { today } from './dates.js';
+import { usePrefs } from './prefs.jsx';
+import { haptic } from './android.js';
 import {
-  getFocusLockConfig, subscribeFocusLock, engageFocusLock, releaseFocusLock, updateTrayStatus,
+  getFocusLockConfig,
+  subscribeFocusLock,
+  engageFocusLock,
+  releaseFocusLock,
+  updateTrayStatus,
+  isAndroidNative,
 } from './focusLock.js';
 
 // The focus timer lives above the router so it keeps running while you move
@@ -29,6 +36,7 @@ function claimEnd(endsAt) {
 
 function notify(title, body) {
   try {
+    if (isAndroidNative()) return; // Native foreground service + AlarmManager deliver completion alerts on Android.
     if (!document.hidden || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
     new Notification(title, { body, icon: '/favicon.svg', tag: 'eb-focus' });
   } catch { /* not supported */ }
@@ -52,6 +60,7 @@ function chime() {
 }
 
 export function FocusProvider({ children }) {
+  const { lang, resolved } = usePrefs();
   const [s, setS] = useState(load);
   const [lockCfg, setLockCfg] = useState(getFocusLockConfig);
   const [, tick] = useState(0);
@@ -70,15 +79,25 @@ export function FocusProvider({ children }) {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  // Engage or release native Focus Lock whenever running focus state or lock config changes.
+  // Engage or release native foreground timer & Focus Lock whenever state/config changes.
+  // On Android, keep the foreground countdown service alive for any running session (even if lock is off).
   const lockActive = s.running && s.phase === 'focus' && !!lockCfg.enabled;
+  const serviceActive = s.running && !!s.endsAt && (lockActive || isAndroidNative());
   useEffect(() => {
-    if (lockActive && s.endsAt) {
-      engageFocusLock({ endsAt: s.endsAt, label: s.label, config: lockCfg });
+    if (serviceActive && s.endsAt) {
+      engageFocusLock({
+        endsAt: s.endsAt,
+        label: s.label,
+        phase: s.phase,
+        lockEnabled: lockActive,
+        lang,
+        isDark: resolved === 'dark',
+        config: lockCfg,
+      });
     } else {
       releaseFocusLock();
     }
-  }, [lockActive, s.endsAt, s.label, lockCfg]);
+  }, [serviceActive, lockActive, s.endsAt, s.label, s.phase, lang, resolved, lockCfg]);
 
   const logSession = useCallback(async (minutes, st) => {
     if (minutes < 1) return;
@@ -99,13 +118,14 @@ export function FocusProvider({ children }) {
     if (!skipped && st.endsAt && !claimEnd(st.endsAt)) return;
     if (!skipped) {
       chime();
+      haptic('success');
       notify(st.phase === 'focus' ? 'eBondhu · Focus done' : 'eBondhu · Break over', st.label || '');
     }
     if (st.phase === 'focus') {
       await logSession(st.focusMin, st);
-      releaseFocusLock();
       setS({ ...st, phase: 'break', running: true, remaining: st.breakMin * 60, endsAt: Date.now() + st.breakMin * 60000 });
     } else {
+      releaseFocusLock();
       setS({ ...st, phase: 'focus', running: false, remaining: st.focusMin * 60, endsAt: null });
     }
   }, [logSession]);
@@ -143,12 +163,20 @@ export function FocusProvider({ children }) {
     lockActive,
     strictActive: lockActive && !!lockCfg.strict,
     start: () => {
-      try { if (typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission(); } catch { /* ignore */ }
+      haptic('medium');
+      try { if (!isAndroidNative() && typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission(); } catch { /* ignore */ }
       setS((x) => ({ ...x, running: true, endsAt: Date.now() + x.remaining * 1000 }));
     },
-    pause: () => setS((x) => ({ ...x, running: false, remaining: Math.max(0, Math.round((x.endsAt - Date.now()) / 1000)), endsAt: null })),
-    reset: () => setS((x) => ({ ...x, running: false, phase: 'focus', remaining: x.focusMin * 60, endsAt: null })),
+    pause: () => {
+      haptic('light');
+      setS((x) => ({ ...x, running: false, remaining: Math.max(0, Math.round((x.endsAt - Date.now()) / 1000)), endsAt: null }));
+    },
+    reset: () => {
+      haptic('light');
+      setS((x) => ({ ...x, running: false, phase: 'focus', remaining: x.focusMin * 60, endsAt: null }));
+    },
     finishEarly: async () => {
+      haptic('success');
       const st = sRef.current;
       if (st.phase === 'focus') {
         const left = st.running ? (st.endsAt - Date.now()) / 1000 : st.remaining;
@@ -158,7 +186,8 @@ export function FocusProvider({ children }) {
     },
     skip: () => complete({ skipped: true }),
     focusOn: (label) => {
-      try { if (typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission(); } catch { /* ignore */ }
+      haptic('medium');
+      try { if (!isAndroidNative() && typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission(); } catch { /* ignore */ }
       setS((x) => (x.running && x.phase === 'focus'
         ? { ...x, label }
         : { ...x, label, phase: 'focus', running: true, remaining: x.focusMin * 60, endsAt: Date.now() + x.focusMin * 60000 }));

@@ -5,10 +5,12 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Play, Pause, Plus, Trash2, RotateCcw, SkipForward, Square, ListTodo, ListChecks, Timer,
-  PictureInPicture2, X, Repeat, ChevronDown, CalendarCheck,
+  PictureInPicture2, X, Repeat, ChevronDown, CalendarCheck, Lock,
 } from 'lucide-react';
 import { usePrefs } from '../lib/prefs.jsx';
 import { useFocus } from '../lib/focus.jsx';
+import { canBypassFocusControl } from '../lib/focusLock.js';
+import { useBackHandler } from '../lib/back.js';
 import { save, remove, newId } from '../lib/db.js';
 import { today, toKey } from '../lib/dates.js';
 import { entryMap, entryId, isDue, isQuotaSchedule } from '../lib/stats.js';
@@ -78,7 +80,9 @@ export function TodoList({ autoFocus, limit }) {
             <Check on={false} label={x.title} onChange={(v) => tick(x, v)} />
             <span className="q-text">{x.title}</span>
             {active(x)
-              ? <button className="btn ghost icon sm" onClick={focus.pause} aria-label={t('Pause')} title={t('Pause')}><Pause {...IC} /></button>
+              ? (focus.strictActive
+                  ? <button className="btn ghost icon sm" onClick={() => { window.location.hash = '#/tools/focus'; }} aria-label={t('Strict mode is active')} title={t('Strict mode is active')}><Lock size={14} strokeWidth={1.5} /></button>
+                  : <button className="btn ghost icon sm" onClick={focus.pause} aria-label={t('Pause')} title={t('Pause')}><Pause {...IC} /></button>)
               : <button className="btn ghost icon sm q-hover" onClick={() => focus.focusOn(x.title)} aria-label={t('Focus on this')} title={t('Focus on this')}><Play {...IC} /></button>}
             <button className="btn ghost icon sm q-hover" onClick={() => remove('tasks', x.id)} aria-label={t('Delete')} title={t('Delete')}><Trash2 {...IC} /></button>
           </div>
@@ -237,7 +241,7 @@ export function Checklists() {
 
 const LENGTHS = [15, 25, 50];
 
-export function FocusMini() {
+export function FocusMini({ onOpenFocus }) {
   const { t, mins } = usePrefs();
   const f = useFocus();
   const sessions = useRows('sessions');
@@ -245,6 +249,14 @@ export function FocusMini() {
   const frac = f.total ? f.remaining / f.total : 0;
   const R = 46, C = 2 * Math.PI * R;
   const idle = !f.running && f.remaining === f.total;
+  const openTimer = () => {
+    if (onOpenFocus) onOpenFocus();
+    window.location.hash = '#/tools/focus';
+  };
+  const guarded = (fn) => () => {
+    if (!canBypassFocusControl(f.strictActive)) openTimer();
+    else fn();
+  };
 
   return (
     <div className="q-focus">
@@ -260,12 +272,12 @@ export function FocusMini() {
           <div className="xs muted">{f.phase === 'focus' ? t('Focus') : t('Break')}{f.label ? ` · ${f.label}` : ''}</div>
           <div className="row" style={{ marginTop: 10, gap: 6 }}>
             {f.running
-              ? <button className="btn sm" onClick={f.pause}><Pause size={14} strokeWidth={1.5} />{t('Pause')}</button>
+              ? <button className="btn sm" onClick={guarded(f.pause)}>{f.strictActive ? <Lock size={14} strokeWidth={1.5} /> : <Pause size={14} strokeWidth={1.5} />}{f.strictActive ? t('Unlock') : t('Pause')}</button>
               : <button className="btn primary sm" onClick={f.start}><Play size={14} strokeWidth={1.5} />{idle ? t('Start') : t('Resume')}</button>}
             {f.phase === 'focus'
-              ? !idle && <button className="btn ghost icon sm" onClick={f.finishEarly} aria-label={t('Finish and save')} title={t('Finish and save')}><Square size={13} strokeWidth={1.5} /></button>
+              ? !idle && <button className="btn ghost icon sm" onClick={guarded(f.finishEarly)} aria-label={t('Finish and save')} title={t('Finish and save')}><Square size={13} strokeWidth={1.5} /></button>
               : <button className="btn ghost icon sm" onClick={f.skip} aria-label={t('Skip break')} title={t('Skip break')}><SkipForward size={14} strokeWidth={1.5} /></button>}
-            {!idle && <button className="btn ghost icon sm" onClick={f.reset} aria-label={t('Reset')} title={t('Reset')}><RotateCcw size={14} strokeWidth={1.5} /></button>}
+            {!idle && <button className="btn ghost icon sm" onClick={guarded(f.reset)} aria-label={t('Reset')} title={t('Reset')}><RotateCcw size={14} strokeWidth={1.5} /></button>}
           </div>
         </div>
       </div>
@@ -374,7 +386,7 @@ export const QUICK_TABS = [
   { id: 'focus', label: 'Timer', icon: Timer },
 ];
 
-export function QuickPanel({ tab, onTab, tools }) {
+export function QuickPanel({ tab, onTab, tools, onOpenFocus }) {
   const { t, n } = usePrefs();
   const todos = useTodos();
   const lists = useRows('lists');
@@ -395,7 +407,7 @@ export function QuickPanel({ tab, onTab, tools }) {
         {tab === 'today' && <TodayQuick />}
         {tab === 'todos' && <TodoList autoFocus />}
         {tab === 'lists' && <Checklists />}
-        {tab === 'focus' && <FocusMini />}
+        {tab === 'focus' && <FocusMini onOpenFocus={onOpenFocus} />}
       </div>
     </div>
   );
@@ -439,6 +451,7 @@ export function QuickDock() {
   const panel = useRef(null);
   const btn = useRef(null);
   const pickTab = (x) => { setTab(x); try { localStorage.setItem(TAB_KEY, x); } catch { /* ignore */ } };
+  useBackHandler(open, () => { setOpen(false); return true; });
 
   useEffect(() => {
     const onKey = (e) => {
@@ -466,7 +479,7 @@ export function QuickDock() {
     <div className="q-dock">
       {open && (
         <div ref={panel} className="q-dock-panel" role="dialog" aria-label={t('Quick tools')}>
-          <QuickPanel tab={tab} onTab={pickTab} tools={(
+          <QuickPanel tab={tab} onTab={pickTab} onOpenFocus={() => setOpen(false)} tools={(
             <>
               {canPopOut && (
                 <button className="btn ghost icon sm" onClick={() => { setOpen(false); openMini(); }} aria-label={t('Pop out')} title={t('Pop out into a small window')}>
@@ -481,9 +494,9 @@ export function QuickDock() {
       )}
       <div className={`q-launch${live ? ' live' : ''}${f.phase === 'break' ? ' brk' : ''}`}>
         {live && (
-          <button className="q-launch-play" onClick={f.running ? f.pause : f.start} aria-label={f.running ? t('Pause') : t('Resume')}>
-            {f.running ? <Pause size={14} strokeWidth={2} /> : <Play size={14} strokeWidth={2} />}
-          </button>
+          f.running && f.strictActive
+            ? <button className="q-launch-play" onClick={() => { setOpen(false); window.location.hash = '#/tools/focus'; }} aria-label={t('Strict mode is active')}><Lock size={14} strokeWidth={2} /></button>
+            : <button className="q-launch-play" onClick={f.running ? f.pause : f.start} aria-label={f.running ? t('Pause') : t('Resume')}>{f.running ? <Pause size={14} strokeWidth={2} /> : <Play size={14} strokeWidth={2} />}</button>
         )}
         <button ref={btn} className="q-launch-main" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={t('Quick tools: to-dos, checklists and timer')}>
           {live

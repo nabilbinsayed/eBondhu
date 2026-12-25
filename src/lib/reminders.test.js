@@ -7,6 +7,7 @@ import {
   shouldRemindCheckin,
   dueDeadlinesSummary,
   shouldRemindDeadlines,
+  buildUpcomingAlarms,
 } from './reminders.js';
 
 test('parseTime and isPastTime handle valid and invalid clock strings', () => {
@@ -48,4 +49,37 @@ test('dueDeadlinesSummary and shouldRemindDeadlines count overdue, today, and to
   assert.deepEqual(shouldRemindDeadlines({ config: cfg, now: morning, todayKey: '2026-12-08', tasks }), summary);
   assert.equal(shouldRemindDeadlines({ config: { ...cfg, lastDeadlinesDay: '2026-12-08' }, now: morning, todayKey: '2026-12-08', tasks }), null);
   assert.equal(shouldRemindDeadlines({ config: cfg, now: new Date(2026, 11, 8, 8, 0), todayKey: '2026-12-08', tasks }), null);
+});
+
+test('buildUpcomingAlarms schedules check-in, study deadlines, and offline Salat waqts', () => {
+  const now = new Date(2026, 11, 25, 10, 0); // 10:00 AM local
+  const alarms = buildUpcomingAlarms({
+    config: { enabled: true, checkinEnabled: true, checkinTime: '21:00', deadlinesEnabled: true, deadlinesTime: '09:00' },
+    now,
+    lang: 'en',
+    salatEnabled: true,
+    salatCfg: { city: 'dhaka', madhab: 'hanafi' },
+    hasStudy: true,
+    tasks: [{ id: 't1', due: '2026-12-25', done: false }],
+  });
+
+  const checkin = alarms.find((a) => a.id === 2101);
+  assert.ok(checkin);
+  assert.equal(checkin.repeatDaily, true);
+  assert.ok(checkin.triggerAt > now.getTime());
+
+  const deadline = alarms.find((a) => a.id === 2102);
+  assert.ok(deadline);
+  // 09:00 already passed at 10:00, so it rolls forward to tomorrow.
+  assert.ok(deadline.triggerAt > now.getTime() + 20 * 3600 * 1000);
+  assert.equal(deadline.route, '#/study');
+
+  const salat = alarms.filter((a) => a.channel === 'ebondhu_salat');
+  // At 10:00 AM, Fajr today has passed, leaving 4 today + 5 tomorrow = 9 future Salat alarms.
+  assert.equal(salat.length, 9);
+  assert.ok(salat.every((a) => a.triggerAt > now.getTime()));
+  assert.ok(salat.some((a) => a.title.includes('Jumu’ah'))); // 2026-12-25 is a Friday!
+
+  const none = buildUpcomingAlarms({ config: { enabled: false }, now, salatEnabled: false });
+  assert.equal(none.length, 0);
 });

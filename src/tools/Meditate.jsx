@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Play, Square } from 'lucide-react';
 import { usePrefs } from '../lib/prefs.jsx';
+import { haptic, setKeepScreenOn } from '../lib/android.js';
+import { useBackHandler } from '../lib/back.js';
 import { MEDITATION_SCRIPTS, scriptTotalSeconds } from './meditationScripts.js';
 import { Bar } from '../components/ui.jsx';
 import { ToolHeader } from './ToolHeader.jsx';
@@ -13,11 +15,22 @@ export default function Meditate() {
   const total = script ? scriptTotalSeconds(script) : 0;
 
   useEffect(() => {
+    setKeepScreenOn(!!script);
+    return () => setKeepScreenOn(false);
+  }, [script]);
+
+  useBackHandler(!!script, () => {
+    setActive(null);
+    setElapsed(0);
+    return true;
+  });
+
+  useEffect(() => {
     if (!script) return;
     const start = Date.now() - elapsed * 1000;
     const id = setInterval(() => {
       const e = Math.floor((Date.now() - start) / 1000);
-      if (e >= total) { setActive(null); setElapsed(0); } else setElapsed(e);
+      if (e >= total) { haptic('success'); setActive(null); setElapsed(0); } else setElapsed(e);
     }, 500);
     return () => clearInterval(id);
   }, [active]); // eslint-disable-line react-hooks/exhaustive-deps

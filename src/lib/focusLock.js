@@ -2,6 +2,7 @@
 // for Android (YPT-style app blocking) and Desktop (process watcher + browser guard).
 
 import { isApp, hasFolders, invoke } from './platform.js';
+import { getAndroidLockStats } from './android.js';
 
 const LS_KEY = 'eb.focusLock';
 
@@ -24,6 +25,41 @@ export const DEFAULT_ANDROID_BLOCKED = [
   'com.reddit.frontpage',
   'com.twitter.android',
 ];
+
+export const ANDROID_PRESETS = {
+  social: [
+    'com.instagram.android',
+    'com.facebook.katana',
+    'com.facebook.lite',
+    'com.facebook.orca',
+    'com.zhiliaoapp.musically',
+    'com.ss.android.ugc.trill',
+    'com.reddit.frontpage',
+    'com.twitter.android',
+    'com.snapchat.android',
+    'com.whatsapp',
+    'org.telegram.messenger',
+  ],
+  video: [
+    'com.google.android.youtube',
+    'com.netflix.mediaclient',
+    'com.amazon.avod.thirdpartyclient',
+    'tv.twitch.android.app',
+    'com.spotify.music',
+  ],
+  essentials: [
+    'com.android.calculator2',
+    'com.google.android.calculator',
+    'com.sec.android.app.popupcalculator',
+    'com.android.deskclock',
+    'com.google.android.deskclock',
+    'com.google.android.dialer',
+    'com.android.dialer',
+    'com.google.android.apps.docs',
+    'com.google.android.keep',
+    'md.obsidian',
+  ],
+};
 
 export const EMERGENCY_PACKAGES = new Set([
   'app.ebondhu',
@@ -101,6 +137,10 @@ export function strictPhraseMatches(input, lang = 'en') {
   return String(input || '').trim().toLowerCase() === expected.toLowerCase();
 }
 
+export function canBypassFocusControl(strictActive) {
+  return !strictActive;
+}
+
 export function getFocusLockConfig() {
   try {
     const raw = localStorage.getItem(LS_KEY);
@@ -135,7 +175,7 @@ export async function checkFocusLockPermissions() {
     try {
       return JSON.parse(window.EBondhuAndroid.checkPermissions());
     } catch {
-      return { platform: 'android', usageStats: false, overlay: false, notifications: false };
+      return { platform: 'android', usageStats: false, overlay: false, notifications: false, camera: false, exactAlarm: false, ready: false };
     }
   }
   if (isDesktopNative()) {
@@ -170,23 +210,40 @@ export async function listLockableApps() {
   return [];
 }
 
-export async function engageFocusLock({ endsAt, label = '', config = getFocusLockConfig() }) {
-  if (!config?.enabled) return false;
+export function getLockStats() {
+  if (isAndroidNative()) return getAndroidLockStats();
+  return { active: false, blockedCount: 0, endsAt: 0, lockEnabled: false };
+}
+
+export async function engageFocusLock({
+  endsAt,
+  label = '',
+  phase = 'focus',
+  lockEnabled = true,
+  lang = 'bn',
+  isDark = true,
+  config = getFocusLockConfig(),
+}) {
   if (isAndroidNative()) {
     try {
       window.EBondhuAndroid.startLock(JSON.stringify({
         endsAt,
         label,
-        mode: config.mode,
-        strict: !!config.strict,
-        blockedPackages: config.androidPackages || [],
-        allowedPackages: [...EMERGENCY_PACKAGES, ...(config.androidAllowed || [])],
+        phase,
+        lang,
+        isDark: !!isDark,
+        lockEnabled: !!lockEnabled && phase === 'focus',
+        mode: config?.mode || 'blocklist',
+        strict: !!config?.strict,
+        blockedPackages: config?.androidPackages || [],
+        allowedPackages: [...EMERGENCY_PACKAGES, ...(config?.androidAllowed || [])],
       }));
       return true;
     } catch {
       return false;
     }
   }
+  if (!lockEnabled || phase !== 'focus') return false;
   if (isDesktopNative()) {
     try {
       await invoke('focus_lock_start', {

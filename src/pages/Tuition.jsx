@@ -4,6 +4,8 @@ import { usePrefs } from '../lib/prefs.jsx';
 import { save, remove } from '../lib/db.js';
 import { today } from '../lib/dates.js';
 import { batchSummary, batchClasses, batchPayments, tuitionOverview } from '../lib/tuition.js';
+import { haptic } from '../lib/android.js';
+import { useBackHandler } from '../lib/back.js';
 import { PageHeader, Empty, Stat, Bar, Sheet, Field, Seg, Switch, useRows, useToast } from '../components/ui.jsx';
 
 const WEEK = [6, 0, 1, 2, 3, 4, 5]; // Sat..Fri
@@ -145,6 +147,7 @@ function LogClassSheet({ batch, onClose }) {
   const submit = async (e) => {
     e?.preventDefault();
     await save('tuition_classes', { batchId: batch.id, date: f.date, topic: f.topic.trim(), status: f.status });
+    haptic('success');
     toast(t('Class logged'));
     onClose();
   };
@@ -201,6 +204,7 @@ function PaymentSheet({ batch, summary, onClose }) {
       amount: amt,
       note: f.note.trim(),
     });
+    haptic('success');
     toast(t('Payment recorded'));
     onClose();
   };
@@ -239,6 +243,7 @@ function PaymentSheet({ batch, summary, onClose }) {
 
 function BatchDetail({ batch, classes, payments, onBack, onEdit, onLog, onPay }) {
   const { t, n, date } = usePrefs();
+  useBackHandler(true, () => { onBack(); return true; });
   const sum = useMemo(() => batchSummary(batch, classes, payments), [batch, classes, payments]);
   const cls = useMemo(() => batchClasses(batch.id, classes).reverse(), [batch.id, classes]);
   const pays = useMemo(() => batchPayments(batch.id, payments).reverse(), [batch.id, payments]);
@@ -340,6 +345,7 @@ export default function Tuition() {
 
   const quickLog = async (b) => {
     await save('tuition_classes', { batchId: b.id, date: today(), topic: '', status: 'done' });
+    haptic('success');
     toast(t('Logged class for {name}', { name: b.name }));
   };
 

@@ -7,6 +7,15 @@ let audioCtx = null;
 let masterGain = null;
 let compressor = null;
 let isPlaying = false;
+let activePresetId = null;
+let sleepEndsAt = null;
+let sleepTimerId = null;
+const stateListeners = new Set();
+
+function emitState() {
+  const st = getSoundscapeState();
+  stateListeners.forEach((fn) => { try { fn(st); } catch { /* ignore */ } });
+}
 
 // Audio Layer Node References
 const layers = {
@@ -313,6 +322,7 @@ function setupBinaural(beatFreq = 10, baseFreq = 210) {
 /** Start entire Soundscape engine */
 export function startSoundscape() {
   initAudio();
+  if (audioCtx?.state === 'suspended') audioCtx.resume().catch(() => {});
   if (isPlaying) return;
 
   setupRain();
@@ -322,10 +332,12 @@ export function startSoundscape() {
   setupBinaural();
 
   isPlaying = true;
+  emitState();
 }
 
 /** Stop entire Soundscape engine */
 export function stopSoundscape() {
+  clearSleepTimerInternal();
   if (!isPlaying || !audioCtx) return;
 
   try {
@@ -346,6 +358,7 @@ export function stopSoundscape() {
   }
 
   isPlaying = false;
+  emitState();
 }
 
 /** Dynamic, smooth volume adjustment */
@@ -365,6 +378,44 @@ export function setLayerVolume(layerKey, val) {
   }
 }
 
+export function setActivePreset(presetId) {
+  activePresetId = presetId || null;
+  emitState();
+}
+
+function clearSleepTimerInternal() {
+  if (sleepTimerId) {
+    clearTimeout(sleepTimerId);
+    sleepTimerId = null;
+  }
+  sleepEndsAt = null;
+}
+
+export function setSleepTimer(minutes) {
+  clearSleepTimerInternal();
+  const m = Number(minutes) || 0;
+  if (m <= 0) {
+    emitState();
+    return;
+  }
+  sleepEndsAt = Date.now() + m * 60_000;
+  const fadeMs = Math.min(4000, m * 60_000);
+  sleepTimerId = setTimeout(() => {
+    if (isPlaying && masterGain && audioCtx) {
+      try {
+        masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, fadeMs / 4000);
+      } catch { /* ignore */ }
+    }
+    setTimeout(() => {
+      stopSoundscape();
+      if (masterGain && audioCtx) {
+        masterGain.gain.setValueAtTime(volumeState.master, audioCtx.currentTime);
+      }
+    }, fadeMs);
+  }, Math.max(0, m * 60_000 - fadeMs));
+  emitState();
+}
+
 /** Change Binaural Mode */
 export function setBinauralMode(modeKey) {
   const mode = BINAURAL_MODES[modeKey] || BINAURAL_MODES.alpha;
@@ -381,6 +432,14 @@ export function setBinauralMode(modeKey) {
 export function getSoundscapeState() {
   return {
     isPlaying,
-    volumeState
+    volumeState: { ...volumeState },
+    activePresetId,
+    sleepEndsAt,
   };
+}
+
+export function subscribeSoundscape(fn) {
+  stateListeners.add(fn);
+  fn(getSoundscapeState());
+  return () => stateListeners.delete(fn);
 }

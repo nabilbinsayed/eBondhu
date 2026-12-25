@@ -10,7 +10,7 @@ export const MODULES = [
   {
     id: 'study',
     name: 'Study',
-    desc: 'Courses, syllabus checklists, deadlines, marks and GPA',
+    desc: 'Subjects, syllabus checklists, deadlines and marks',
     icon: GraduationCap,
     to: '/study',
     navOrder: 10,

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Play, Plus, Pause, Check as CheckIcon, ArrowRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, Play, Plus, Pause, Check as CheckIcon, ArrowRight, Lock, X } from 'lucide-react';
 import { usePrefs } from '../lib/prefs.jsx';
 import { useFocus } from '../lib/focus.jsx';
 import { save } from '../lib/db.js';
@@ -8,7 +8,7 @@ import { today, addDays, diffDays } from '../lib/dates.js';
 import {
   dayScores, entryMap, entryId, isDone, isDue, isQuotaSchedule, nextDueIn, periodProgress, streakInfo, sumBy,
 } from '../lib/stats.js';
-import { PageHeader, Scale, Stepper, Empty, useRows } from '../components/ui.jsx';
+import { PageHeader, Scale, Stepper, Empty, Bar, useRows } from '../components/ui.jsx';
 import { TrackerControl, TrackerSheet, streakText } from '../components/trackers.jsx';
 import { Ledger } from '../components/charts.jsx';
 import { Bondhu, bondhuFor } from '../components/Bondhu.jsx';
@@ -71,49 +71,52 @@ function Schedule({ day, isToday, list, events, tasks, subjects, hasStudy }) {
 
 const SETUP_KEY = 'eb.setupHidden';
 
-function GettingStarted({ trackers, entries, checkins, sessions, tasks, subjects, goals, has, calendars }) {
-  const { t } = usePrefs();
+function GettingStarted({ trackers, entries, checkins, sessions }) {
+  const { t, n } = usePrefs();
   const [hidden, setHidden] = useState(() => { try { return !!localStorage.getItem(SETUP_KEY); } catch { return false; } });
+  const [expanded, setExpanded] = useState(false);
   if (hidden) return null;
   const items = [
     { key: 'track', done: entries.length > 0, title: t('Log a tracker'), d: trackers.length ? t('Tap a tracker below to log today') : t('Add one first, like reading or exercise'), to: null },
     { key: 'checkin', done: checkins.length > 0, title: t('Do a check-in'), d: t('Mood, energy and sleep, further down this page'), to: null },
-    has('study') && { key: 'courses', done: subjects.length > 0, title: t('Add your courses'), d: t('Set up your degree, or add courses one by one'), to: '/study?tab=courses' },
-    has('study') && { key: 'deadline', done: tasks.length > 0, title: t('Add your next deadline'), d: t('Exams and assignments show up here before they’re due'), to: '/study?tab=deadlines' },
     { key: 'focus', done: sessions.length > 0, title: t('Finish one focus session'), d: t('Try the focus timer with optional Focus Lock'), to: '/tools/focus' },
-    has('goals') && { key: 'goal', done: (goals || []).length > 0, title: t('Set a goal'), d: t('Track a longer target by hand or from a tracker'), to: '/goals' },
-    { key: 'calendar', done: calendars > 0, title: t('Bring in your calendar'), d: t('Your events from Google, Outlook or Apple Calendar'), to: '/settings#calendars' },
     { key: 'device', done: isPaired(), title: t('Connect your other device'), d: t('Your laptop and phone stay in sync, no account'), to: '/settings#devices' },
-  ].filter(Boolean);
+  ];
   const doneN = items.filter((x) => x.done).length;
   if (doneN === items.length) return null;
   const hide = () => { try { localStorage.setItem(SETUP_KEY, '1'); } catch { /* ignore */ } setHidden(true); };
   return (
-    <section className="card flush setup">
-      <div className="card-h" style={{ padding: '20px 20px 0', marginBottom: 4 }}>
-        <h2>{t('Getting started')}</h2>
-        <div className="row" style={{ gap: 4 }}>
-          <span className="meta num">{t('{done} of {total}', { done: doneN, total: items.length })}</span>
-          <button className="btn ghost sm" onClick={hide}>{t('Hide')}</button>
+    <section className="card flush setup setup-slim">
+      <div className="setup-slim-head">
+        <button type="button" className="setup-slim-toggle" onClick={() => setExpanded((x) => !x)} aria-expanded={expanded}>
+          <span className="small" style={{ fontWeight: 600 }}>{t('Getting started')}</span>
+          <span className="chip num" style={{ height: 22 }}>{n(doneN)}/{n(items.length)}</span>
+          <div className="setup-slim-bar" aria-hidden><Bar pct={doneN / items.length} /></div>
+          <ChevronDown size={16} strokeWidth={1.5} className="muted" style={{ transform: expanded ? 'none' : 'rotate(-90deg)', transition: 'transform 160ms var(--ease)' }} />
+        </button>
+        <button type="button" className="btn ghost icon sm" onClick={hide} aria-label={t('Hide')} title={t('Hide')}>
+          <X size={15} strokeWidth={1.5} />
+        </button>
+      </div>
+      {expanded && (
+        <div className="list" style={{ borderTop: '1px solid var(--line)' }}>
+          {items.map((x) => {
+            const body = (
+              <>
+                <span className={`check${x.done ? ' on' : ''}`} aria-hidden>{x.done && <CheckIcon size={14} strokeWidth={2.5} />}</span>
+                <div className="li-main">
+                  <div className="li-title">{x.title}</div>
+                  {!x.done && <div className="li-meta">{x.d}</div>}
+                </div>
+                {x.to && !x.done && <ArrowRight size={16} strokeWidth={1.5} className="muted" />}
+              </>
+            );
+            return x.to && !x.done
+              ? <Link key={x.key} to={x.to} className={`li setup-li${x.done ? ' done' : ''}`}>{body}</Link>
+              : <div key={x.key} className={`li setup-li${x.done ? ' done' : ''}`}>{body}</div>;
+          })}
         </div>
-      </div>
-      <div className="list">
-        {items.map((x) => {
-          const body = (
-            <>
-              <span className={`check${x.done ? ' on' : ''}`} aria-hidden>{x.done && <CheckIcon size={14} strokeWidth={2.5} />}</span>
-              <div className="li-main">
-                <div className="li-title">{x.title}</div>
-                {!x.done && <div className="li-meta">{x.d}</div>}
-              </div>
-              {x.to && !x.done && <ArrowRight size={16} strokeWidth={1.5} className="muted" />}
-            </>
-          );
-          return x.to && !x.done
-            ? <Link key={x.key} to={x.to} className={`li setup-li${x.done ? ' done' : ''}`}>{body}</Link>
-            : <div key={x.key} className={`li setup-li${x.done ? ' done' : ''}`}>{body}</div>;
-        })}
-      </div>
+      )}
     </section>
   );
 }
@@ -133,7 +136,6 @@ export default function Today() {
   const subjects = useRows('subjects');
   const journal = useRows('journal');
   const topicRows = useRows('topics');
-  const goals = useRows('goals');
   const tuitionClasses = useRows('tuition_classes');
   const salatLogs = useRows('salat_logs');
   const workoutLogs = useRows('workout_logs');
@@ -192,11 +194,6 @@ export default function Today() {
           entries={entries}
           checkins={checkins}
           sessions={sessions}
-          tasks={tasks.filter((x) => x.kind !== 'todo')}
-          subjects={subjects}
-          goals={goals}
-          has={has}
-          calendars={schedule.list.length}
         />
       )}
 
@@ -265,7 +262,9 @@ export default function Today() {
             {isToday && (
               <div className="row">
                 {focus.running
-                  ? <button className="btn" onClick={focus.pause}><Pause size={16} strokeWidth={1.5} />{t('Pause')}</button>
+                  ? (focus.strictActive
+                      ? <Link className="btn" to="/tools/focus"><Lock size={16} strokeWidth={1.5} />{t('Strict mode')}</Link>
+                      : <button className="btn" onClick={focus.pause}><Pause size={16} strokeWidth={1.5} />{t('Pause')}</button>)
                   : <button className="btn primary" onClick={focus.start}><Play size={16} strokeWidth={1.5} />{t('Start {m} min', { m: focus.focusMin })}</button>}
                 <Link className="btn ghost" to="/tools/focus">{t('Open timer')}</Link>
               </div>

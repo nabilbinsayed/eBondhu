@@ -26,6 +26,18 @@ function Editor({ id }) {
   const nav = useNavigate();
   const [e, setE] = useState(null);
   const timer = useRef();
+  const dirtyRef = useRef(null);
+
+  const flush = () => {
+    clearTimeout(timer.current);
+    timer.current = null;
+    const pending = dirtyRef.current;
+    if (!pending) return;
+    dirtyRef.current = null;
+    if (pending.title || pending.body || pending.good?.some(Boolean) || pending.mood) {
+      save('journal', pending).catch(() => {});
+    }
+  };
 
   useEffect(() => {
     let live = true;
@@ -39,21 +51,27 @@ function Editor({ id }) {
   const update = (patch) => {
     setE((x) => {
       const next = { ...x, ...patch };
+      dirtyRef.current = next;
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => {
-        if (next.title || next.body || next.good?.some(Boolean) || next.mood) save('journal', next);
-      }, 500);
+      timer.current = setTimeout(flush, 500);
       return next;
     });
   };
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    const onVis = () => { if (document.hidden) flush(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      flush();
+    };
+  }, []);
 
   if (!e) return <div className="page narrow" />;
   return (
     <div className="page narrow">
       <div className="row between" style={{ marginBottom: 16 }}>
-        <Link to="/journal" className="btn ghost sm"><ArrowLeft size={16} strokeWidth={1.5} />{t('Journal')}</Link>
-        <button className="btn ghost sm danger" onClick={async () => { clearTimeout(timer.current); await remove('journal', e.id); nav('/journal'); }}>
+        <Link to="/journal" className="btn ghost sm" onClick={flush}><ArrowLeft size={16} strokeWidth={1.5} />{t('Journal')}</Link>
+        <button className="btn ghost sm danger" onClick={async () => { clearTimeout(timer.current); dirtyRef.current = null; await remove('journal', e.id); nav('/journal'); }}>
           <Trash2 size={16} strokeWidth={1.5} />{t('Delete')}
         </button>
       </div>

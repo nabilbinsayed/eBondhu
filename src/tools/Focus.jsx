@@ -4,7 +4,10 @@ import { usePrefs } from '../lib/prefs.jsx';
 import { useFocus } from '../lib/focus.jsx';
 import { today } from '../lib/dates.js';
 import { sumBy } from '../lib/stats.js';
-import { STRICT_PHRASE, strictPhraseMatches, updateFocusLockConfig } from '../lib/focusLock.js';
+import {
+  STRICT_PHRASE, strictPhraseMatches, updateFocusLockConfig, isAndroidNative, getLockStats,
+} from '../lib/focusLock.js';
+import { setKeepScreenOn } from '../lib/android.js';
 import { useEnabledModules } from '../modules/registry.jsx';
 import { Field, Seg, Sheet, Switch, useRows } from '../components/ui.jsx';
 import { FocusLockSheet } from '../components/FocusLockSheet.jsx';
@@ -97,6 +100,26 @@ export default function Focus() {
   const { has } = useEnabledModules();
   const [lockSheet, setLockSheet] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
+  const [blockedCount, setBlockedCount] = useState(() => getLockStats().blockedCount || 0);
+  const android = isAndroidNative();
+
+  useEffect(() => {
+    setKeepScreenOn(f.running);
+    return () => setKeepScreenOn(false);
+  }, [f.running]);
+
+  useEffect(() => {
+    if (!android) return undefined;
+    const poll = () => setBlockedCount(getLockStats().blockedCount || 0);
+    poll();
+    const id = setInterval(poll, 2000);
+    const onVis = () => { if (!document.hidden) poll(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [android, f.lockActive]);
 
   const subjects = useRows('subjects');
   const profiles = useRows('profile');
@@ -116,8 +139,11 @@ export default function Focus() {
       <section className="card">
         <Dial remaining={f.remaining} total={f.total} phase={f.phase} />
         {f.lockActive && (
-          <div className="row" style={{ justifyContent: 'center', marginBottom: 12 }}>
-            <span className="chip"><Lock size={13} strokeWidth={1.75} />{f.strictActive ? t('Focus Lock · Strict') : t('Focus Lock active')}</span>
+          <div className="row wrap" style={{ justifyContent: 'center', marginBottom: 12, gap: 6 }}>
+            <span className="chip accent"><Lock size={13} strokeWidth={1.75} />{f.strictActive ? t('Focus Lock · Strict') : t('Focus Lock active')}</span>
+            {blockedCount > 0 && (
+              <span className="chip num">{t('Blocked {n} distractions', { n: n(blockedCount) })}</span>
+            )}
           </div>
         )}
         <div className="row" style={{ justifyContent: 'center', gap: 8, marginTop: 8 }}>
@@ -158,11 +184,21 @@ export default function Focus() {
               <div className="small" style={{ fontWeight: 600 }}>{t('Focus Lock')}</div>
               <div className="xs muted">
                 {f.lockCfg.enabled
-                  ? t('{a} apps · {d} sites{strict}', {
-                      a: n(f.lockCfg.desktopApps.length || f.lockCfg.androidPackages.length),
-                      d: n(f.lockCfg.blockedDomains.length),
-                      strict: f.lockCfg.strict ? ` · ${t('Strict')}` : '',
-                    })
+                  ? android
+                    ? (f.lockCfg.mode === 'allowlist'
+                        ? t('Allowlist mode · {n} apps allowed{strict}', {
+                            n: n((f.lockCfg.androidAllowed || []).length),
+                            strict: f.lockCfg.strict ? ` · ${t('Strict')}` : '',
+                          })
+                        : t('Blocklist mode · {n} apps blocked{strict}', {
+                            n: n((f.lockCfg.androidPackages || []).length),
+                            strict: f.lockCfg.strict ? ` · ${t('Strict')}` : '',
+                          }))
+                    : t('{a} apps · {d} sites{strict}', {
+                        a: n(f.lockCfg.desktopApps.length),
+                        d: n(f.lockCfg.blockedDomains.length),
+                        strict: f.lockCfg.strict ? ` · ${t('Strict')}` : '',
+                      })
                   : t('Block distracting apps and websites during focus sessions')}
               </div>
             </div>

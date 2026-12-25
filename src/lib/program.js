@@ -14,7 +14,7 @@
 //   "electives": { "group-id": { "label": "...", "courses": [ ...same as above ] } }
 // }
 
-import { save, saveMany, all, remove } from './db.js';
+import { save, saveMany, all } from './db.js';
 import cuetCse from '../data/programs/cuet-cse.js';
 
 export const BUNDLED = [cuetCse];
@@ -35,6 +35,14 @@ export async function getProfile() {
 export function currentCourses(subjects, profile, keepId) {
   return (subjects || []).filter((s) => !s.deleted && !s.archived && (
     s.id === keepId || !profile?.programId || !s.termKey || s.termKey === profile.currentTerm));
+}
+
+/** Whether GPA/CGPA tracking is explicitly enabled or implied by a program or graded courses. */
+export function isGpaEnabled(profile, subjects = []) {
+  if (profile?.trackGpa === true) return true;
+  if (profile?.trackGpa === false && !profile?.programId) return false;
+  if (profile?.programId) return true;
+  return (subjects || []).some((s) => !s.deleted && !s.archived && (s.grade || (s.gradePoint != null && s.gradePoint !== '')));
 }
 
 export function findProgram(profile) {
@@ -80,6 +88,7 @@ export async function applyProgram(program, { currentTerm, includePast, scale })
     programId: program.id,
     program: BUNDLED.some((p) => p.id === program.id) ? null : program,
     currentTerm,
+    trackGpa: true,
     scale: scale ?? prev?.scale ?? program.gradingScale ?? 'bd-ugc',
   });
   return added;
@@ -108,7 +117,15 @@ export async function chooseElective(subject, course) {
 
 export async function forgetProgram() {
   const prev = await getProfile();
-  if (prev) await remove('profile', prev.id);
+  if (prev) {
+    await save('profile', {
+      ...prev,
+      id: PROFILE_ID,
+      programId: null,
+      program: null,
+      currentTerm: null,
+    });
+  }
 }
 
 // ── Syllabus topic progress ─────────────────────────────────────
