@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Copy, Laptop, RefreshCw, Smartphone, X, KeyRound, Bell, ShieldCheck } from 'lucide-react';
+import { Copy, Laptop, RefreshCw, Smartphone, X, KeyRound, Bell, ShieldCheck, ExternalLink, Download } from 'lucide-react';
 import { usePrefs } from '../lib/prefs.jsx';
 import { wipeAll, getMeta, setMeta } from '../lib/db.js';
 import { isApp, hasFolders, saveFile, openFile, pickFolder, invoke } from '../lib/platform.js';
+import { APP_VERSION, REPO_URL, checkForUpdate } from '../lib/updates.js';
 import { isAndroidBridge, checkAndroidPermissions, requestAndroidPermission } from '../lib/android.js';
 import { makeBackup, restoreBackup, needsPassphrase, makeExport } from '../lib/backup.js';
 import * as sync from '../lib/sync.js';
@@ -112,6 +113,40 @@ function BackupSheet({ onClose }) {
         <input className="input" type="password" value={pass} onChange={(e) => setPass(e.target.value)} autoComplete="new-password" />
       </Field>
     </Sheet>
+  );
+}
+
+function AboutUpdateRow() {
+  const { t } = usePrefs();
+  const [state, setState] = useState(null);
+  const [checking, setChecking] = useState(false);
+
+  const run = async () => {
+    setChecking(true);
+    const res = await checkForUpdate({ force: true });
+    setState(res);
+    setChecking(false);
+  };
+
+  const desc = checking
+    ? t('Checking for updates…')
+    : state?.status === 'update'
+      ? t('Version {v} is available.', { v: state.version })
+      : state?.status === 'current'
+        ? t('You’re on the latest version.')
+        : state?.status === 'error'
+          ? t('Couldn’t check right now. Try again later.')
+          : t('Current version: {v}', { v: APP_VERSION });
+
+  return (
+    <Row title={t('Updates')} desc={desc}>
+      {state?.status === 'update' && (
+        <a className="btn primary" href={state.url} target="_blank" rel="noopener noreferrer">
+          <Download size={15} strokeWidth={1.6} />{t('Download')}
+        </a>
+      )}
+      <button className="btn" disabled={checking} onClick={run}>{t('Check')}</button>
+    </Row>
   );
 }
 
@@ -469,7 +504,13 @@ export default function Settings() {
         <section>
           <h3 className="section-title">{t('About')}</h3>
           <div className="card flush">
-            <Row title="eBondhu" desc={t('Free. No account, no ads, no tracking. Your data never leaves your devices unless you sync it.')} />
+            <Row title="eBondhu" desc={t('Free, open-source software. Your profile stays on your devices unless you sync it.')} />
+            <AboutUpdateRow />
+            <Row title={t('Source code')} desc={t('View the repository or report an issue on GitHub')}>
+              <a className="btn" href={REPO_URL} target="_blank" rel="noopener noreferrer">
+                <ExternalLink size={15} strokeWidth={1.6} />GitHub
+              </a>
+            </Row>
             <Row title={t('Erase this device')} desc={t('Deletes all eBondhu data on this device only. Other devices keep theirs.')}>
               {confirmWipe
                 ? <><button className="btn" onClick={() => setConfirmWipe(false)}>{t('Cancel')}</button>
@@ -477,7 +518,7 @@ export default function Settings() {
                 : <button className="btn danger" onClick={() => setConfirmWipe(true)}>{t('Erase')}</button>}
             </Row>
           </div>
-          <p className="xs muted num" style={{ marginTop: 8 }}>{t('Version {v}', { v: '0.3.0' })}{st.nodeId ? ` · ${st.nodeId.slice(0, 8)}` : ''} · {n(cfg.devices?.length || 0)} {t('connected devices')}</p>
+          <p className="xs muted num" style={{ marginTop: 8 }}>{t('Version {v}', { v: APP_VERSION })}{st.nodeId ? ` · ${st.nodeId.slice(0, 8)}` : ''} · {n(cfg.devices?.length || 0)} {t('connected devices')}</p>
         </section>
       </div>
 

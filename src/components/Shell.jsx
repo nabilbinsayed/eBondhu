@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  CalendarCheck, ListChecks, LayoutDashboard, Timer, Settings, Menu as MenuIcon, Lock,
+  CalendarCheck, ListChecks, LayoutDashboard, Timer, Settings, Menu as MenuIcon, Lock, Download, X,
 } from 'lucide-react';
 import { usePrefs } from '../lib/prefs.jsx';
 import { useFocus } from '../lib/focus.jsx';
 import { subscribe } from '../lib/sync.js';
+import { checkForUpdate, getDismissedVersion, dismissUpdate } from '../lib/updates.js';
+import { isApp } from '../lib/platform.js';
 import { useEnabledModules } from '../modules/registry.jsx';
 import { Sheet } from './ui.jsx';
 import { QuickDock } from './quick.jsx';
@@ -87,6 +89,38 @@ function FocusChip() {
   );
 }
 
+function UpdateBanner() {
+  const { t } = usePrefs();
+  const [info, setInfo] = useState(null);
+  useEffect(() => {
+    if (!isApp) return;
+    let alive = true;
+    checkForUpdate().then((res) => {
+      if (!alive || res.status !== 'update') return;
+      if (getDismissedVersion() === res.version) return;
+      setInfo(res);
+    });
+    return () => { alive = false; };
+  }, []);
+  if (!info) return null;
+  return (
+    <div className="update-banner" role="status">
+      <span className="grow">{t('Version {v} is available.', { v: info.version })}</span>
+      <a className="btn primary sm" href={info.url} target="_blank" rel="noopener noreferrer">
+        <Download size={14} strokeWidth={1.7} />{t('Download')}
+      </a>
+      <button
+        type="button"
+        className="btn ghost icon sm"
+        aria-label={t('Dismiss')}
+        onClick={() => { dismissUpdate(info.version); setInfo(null); }}
+      >
+        <X size={15} strokeWidth={1.5} />
+      </button>
+    </div>
+  );
+}
+
 export function Shell() {
   const { core, mods, tools, all } = useNav();
   const { t } = usePrefs();
@@ -139,7 +173,7 @@ export function Shell() {
         <FocusChip />
       </header>
 
-      <main className="main"><Outlet /></main>
+      <main className="main"><UpdateBanner /><Outlet /></main>
 
       <QuickDock />
 

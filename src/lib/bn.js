@@ -1052,4 +1052,18 @@ export const bn = {
   'Automatically blocks distracting apps while the focus timer is running': 'ফোকাস টাইমার চলাকালে বেছে নেওয়া অ্যাপ সাময়িকভাবে বন্ধ রাখবে',
   'Block distracting apps during focus sessions': 'ফোকাস চলাকালে অপ্রয়োজনীয় অ্যাপ বন্ধ রাখুন',
   'Plays offline on your device and keeps going even with the screen off.': 'ইন্টারনেট ছাড়াই আপনার ডিভাইসে বাজবে। স্ক্রিন বন্ধ থাকলেও চালু থাকবে।',
+
+  // Update checker & repo links
+  'Free, open-source software. Your profile stays on your devices unless you sync it.': 'ফ্রি ও ওপেন-সোর্স সফটওয়্যার। সিঙ্ক না করলে আপনার প্রোফাইল আপনার ডিভাইসেই সুরক্ষিত।',
+  'Updates': 'আপডেট',
+  'Check': 'চেক করুন',
+  'Checking for updates…': 'আপডেট দেখা হচ্ছে…',
+  'Version {v} is available.': 'নতুন ভার্সন {v} পাওয়া যাচ্ছে।',
+  'You’re on the latest version.': 'আপনার অ্যাপটি এখন আপডেটেড।',
+  'Couldn’t check right now. Try again later.': 'এখন চেক করা যায়নি। পরে আবার চেষ্টা করুন।',
+  'Current version: {v}': 'বর্তমান ভার্সন: {v}',
+  'Download': 'ডাউনলোড',
+  'Dismiss': 'বন্ধ করুন',
+  'Source code': 'সোর্স কোড',
+  'View the repository or report an issue on GitHub': 'GitHub-এ কোড দেখুন বা কোনো সমস্যা জানান',
 };
