@@ -121,8 +121,8 @@ plans/                architecture and roadmap specs
 Pushing a version tag matching `src-tauri/tauri.conf.json` triggers `.github/workflows/release.yml`, which builds Windows, macOS, Linux, and signed Android packages and publishes a GitHub Release:
 
 ```bash
-git tag v0.3.0
-git push origin v0.3.0
+git tag v0.3.1
+git push origin v0.3.1
 ```
 
 Pushing to `main` runs `.github/workflows/deploy.yml`, deploying `dist-web/` to Cloudflare Pages.
