@@ -1,4 +1,4 @@
-# Wave 1 — Product Repositioning, Module Core & Flexible Tracker Schedules
+# Wave 1: Product Repositioning, Module Core & Flexible Tracker Schedules
 
 Depends on: Current `main` (`v0.2.0`)
 Goal: Strip the narrow CGPA-student identity, make the app genuinely modular (extracting Study, Goals, and Journal into first-party modules), and upgrade Core Trackers so non-daily habits work naturally.
@@ -10,8 +10,8 @@ Goal: Strip the narrow CGPA-student identity, make the app genuinely modular (ex
 ### 1. Landing Page (`site/index.html`) & `README.md`
 - Remove *"for students in Bangladesh"* and **CGPA** from the hero (`site/index.html` lines 6–12, 68–70) and footer (line 297).
 - Reframe hero around the true core:
-  - **English direction:** *"A quiet ledger for your days."* / *"Track the habits and work that matter to you—stay focused without noise. Turn on only the modules you need: study, tuition, prayer, workouts, or keep it bare-bones."*
-  - **Bangla direction (natural `bn-BD`):** Concise, grounded, everyday Bangladeshi Bangla—no pretentious academic jargon, no stiff literal translation.
+  - **English direction:** *"Your days, your way."* / *"Track the habits and work that matter to you, without noise. Turn on only the modules you need: study, tuition, prayer, workouts, or keep it bare-bones."*
+  - **Bangla direction (natural `bn-BD`):** Concise, grounded, everyday Bangladeshi Bangla: no pretentious academic jargon, no stiff literal translation.
 - Update `#inside` feature grid (`site/index.html` lines 165–205) to showcase the **Core + Opt-in Modules** model:
   - Core: Flexible Trackers & Streaks, Focus & Calm (with distraction lock coming/built), Daily Check-in, Year-long Ledger & Patterns.
   - Modules (turn on what you need): Study, Tuition, Salat/Namaz, Workouts, Journal & Goals.
@@ -24,7 +24,7 @@ Replace the current `hello -> study -> track -> tour` flow with:
 2. **`modules`**: *"What do you want eBondhu to help with?"*
    - Multi-select cards for available modules (`study`, `tuition`, `salat`, `workout`, `journal`, `goals`) with short 1-line descriptions. Nothing pre-forced except maybe light suggestions; user can leave *all* unchecked for a pure bare-bones tracker!
    - If (and only if) `study` is checked, show an optional inline or sub-step for picking a degree template / grading scale (instead of forcing CUET CSE on every user).
-3. **`track`**: Optional starter trackers tailored to their chosen modules (e.g., Reading, Exercise, Water, Focus time—with sensible non-daily defaults like *"Exercise · 3 times a week"*), completely skippable.
+3. **`track`**: Optional starter trackers tailored to their chosen modules (e.g., Reading, Exercise, Water, Focus time, with sensible non-daily defaults like *"Exercise · 3 times a week"*), completely skippable.
 4. **`done` / save**: Persist `profile.modules` (array of enabled module IDs) + trackers, set `eb.welcomed = '1'`, land straight on `Today`.
 
 ---
@@ -143,7 +143,7 @@ Migration rule: if `tracker.schedule` is absent:
 ## Verification Checklist for Wave 1
 - [ ] Unit tests in `src/lib/stats.test.js` covering all 5 schedule types (`isDue`, `streak`, rolling interval, weekly/monthly quota streaks, `dayScores`, `trackerStats`, legacy `days[]` backwards compatibility).
 - [ ] Unit tests in `src/lib/modules.test.js` covering legacy upgrade defaults, toggling modules, and unknown module resilience.
-- [ ] `npm test` — all existing 42+ and new tests pass.
-- [ ] `npm run lint` — zero errors.
-- [ ] `npm run build` and `npm run build:web` — clean builds with zero broken imports.
+- [ ] `npm test`: all existing 42+ and new tests pass.
+- [ ] `npm run lint`: zero errors.
+- [ ] `npm run build` and `npm run build:web`: clean builds with zero broken imports.
 - [ ] Bangla copy audit against natural `bn-BD` standards for all new/edited strings in `site/index.html` and `src/lib/bn.js`.

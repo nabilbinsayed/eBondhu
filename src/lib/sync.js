@@ -1,8 +1,8 @@
 // Device sync. One encrypted bundle format, several ways to carry it:
-//   p2p    — direct device-to-device via iroh (app only; LAN or internet)
-//   webdav — an encrypted file per device on any WebDAV server
-//   folder — the same files in any folder (app only)
-//   file   — manual sync file, works everywhere
+//   p2p:    direct device-to-device via iroh (app only; LAN or internet)
+//   webdav: an encrypted file per device on any WebDAV server
+//   folder: the same files in any folder (app only)
+//   file:   manual sync file, works everywhere
 
 import { snapshot, mergeSnapshot, onLocalChange, deviceId } from './db.js';
 import { seal, open, newGroupKey, b64url, fromB64url } from './crypto.js';

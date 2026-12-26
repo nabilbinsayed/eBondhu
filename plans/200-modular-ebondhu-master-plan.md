@@ -1,4 +1,4 @@
-# eBondhu 2.0 — Modular Personal Ledger & Focus Companion
+# eBondhu 2.0: Modular Personal Ledger & Focus Companion
 
 Status: Planned (ready for agentic execution)
 Supersedes framing in: `plans/100-local-first-rebuild.md` (keeps its local-first engine, sync, encryption, and open-export foundation intact)
@@ -8,7 +8,7 @@ Supersedes framing in: `plans/100-local-first-rebuild.md` (keeps its local-first
 What eBondhu **is**:
 - A quiet, offline-first personal ledger and progress companion that stays out of your way and lets you get work done.
 - Built on a single local database (Dexie/IndexedDB) with zero accounts, zero cloud lock-in, end-to-end encrypted P2P/WebDAV/folder sync, and open export.
-- **Modular by default (first-party modules, Ubuntu-style):** a lean Core that every user gets, plus built-in optional modules you turn on only if they match your life. Disabled modules are invisible in navigation, Today, Dashboard, Focus, and Settings—and toggling one off never deletes your history.
+- **Modular by default (first-party modules, Ubuntu-style):** a lean Core that every user gets, plus built-in optional modules you turn on only if they match your life. Disabled modules are invisible in navigation, Today, Dashboard, Focus, and Settings, and toggling one off never deletes your history.
 
 What eBondhu **is not**:
 - Not a CGPA-obsessed academic tracker pretending every user is a university GPA maximizer.
@@ -57,5 +57,5 @@ Every wave must preserve these rules:
 2. **Automatic sync & open export:** Every new Dexie table is added to `COLLECTIONS` in `src/lib/merge.js`, automatically gaining LWW merge, iroh P2P sync, WebDAV/folder sync, encrypted backups, and JSON/CSV export.
 3. **Unknown-collection tolerance:** `mergeSnapshot` already iterates `COLLECTIONS`; new tables default safely to empty arrays when syncing with older backups/clients.
 4. **Bangla-first, natural `bn-BD`:** All UI strings and landing copy use natural Bangladeshi Bangla (no stiff translationese or West Bengal bleed) alongside clean English.
-5. **Calm aesthetic:** Preserve the existing *khata* design language—muted paper surfaces, red margin line, ink-green accent, zero guilt-tripping UX, zero notification spam.
+5. **Calm aesthetic:** Preserve the existing *khata* design language: muted paper surfaces, red margin line, ink-green accent, zero guilt-tripping UX, zero notification spam.
 6. **Tests stay fast:** Keep all domain logic (tracker scheduling, tuition cycles, solar prayer times, workout stats, focus lock rules) as pure functions in `src/lib/` tested with `node --test`.

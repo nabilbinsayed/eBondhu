@@ -16,9 +16,9 @@
   var say = document.getElementById('hero-say');
   var face = document.getElementById('hero-bondhu');
   var hello =
-    hour >= 23 || hour < 5 ? ['sleepy', 'Getting late. Leave the rest for tomorrow.', 'অনেক রাত হয়েছে। বাকিটা কালকের জন্য রাখুন।'] :
-    hour >= 18 ? ['content', 'Good evening. Want to check what’s left for today?', 'শুভ সন্ধ্যা। আজকের আর কী কী বাকি, একবার দেখে নেবেন?'] :
-    hour >= 12 ? ['wave', 'Add a tracker and start counting today.', 'ট্র্যাকার যোগ করে আজ থেকেই হিসাব শুরু করুন।'] :
+    hour >= 23 || hour < 5 ? ['sleepy', 'Getting late. Leave the rest for tomorrow and get some rest.', 'অনেক রাত হয়েছে। বাকিটা কালকের জন্য তুলে রাখুন।'] :
+    hour >= 18 ? ['content', 'Good evening. Want to see what’s left for today?', 'শুভ সন্ধ্যা। আজকের আর কী বাকি, একবার দেখে নেবেন?'] :
+    hour >= 12 ? ['wave', 'How’s the day going? Pick one easy win to start.', 'দিনটা কেমন যাচ্ছে? সহজ একটা কাজ দিয়ে শুরু করুন।'] :
     null; // morning keeps the greeting written in the HTML
   if (hello && say && face) {
     face.src = '/img/bondhu-' + hello[0] + '.webp';
@@ -32,7 +32,7 @@
   nodes.forEach(function (el) { el.dataset.bn = el.innerHTML; });
   var titles = {
     bn: document.title,
-    en: 'eBondhu · A quiet, private, modular progress tracker',
+    en: root.dataset.titleEn || 'eBondhu · Your daily companion',
   };
 
   function setLang(lang) {

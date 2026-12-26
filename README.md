@@ -25,7 +25,7 @@
 
 **eBondhu** is free, open-source software designed to stay out of your way while you work and keep an honest record of your days. Everything lives in your device's local database. There is no account, no cloud server, no ads, and no tracking.
 
-Start bare-bones with flexible trackers, a focus timer, and your daily ledger. A quick 3-step onboarding lets you pick your language, theme, and modules—no forced degree or GPA setup—and anything switched off stays completely out of sight without deleting your history.
+Start bare-bones with flexible trackers, a focus timer, and your daily ledger. A quick 3-step onboarding lets you pick your language, theme, and modules (no forced degree or GPA setup), and anything switched off stays completely out of sight without deleting your history.
 
 ### Core (Always Included)
 
@@ -36,7 +36,7 @@ Start bare-bones with flexible trackers, a focus timer, and your daily ledger. A
   - **Android Focus Lock (YPT-style)**: Block selected apps (with searchable picker and quick presets) or allow *only* whitelisted apps (calculator, dictionary, PDF reader, phone) during focus sessions, backed by a foreground watchdog with a live countdown notification, distraction block counter, and calm full-screen lock screen.
   - **Desktop Focus Lock (zero-root)**: Watches and warns/closes blocked desktop apps during focus sessions (with a hardcoded OS-process safety list), and pairs with the local [Focus Guard browser extension](extensions/focus-guard/README.md) (`127.0.0.1:47831`) to block distracting websites on Chrome, Brave, Edge, and Firefox without touching `/etc/hosts` or needing admin rights.
   - **Strict Mode**: Optional early-unlock friction (type a short phrase or wait 30 seconds) enforced consistently across Focus, Today, and Quick Dock.
-- **Native Android Experience & Reminders**: Smart Android Back navigation (closes sheets, drawers, and sub-views before stepping history), edge-to-edge system bar theme parity, keyboard-aware sheets, haptics, and local `AlarmManager` reminders (daily check-in, upcoming study deadlines, and opt-in offline Salat waqt alerts) that re-arm after reboot—plus quick controls in Settings for Exact Alarms and Unrestricted Battery.
+- **Native Android Experience & Reminders**: Smart Android Back navigation (closes sheets, drawers, and sub-views before stepping history), edge-to-edge system bar theme parity, keyboard-aware sheets, haptics, and local `AlarmManager` reminders (daily check-in, upcoming study deadlines, and opt-in offline Salat waqt alerts) that re-arm after reboot, plus quick controls in Settings for Exact Alarms and Unrestricted Battery.
 - **Dashboard & Year-Long Ledger**: Week, month, 90-day, year, and all-time comparisons against the matching days of the previous period, weekday patterns, mood correlations, and a touch-friendly 53-week activity grid.
 - **Quiet Desktop Presence**: System tray icon with live focus countdown, optional start-minimized-in-tray, and a floating always-on-top **Mini window** (`Alt+Q` inside the app) for ticking Today's trackers, to-dos, checklists, Salat waqts, or Tuition classes in seconds.
 
@@ -49,7 +49,7 @@ Toggle any module on or off anytime in **Settings → Modules**. Turning one off
 | **Tuition** | Track students and batches, 12-class (or custom) billing cycles or calendar months, 1-tap class logging on Today, partial/full fee payments in ৳, pending dues, and monthly earnings. |
 | **Salat** | Log five daily waqts (Fajr, Dhuhr/Jumu'ah, Asr, Maghrib, Isha) as Prayed, Jama'at, or Qaza. Includes offline Bangladesh district prayer times (Karachi/Hanafi & Shafi) and opt-in offline Android waqt alerts calculated locally with zero GPS or network calls. |
 | **Workout** | Build routines/splits or start from presets, log sets × reps × weight with previous-session hints, screen keep-awake, sticky rest timer (`−15s`/`+15s`/`Skip` + chime), workout history, and personal records. |
-| **Study** | Subjects, syllabus checklists, deadlines, schedule, and marks—with **opt-in GPA/CGPA** (off by default, optional degree templates, and calendar imports from Google, Outlook, or Apple Calendar). |
+| **Study** | Subjects, syllabus checklists, deadlines, schedule, and marks, with **opt-in GPA/CGPA** (off by default, optional degree templates, and calendar imports from Google, Outlook, or Apple Calendar). |
 | **Goals** | Longer-term targets updated manually, from a tracker, or from focus minutes. |
 | **Journal** | Private daily notes alongside three good things, exportable as Markdown. |
 
@@ -61,7 +61,7 @@ Toggle any module on or off anytime in **Settings → Modules**. Turning one off
   - **WebDAV** (Nextcloud, ownCloud, Koofr, etc.) or a **local sync folder** (desktop).
   - **Manual sync file** (`.ebn`) carried by hand.
   - Every bundle is gzip-compressed and encrypted with AES-GCM using a key only your devices hold.
-- **Backups & open export**: Single-file backup (plain JSON or passphrase-encrypted `.ebp`), automatic daily backups on desktop (keeps the last 10), and a one-click `.zip` export containing JSON, CSV tables for every collection, and Markdown journal files—readable without eBondhu.
+- **Backups & open export**: Single-file backup (plain JSON or passphrase-encrypted `.ebp`), automatic daily backups on desktop (keeps the last 10), and a one-click `.zip` export containing JSON, CSV tables for every collection, and Markdown journal files, readable without eBondhu.
 - **Support**: Kaan Pete Roi helpline (`09612-119911`, 3 pm – 3 am daily) is linked in Journal and Settings.
 
 ### Download

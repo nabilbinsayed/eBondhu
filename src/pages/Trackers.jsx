@@ -125,14 +125,14 @@ export default function Trackers() {
 
   return (
     <div className="page narrow">
-      <PageHeader title={t('Trackers')} sub={t('Anything you want to keep up with—daily, every few days, or a few times a week.')}>
+      <PageHeader title={t('Trackers')} sub={t('Anything you want to keep up with: daily, every few days, or a few times a week.')}>
         <button className="btn primary" onClick={() => setEditing({})}><Plus size={16} strokeWidth={1.5} />{t('New tracker')}</button>
       </PageHeader>
 
       <section className="card flush">
         {!active.length ? (
           <Empty title={t('Nothing to track yet')} action={<button className="btn primary" onClick={() => setEditing({})}>{t('Add a tracker')}</button>}>
-            {t('Add anything you want to do regularly—reading, workouts, water, or your own routine.')}
+            {t('Add anything you want to do regularly: reading, workouts, water, or your own routine.')}
           </Empty>
         ) : (
           <div className="list">

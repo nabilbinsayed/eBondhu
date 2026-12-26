@@ -40,7 +40,7 @@ async function refreshStatus(force = false) {
       return cached;
     }
   } catch {
-    // eBondhu desktop not running — stay completely inert
+    // eBondhu desktop not running; stay completely inert
   }
   cached = { active: false, endsAt: 0, label: '', blockedDomains: [] };
   return cached;

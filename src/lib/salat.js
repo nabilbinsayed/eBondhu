@@ -1,5 +1,5 @@
 // Pure offline Salat tracking + astronomical solar prayer times for Bangladesh.
-// Zero network calls, zero GPS/location permissions—user picks a city preset.
+// Zero network calls, zero GPS/location permissions: user picks a city preset.
 
 import { daysInRange, fromKey, weekday } from './dates.js';
 import { save } from './db.js';

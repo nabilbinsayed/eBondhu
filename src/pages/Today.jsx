@@ -210,7 +210,7 @@ export default function Today() {
             </div>
             {!visible.length ? (
               <Empty title={t('Nothing to track yet')} action={<button className="btn primary" onClick={() => setEditing({})}>{t('Add a tracker')}</button>}>
-                {t('Add anything you want to do regularly—reading, workouts, water, or your own routine.')}
+                {t('Add anything you want to do regularly: reading, workouts, water, or your own routine.')}
               </Empty>
             ) : (
               <div className="list">

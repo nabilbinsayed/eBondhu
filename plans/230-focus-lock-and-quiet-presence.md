@@ -1,7 +1,7 @@
-# Wave 3 & 4 — Focus Lock (YPT + Cold Turkey Lite) & Quiet Presence
+# Wave 3 & 4: Focus Lock (YPT + Cold Turkey Lite) & Quiet Presence
 
 Depends on: Wave 1 (core & focus timer cleanup)
-Goal: Give eBondhu real, local-first distraction blocking tied directly to its Focus timer—YPT-style app blocking on Android and zero-root app + website blocking on Desktop—and refine the app so it genuinely stays out of your way in the background.
+Goal: Give eBondhu real, local-first distraction blocking tied directly to its Focus timer (YPT-style app blocking on Android and zero-root app + website blocking on Desktop) and refine the app so it genuinely stays out of your way in the background.
 
 ---
 
@@ -31,12 +31,12 @@ App package names and desktop binaries differ per device, so Focus Lock rules ar
 - When phase switches to `'break'` or session finishes/resets:
   - Call `focusLock.release()`.
 - When `strict === true` and phase is `'focus'`:
-  - `pause`, `reset`, and `finishEarly` open a **Strict Unlock** confirmation sheet (either a 30-second silent wait or typing a short phrase—enough friction to stop impulse-quitting without locking someone out in an emergency).
-- On **Web**: clearly display *"App & site blocking works in the Android and Desktop apps"*—no fake promises.
+  - `pause`, `reset`, and `finishEarly` open a **Strict Unlock** confirmation sheet (either a 30-second silent wait or typing a short phrase: enough friction to stop impulse-quitting without locking someone out in an emergency).
+- On **Web**: clearly display *"App & site blocking works in the Android and Desktop apps"*, with no fake promises.
 
 ---
 
-## Wave 3B: Android Focus Lock — YPT Style (Kotlin Tauri Plugin)
+## Wave 3B: Android Focus Lock, YPT Style (Kotlin Tauri Plugin)
 
 Because eBondhu ships a direct APK (`eBondhu-android.apk`), we have full access to native Android focus-guard APIs inside `src-tauri/gen/android` (or a dedicated workspace crate `src-tauri/plugins/focus-lock`).
 
@@ -63,19 +63,19 @@ Because eBondhu ships a direct APK (`eBondhu-android.apk`), we have full access 
 
 ---
 
-## Wave 3C: Desktop Focus Lock — Cold Turkey Lite (Rust + Companion WebExtension)
+## Wave 3C: Desktop Focus Lock, Cold Turkey Lite (Rust + Companion WebExtension)
 
 Zero-root, works identically across **Linux, Windows, and macOS** without requiring `sudo`/Admin elevation or touching `/etc/hosts`.
 
 ### 1. Rust Process Watcher (`src-tauri/src/focus_lock.rs`)
 - Add `sysinfo` crate (lightweight process listing only) to `src-tauri/Cargo.toml`.
 - Tauri commands:
-  - `focus_lock_start(config)` — stores active lock state (`ends_at`, `blocked_apps`, `blocked_domains`) and spawns an async Tokio task polling running processes every 2 seconds.
-  - `focus_lock_stop()` — clears active state and stops watcher.
-  - `focus_lock_list_apps()` — returns currently running user process names for easy picking in UI.
+  - `focus_lock_start(config)`: stores active lock state (`ends_at`, `blocked_apps`, `blocked_domains`) and spawns an async Tokio task polling running processes every 2 seconds.
+  - `focus_lock_stop()`: clears active state and stops watcher.
+  - `focus_lock_list_apps()`: returns currently running user process names for easy picking in UI.
 - When a blocked desktop app is detected during an active focus session:
   - In **Gentle mode**: brings eBondhu / sends a desktop notification warning.
-  - In **Block mode**: terminates the matched process cleanly (`SIGTERM` on Unix / `TerminateProcess` on Windows) and notifies the user (*"Closed Discord — Focus Lock active, 18 min left"*).
+  - In **Block mode**: terminates the matched process cleanly (`SIGTERM` on Unix / `TerminateProcess` on Windows) and notifies the user (*"Closed Discord · Focus Lock active, 18 min left"*).
   - Hardcoded safety denylist prevents users from accidentally blocking critical system processes (`systemd`, `explorer.exe`, `WindowServer`, `ebondhu`, etc.).
 
 ### 2. Companion Website Blocker (`extensions/focus-guard/`)

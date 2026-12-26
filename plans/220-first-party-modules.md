@@ -1,7 +1,7 @@
-# Wave 2 — First-Party Modules: Tuition, Salat & Workout
+# Wave 2: First-Party Modules (Tuition, Salat & Workout)
 
 Depends on: Wave 1 (`src/modules/registry.js`, `profile.modules`)
-Goal: Ship three genuinely useful, locally synced first-party modules tailored to real everyday needs in Bangladesh—each with its own domain data model, Today card, dedicated page, Dashboard summary, and open CSV/JSON export.
+Goal: Ship three genuinely useful, locally synced first-party modules tailored to real everyday needs in Bangladesh, each with its own domain data model, Today card, dedicated page, Dashboard summary, and open CSV/JSON export.
 
 ---
 
@@ -80,7 +80,7 @@ University students and private tutors in Bangladesh commonly juggle 2–6 tuiti
 - **Tuition page (`/tuition`)**:
   - Top summary strip: *Classes this month*, *Earned this month (৳)*, *Pending dues (৳)*.
   - Batch cards with visual cycle progress bar (`10 / 12 classes`), 1-tap **+ Log class**, **Record payment**, and tap-through to Batch Detail (class history with topics, payment ledger, edit/archive).
-- **Dashboard section**: Monthly tuition classes count + earnings summary (kept clean and optional—can blur/hide money figures with a privacy toggle if desired).
+- **Dashboard section**: Monthly tuition classes count + earnings summary (kept clean and optional; can blur/hide money figures with a privacy toggle if desired).
 
 ---
 
@@ -127,7 +127,7 @@ A generic "Prayer 5/5" counter misses which waqts you consistently miss (e.g., F
 ### UX
 - **Today card** (when `salat` enabled):
   - Clean 5-pill horizontal row (`Fajr`, `Dhuhr`/`Jumu'ah`, `Asr`, `Maghrib`, `Isha`) with subtle time label underneath when `showTimes` is on.
-  - Tap once = Prayed (ink green); long-press or quick-popover = Jama'at / Qaza / Clear. No harsh red X's—unlogged waqts stay calm neutral paper.
+  - Tap once = Prayed (ink green); long-press or quick-popover = Jama'at / Qaza / Clear. No harsh red X's; unlogged waqts stay calm neutral paper.
 - **Salat page (`/salat`)**:
   - Today's waqt schedule with next-waqt countdown.
   - 7-day & 30-day waqt-by-waqt grid (shows immediately if e.g. Fajr needs attention without nagging).
